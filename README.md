@@ -1,546 +1,584 @@
- <div align="center">
-  <img src="assets/readme-hero.svg" alt="MORP — Metaheuristic Optimization Research Platform" width="100%">
+<div align="center">
+  <img src="assets/readme-hero.svg"
+       alt="Metaheuristic Optimization Research Lab — from algorithm ideas to reproducible scientific evidence"
+       width="100%">
 </div>
+
 <p align="center">
-  <strong>Language:</strong> English · <a href="README.fa.md">فارسی</a>
+  <strong>Language:</strong> English ·
+  <a href="README.fa.md">فارسی</a>
 </p>
-<h1 align="center">MORP</h1>
+
+<h1 align="center"><code>MORP</code></h1>
+
 <h3 align="center">Metaheuristic Optimization Research Platform</h3>
+
 <p align="center">
-  <strong>Design algorithms. Build experiments. Inspect search behavior. Evaluate evidence. Reproduce results.</strong>
-</p>
-<p align="center">
-  <a href="https://github.com/sia9r/MORP/actions/workflows/ci.yml">
-    <img alt="CI" src="https://github.com/sia9r/MORP/actions/workflows/ci.yml/badge.svg">
-  </a>
-  <img alt="Python 3.10+" src="https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white">
-  <img alt="License Apache 2.0" src="https://img.shields.io/badge/License-Apache--2.0-2ea44f.svg">
-  <img alt="Interface Local Web App" src="https://img.shields.io/badge/Interface-Local%20Web%20App-7c3aed">
-  <img alt="Research Software" src="https://img.shields.io/badge/Focus-Reproducible%20Research-0f766e">
-  <img alt="Development status" src="https://img.shields.io/badge/Status-Early%20Development-orange">
-</p>
-<p align="center">
-  <a href="#quick-start">Quick Start</a> ·
-  <a href="#current-capabilities">Capabilities</a> ·
-  <a href="#scientific-workflow">Scientific Workflow</a> ·
-  <a href="#roadmap">Roadmap</a> ·
-  <a href="#citation">Citation</a>
+  <strong>Design algorithms. Build experiments. Inspect search behavior.
+  Evaluate evidence. Reproduce results.</strong>
 </p>
 
-The Idea
-Metaheuristic research is rarely just about implementing an optimizer.
-A defensible optimization study also requires trustworthy benchmark definitions, controlled evaluation budgets, independent runs, transparent constraint handling, convergence diagnostics, statistical comparisons, ablation experiments, and traceable results.
-MORP (Metaheuristic Optimization Research Platform) is an open-source project designed to bring these activities together in one extensible, local-first research environment.
-The long-term objective is to provide researchers and developers with a unified workspace for:
-Computational intelligence and metaheuristic optimization.
-Evolutionary computation and swarm intelligence.
-Continuous, discrete, constrained, and multi-objective optimization.
-Benchmark-suite evaluation, including CEC competitions.
-Mechanical, structural, electrical, energy, and process optimization.
-Algorithm design, hybridization, ablation, and parameter studies.
-Reproducible computational experiments and scientific reporting.
-Research principle: A feature is not scientifically validated merely because it runs. Its formulation, implementation, provenance, evaluation protocol, and limitations must be documented and tested.
+<p align="center">
+  <a href="https://github.com/sia9r/MORP/actions/workflows/ci.yml">
+    <img alt="CI" src="https://github.com/sia9r/MORP/actions/workflows/ci.yml/badge.svg">
+  </a>
+  <img alt="Python 3.10+" src="https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white">
+  <img alt="License Apache 2.0" src="https://img.shields.io/badge/License-Apache--2.0-2ea44f.svg">
+  <img alt="Interface Local Web App" src="https://img.shields.io/badge/Interface-Local%20Web%20App-7c3aed">
+  <img alt="Research Software" src="https://img.shields.io/badge/Focus-Reproducible%20Research-0f766e">
+  <img alt="Development status" src="https://img.shields.io/badge/Status-Early%20Development-orange">
+</p>
 
-Project Status — Read Before Using Results
-MORP is currently an early development scaffold (v0.1.0), not yet a complete optimization platform.
-The current release establishes the initial software architecture and a small executable path through the scientific core and local web interface. The roadmap below describes intended work, not functionality that is already available.
-AreaAvailable in v0.1.0Not yet deliveredScientific coreContinuous problem abstraction, bounds metadata, result modelGeneral mixed-variable and multi-objective problem systemAlgorithmsRandom Search for pipeline smoke testsResearch-grade collection of competitive metaheuristicsClassical benchmarksSphere, Rosenbrock, Rastrigin, Ackley, GriewankExpanded and independently cross-checked catalogCEC suitesAdapter/documentation scaffold onlyIntegrated, numerically validated CEC providersEngineeringProblem interface and planned-problem catalogExecutable, equation-verified engineering casesExperimentsSingle-run wrapper; seed and NFE recorded by the current optimizer resultBatch orchestration, database-backed history, immutable run archiveStatisticsPaired Wilcoxon, Friedman, Holm adjustment helpersFull statistical workflow and broader post-hoc analysisInterfaceInitial local web-interface scaffoldComplete researcher-oriented interactive application
-Important: Results from the initial scaffold must not be interpreted as a comprehensive scientific validation of MORP or as evidence that its planned algorithms and benchmark providers are already implemented.
+<p align="center">
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#current-capabilities">Current capabilities</a> ·
+  <a href="#scientific-workflow">Scientific workflow</a> ·
+  <a href="#roadmap">Roadmap</a> ·
+  <a href="#citation">Citation</a>
+</p>
 
-Table of Contents
-The Idea
-Project Status
-Scientific Workflow
-Algorithm Research
-Benchmark Laboratory
-CEC Benchmark Suites
-Engineering Optimization
-Experiment Management
-Statistical Analysis
-Ablation Studies
-Convergence and Diversity Analysis
-Reproducibility
-Architecture
-Local Web Interface
-Quick Start
-Roadmap
-Contributing
-License
-Citation
+---
 
-Scientific Workflow
-MORP is being designed around the complete experimental lifecycle of computational optimization research.
-flowchart TD
-    A["Research Question"] --> B["Algorithm Selection"]
-    B --> C["Benchmark Selection"]
-    C --> D["Experimental Configuration"]
-    D --> E["Independent Runs"]
-    E --> F["Raw Data Collection"]
-    F --> G["Convergence and Diversity Analysis"]
-    G --> H["Statistical Evaluation"]
-    H --> I["Ablation and Sensitivity Studies"]
-    I --> J["Scientific Reports"]
-    J --> K["Reproducible Research Archive"]
-The intended workflow includes:
-Selecting one or multiple optimization algorithms.
-Selecting benchmark functions or engineering problems.
-Configuring population size, dimensionality, bounds, evaluation budgets, and random seeds.
-Executing independent experimental runs.
-Recording objective evaluations and convergence histories.
-Comparing algorithms under equivalent computational budgets.
-Performing statistical tests and effect-size analysis.
-Investigating algorithm components through ablation studies.
-Exporting results for scientific reporting.
+## The idea
 
-Algorithm Research
-MORP is not intended to focus on one particular optimizer.
-The goal is to support a broad and extensible collection of optimization algorithms from different research families.
-Potential algorithm families include:
-FamilyExamplesEvolutionary algorithmsGA, DE, SHADE, L-SHADE, CMA-ESSwarm intelligencePSO, GWO, WOA, ABC, ACOPhysics-basedGSA, EO, MVOHuman-inspiredVarious human-based optimization algorithmsNature-inspiredHHO, SCA, MPA and othersHybrid methodsDE-PSO, adaptive hybrids, memetic algorithmsLocal searchHill Climbing, Simulated Annealing, neighborhood searchAdvanced adaptive methodsReinforcement learning, adaptive operators, memory-based search
-These are examples of the intended algorithm catalog, not a declaration that all implementations are currently available.
-Algorithm implementation requirements
-Every research-grade implementation should document:
-Original publication and bibliographic reference.
-Mathematical formulation.
-Parameter definitions and recommended ranges.
-Initialization procedure.
-Exploration and exploitation mechanisms.
-Boundary-handling strategy.
-Termination criteria.
-Computational complexity.
-Function evaluation accounting.
-Random-number generation and seed handling.
-Implementation provenance and applicable license.
-Where possible, original implementations should be preserved separately from modified or hybrid variants.
+Metaheuristic research is rarely just about implementing an optimizer. A defensible study also needs trustworthy benchmark definitions, controlled evaluation budgets, independent runs, transparent constraint handling, convergence diagnostics, statistical comparisons, ablation experiments, and traceable results.
 
-Benchmark Laboratory
-A reliable benchmark environment is fundamental to meaningful optimization comparisons.
-MORP aims to support several benchmark categories.
-Classical benchmark functions
-Examples include:
-Sphere
-Schwefel
-Rosenbrock
-Rastrigin
-Ackley
-Griewank
-Zakharov
-Levy
-Michalewicz
-Weierstrass
-Bent Cigar
-Discus
-Different multimodal and unimodal functions
-Each benchmark should provide, where applicable:
-Mathematical definition.
-Search-space dimensionality.
-Lower and upper bounds.
-Known global optimum.
-Reference optimum value.
-Separability information.
-Unimodal or multimodal classification.
-Shift and rotation information.
-Mathematical and graphical representations.
-Function Explorer
-The planned interactive Function Explorer will allow users to:
-Select individual functions.
-Select multiple functions.
-Select all functions in a benchmark collection.
-Inspect mathematical equations.
-View textual definitions and parameter information.
-Display two-dimensional plots.
-Explore three-dimensional surfaces.
-Inspect contours and optimization landscapes.
-Compare different functions interactively.
+`MORP` is being developed to bring those activities into one extensible, local-first research workspace.
 
-CEC Benchmark Suites
-CEC competitions provide important standardized evaluation environments for evolutionary computation and continuous optimization.
-MORP aims to support relevant CEC benchmark collections, including:
-CEC 2005
-CEC 2014
-CEC 2017
-CEC 2019
-CEC 2020
-CEC 2021
-CEC 2022
-Other relevant editions where reliable implementations are available.
-CEC integration principles
-CEC benchmark implementations must not be casually rewritten or approximated.
-Each integrated suite should preserve and document:
-Official function definitions.
-Shift vectors.
-Rotation matrices.
-Shuffle data.
-Function-specific biases.
-Supported dimensions.
-Official search-space bounds.
-Evaluation conventions.
-Reference implementations and provenance.
-The platform should provide a benchmark-selection interface that supports:
-Selecting a CEC edition.
-Selecting individual functions.
-Selecting multiple functions.
-Selecting all available functions.
-Choosing supported dimensions.
-Configuring independent runs.
-Reviewing benchmark metadata.
-Numerical validation is mandatory before a CEC provider is considered research-ready.
-An adapter that loads successfully is not sufficient evidence of a correct implementation.
+It is intended for researchers and developers working in:
 
-Engineering Optimization
-MORP also aims to provide a collection of constrained engineering optimization problems.
-Potential benchmark problems include:
-ProblemOptimization domainThree-Bar TrussStructural optimizationPressure VesselMechanical designTension-Compression SpringMechanical engineeringWelded BeamStructural and mechanical designSpeed ReducerMechanical designRolling BearingMechanical designOther structural problemsCivil and structural engineering
-Additional application domains may include:
-UAV path planning.
-Energy systems.
-Power-system optimization.
-Process engineering.
-Scheduling and resource allocation.
-Real-world constrained optimization.
-Engineering problem requirements
-Every engineering problem should include:
-Original mathematical formulation.
-Decision variables and their bounds.
-Objective function.
-Equality constraints.
-Inequality constraints.
-Feasibility tolerances.
-Constraint-handling strategy.
-Known reference solutions.
-Source publication and provenance.
-Different constraint-handling methods should be configurable where scientifically appropriate.
-Potential methods include:
-Static penalty functions.
-Dynamic penalty functions.
-Adaptive penalties.
-Feasibility-first selection.
-Repair operators.
-Constraint-preserving representations.
-Engineering results must be checked against the original problem formulation and trusted reference solutions.
+- Computational intelligence and metaheuristic optimization
+- Evolutionary computation and swarm intelligence
+- Continuous, discrete, constrained, and multi-objective optimization
+- Benchmark-suite evaluation, including CEC competitions
+- Mechanical, structural, electrical, energy, and process optimization
+- Algorithm design, hybridization, ablation, and parameter studies
+- Reproducible computational experiments and scientific reporting
 
-Experiment Management
-A research platform should make experimental design straightforward and transparent.
-The planned Experiment Studio will support:
-Multiple algorithms per experiment.
-Multiple benchmark functions.
-Batch execution.
-Configurable population sizes.
-Configurable dimensionalities.
-Independent random seeds.
-Iteration and NFE budgets.
-Execution-time recording.
-Repeated experiments.
-Experiment configuration export.
-Raw-result storage.
-Experiment comparison.
-Recommended experimental outputs
-Each experiment should preserve:
-experiment/
-│
-├── config/
-│   └── experiment_config.json
-│
-├── raw/
-│   ├── runs.csv
-│   ├── convergence.csv
-│   └── evaluations.csv
-│
-├── statistics/
-│   ├── summary.csv
-│   ├── statistical_tests.csv
-│   └── rankings.csv
-│
-├── plots/
-│   ├── convergence/
-│   ├── boxplots/
-│   ├── diversity/
-│   └── comparisons/
-│
-└── reports/
-    ├── experiment_report.pdf
-    └── experiment_summary.xlsx
-This is the intended experiment archive structure, not a claim that every directory and export is implemented in v0.1.0.
+> **Research principle:** a feature is not considered scientifically validated merely because it runs. Its formulation, implementation, provenance, evaluation protocol, and limitations must be documented and tested.
 
-Statistical Analysis
-Optimization algorithms are stochastic. A single successful run is not sufficient evidence of superiority.
-MORP aims to provide a comprehensive statistical analysis environment.
-Descriptive statistics
-Best
-Worst
-Mean
-Median
-Standard deviation
-Variance
-Interquartile range
-Success rate
-Mean execution time
-Function evaluations
-Statistical tests
-TestIntended applicationWilcoxon signed-rankPaired comparison of two algorithmsFriedman testComparison of multiple algorithms across problemsHolm adjustmentMultiple-comparison correctionMann–Whitney UIndependent-sample comparison where appropriateKruskal–WallisComparison of multiple independent groups where appropriate
-Additional statistical reporting
-The planned analysis environment should also support:
-Average ranking.
-Critical difference diagrams where appropriate.
-Effect-size measures.
-Confidence intervals.
-Multiple-comparison analysis.
-Statistical significance reporting.
-Statistical tests must be selected according to the experimental design and assumptions. A small p-value alone should not be treated as proof of practical superiority.
+## Project status — read this before using results
 
-Ablation Studies
-Ablation studies are essential when developing improved or hybrid metaheuristic algorithms.
-MORP aims to make component-level evaluation straightforward.
-For example, consider an algorithm containing:
-Adaptive initialization.
-Differential mutation.
-Lévy-flight exploration.
-Local search.
-An ablation experiment could compare:
-VariantComponentsFull algorithmAll components enabledVariant AWithout adaptive initializationVariant BWithout differential mutationVariant CWithout Lévy flightVariant DWithout local searchBaselineOriginal algorithm
-Each variant should be evaluated using comparable:
-Benchmark functions.
-Dimensions.
-Population sizes.
-Function evaluation budgets.
-Random seeds.
-Independent runs.
-Ablation output
-Each component should have its own results directory containing:
-Configuration.
-Raw experimental results.
-Convergence histories.
-Statistical summaries.
-Comparison plots.
-Performance differences relative to the complete algorithm.
-The purpose is to identify which components contribute to performance, robustness, diversity, and convergence.
+**This repository is an early development scaffold (v0.1.0), not yet a complete optimization platform.** The current release establishes the initial software architecture and a small executable path through the scientific core and local web interface. The roadmap below describes intended work, not functionality that is already available.
 
-Convergence and Diversity Analysis
-Final fitness values alone cannot explain how an optimizer searches.
-MORP aims to support deeper analysis of population behavior.
-Potential diagnostics include:
-Best-so-far convergence.
-Median convergence.
-Mean convergence.
-Population diversity.
-Diversity decay.
-Exploration and exploitation behavior.
-Premature convergence detection.
-Parameter trajectories.
-Operator success rates.
-Population distribution.
-Search-space coverage.
-These diagnostics are particularly important when evaluating improved algorithms and hybrid mechanisms.
+| Area | Available in v0.1.0 | Not yet delivered |
+|---|---|---|
+| Scientific core | Continuous problem abstraction, bounds metadata, result model | General mixed-variable and multi-objective problem system |
+| Algorithms | Random Search for pipeline smoke tests | Research-grade collection of competitive metaheuristics |
+| Classical benchmarks | Sphere, Rosenbrock, Rastrigin, Ackley, Griewank | Expanded and independently cross-checked catalog |
+| CEC suites | Adapter/documentation scaffold only | Integrated, numerically validated CEC providers |
+| Engineering | Problem interface and planned-problem catalog | Executable, equation-verified engineering cases |
+| Experiments | Single-run wrapper; seed and NFE recorded by the current optimizer result | Batch orchestration, database-backed history, immutable run archive |
+| Statistics | Paired Wilcoxon, Friedman, Holm adjustment helper, paired rank-biserial effect size | Full statistical workflow, broader post-hoc procedures, diagnostics and reporting |
+| Analysis | Basic convergence trace from Random Search | Diversity, ablation, sensitivity and population-level analysis |
+| Web interface | Initial React dashboard connected to basic API endpoints | Complete interactive research workbench |
+| Exports | Dependency foundation for reporting | Validated CSV/XLSX/PDF publication pipeline |
 
-Reproducibility
-Reproducibility is a core design principle of MORP.
-A scientifically useful experiment should preserve enough information for another researcher to understand and reproduce its execution.
-The intended reproducibility model includes:
-Explicit random seeds.
-Algorithm configuration.
-Benchmark identification.
-Function dimensionality.
-Search-space bounds.
-Function evaluation budgets.
-Independent-run identifiers.
-Software and dependency versions.
-Execution environment information.
-Raw numerical results.
-Convergence histories.
-Experiment timestamps.
-Source-code revision identifiers.
-Results should not be silently overwritten.
-Experiment configurations and raw outputs should remain traceable to their corresponding algorithm implementations and benchmark definitions.
+### What this means in practice
 
-Architecture
-MORP is intended to follow a modular, extensible architecture.
-The conceptual architecture separates the following responsibilities:
-ModuleResponsibilityCoreOptimization abstractions and shared data modelsAlgorithmsIndependent optimizer implementationsBenchmarksClassical and standardized benchmark functionsEngineeringConstrained engineering problemsExperimentsExperiment configuration and executionStatisticsStatistical tests and result analysisVisualizationScientific plots and interactive visualizationsResultsRaw data and experiment archivesInterfaceLocal web-based research environmentDocumentationMathematical and implementation documentation
-The architecture should allow new algorithms, benchmarks, and engineering problems to be introduced without modifying unrelated components.
+- **Random Search is a pipeline smoke test, not a competitive scientific baseline.** Do not use it to claim algorithmic superiority.
+- The five classical functions are currently executable through the Python registry.
+- The CEC catalog is **not** numerically certified or ready for scientific comparison in this release.
+- Engineering entries in `engineering/catalog.json` are marked **planned**; they are not executable problem implementations.
+- The current web UI is an initial dashboard, not yet the complete GUI described in the roadmap.
+- Statistical helpers are building blocks. Correct test selection still depends on the experimental design and the relationship between observations.
 
-Local Web Interface
-MORP is intended to provide a local-first web application.
-The application should run locally and be accessible through a web browser rather than requiring users to install a traditional desktop application.
-The planned interface includes:
-Research Dashboard
-Project overview.
-Recent experiments.
-Algorithm catalog.
-Benchmark catalog.
-Experiment status.
-Result summaries.
-Algorithm Laboratory
-Algorithm selection.
-Mathematical documentation.
-Parameter configuration.
-Original and modified algorithm comparison.
-Hybrid algorithm configuration.
-Function Explorer
-Classical benchmark catalog.
-CEC benchmark selection.
-Mathematical equations.
-Interactive two-dimensional and three-dimensional visualizations.
-Function metadata.
-Experiment Studio
-Multiple algorithm selection.
-Multiple benchmark selection.
-Batch execution.
-Random seed management.
-Evaluation-budget configuration.
-Progress monitoring.
-Statistical Laboratory
-Statistical comparisons.
-Convergence analysis.
-Ablation studies.
-Parameter sensitivity.
-Population diversity.
-Publication-quality figures.
-Research Reports
-CSV exports.
-Excel workbooks.
-PDF reports.
-Scientific tables.
-Reproducibility metadata.
-These are planned application capabilities. The initial local interface is only a development scaffold.
+This explicit status boundary is intentional: the project should earn its scientific claims through validation rather than imply completeness prematurely.
 
-Quick Start
-Requirements
-RequirementVersionPython3.10 or higherGitRecommendedOperating systemWindows, Linux, macOSInterfaceModern web browser
-1. Clone the repository
-git clone https://github.com/sia9r/MORP.git
-cd MORP
-2. Create a virtual environment
+---
+
+## Current capabilities
+
+### 1. Optimization core
+
+The current core provides:
+
+- A continuous optimization problem abstraction
+- Dimension and finite-input validation during objective evaluation
+- Lower- and upper-bound metadata
+- A common optimizer interface
+- A result object containing the best position, best fitness, NFE, runtime, convergence trace, seed, algorithm name, and problem name
+
+The interfaces are deliberately small at this stage so that additional variable types, constraints, and algorithm families can be introduced without coupling the scientific layer to the web application.
+
+### 2. Executable classical benchmarks
+
+The current registry exposes five minimization functions:
+
+| Function | Search domain | Global optimum value | Common landscape characteristic |
+|---|---:|---:|---|
+| Sphere | `[-100, 100]^D` | `0` | Unimodal, separable |
+| Rosenbrock | `[-30, 30]^D` | `0` | Narrow curved valley |
+| Rastrigin | `[-5.12, 5.12]^D` | `0` | Highly multimodal, separable |
+| Ackley | `[-32.768, 32.768]^D` | `0` | Multimodal with a broad nearly flat region |
+| Griewank | `[-600, 600]^D` | `0` | Multimodal with product interactions |
+
+The default registry dimension is `D = 30`. Other dimensions can be requested for supported functions.
+
+The optimum values shown above are reference properties of the mathematical functions. They are not claims about optimizer performance.
+
+### 3. Statistical building blocks
+
+The current implementation includes:
+
+- **Paired Wilcoxon signed-rank test** for genuinely paired observations
+- **Friedman test** for three or more related treatments evaluated on common blocks
+- **Holm adjustment** for a supplied family of p-values
+- **Paired rank-biserial effect size** in the Wilcoxon helper
+
+These functions do not decide whether a dataset is paired or independent. That decision must come from the experimental protocol. In particular, runs on one benchmark are not automatically independent benchmark blocks, and reusing the same integer seed does not by itself establish a valid pairing design.
+
+See [`docs/RESEARCH_PROTOCOL.md`](docs/RESEARCH_PROTOCOL.md) before interpreting comparisons.
+
+### 4. Local web application and API
+
+The starter includes:
+
+- FastAPI backend
+- React + TypeScript + Vite frontend
+- Local API health and project metadata endpoints
+- Classical benchmark listing and objective evaluation endpoints
+- Basic Wilcoxon and Friedman endpoints
+- Engineering catalog endpoint
+- Interactive API documentation at `/docs`
+
+The web application is designed to run locally in a browser. It is not currently a hosted cloud service and does not require a cloud account to execute the local starter.
+
+---
+
+## Architecture
+
+The scientific core is kept separate from the user interface. The API exposes selected capabilities, while the frontend acts as a client.
+
+```mermaid
+flowchart TB
+    U["Researcher"] --> UI["React / TypeScript Web UI"]
+    UI --> API["FastAPI API"]
+    API --> CORE["Scientific Core"]
+    CORE --> PROB["Problem & Evaluation"]
+    CORE --> ALG["Algorithm Interface"]
+    CORE --> BEN["Benchmark Registry"]
+    CORE --> ENG["Engineering Interface"]
+    CORE --> EXP["Experiment Runner"]
+    CORE --> STAT["Statistical Helpers"]
+    EXP --> RES["Optimization Result"]
+    RES --> ANA["Future Analysis & Reporting"]
+```
+
+### Repository layout
+
+```text
+MORP/
+├── apps/
+│   └── web/                  # React + TypeScript + Vite interface
+├── assets/                   # Repository artwork and visual assets
+├── configs/                  # Project identity and configuration
+├── docs/                     # Architecture and research protocols
+├── docs-site/                # Static GitHub Pages landing page
+├── scripts/                  # Maintenance utilities
+├── src/
+│   └── metaheuristic_lab/
+│       ├── algorithms/       # Optimizer interface and smoke-test method
+│       ├── benchmarks/       # Classical functions and registry
+│       ├── core/             # Problem and result abstractions
+│       ├── engineering/      # Engineering problem interface and catalog
+│       ├── experiments/      # Single-run wrapper
+│       ├── reporting/        # Reporting extension point
+│       ├── research/         # Research workflow extension point
+│       ├── statistics/      # Initial non-parametric helpers
+│       ├── storage/          # Storage extension point
+│       └── visualization/    # Visualization extension point
+├── tests/                    # Python tests
+├── .github/workflows/        # CI and GitHub Pages deployment
+├── CITATION.cff
+├── CONTRIBUTING.md
+├── LICENSE
+├── NOTICE
+├── pyproject.toml
+├── start.bat
+└── start.sh
+```
+
+---
+
+## Quick start
+
+### Requirements
+
+| Requirement | Version |
+|---|---|
+| Python | 3.10 or newer |
+| Node.js | 20 or newer |
+| npm | Bundled with Node.js |
+| Git | Recommended for version control |
+
+### Windows — one-command launcher
+
+1. Download or clone this repository.
+2. Open the project folder.
+3. Double-click `start.bat`.
+
+The launcher creates a local virtual environment if needed, installs the Python and frontend dependencies, starts the API and frontend development server, and opens the local web interface.
+
+Keep the two terminal windows open while using the application.
+
+Open:
+
+- **Web interface:** <http://127.0.0.1:5173>
+- **API documentation:** <http://127.0.0.1:8000/docs>
+- **API health:** <http://127.0.0.1:8000/api/v1/health>
+
+### macOS / Linux
+
+From the repository root:
+
+```bash
+chmod +x start.sh
+./start.sh
+```
+
+The script creates `.venv`, installs the project and frontend dependencies, starts both local services, and prints the web address.
+
+### Manual setup
+
+Create and activate a virtual environment:
+
+```bash
 python -m venv .venv
-Activate it on Windows PowerShell:
-.venv\Scripts\Activate.ps1
-On Linux or macOS:
+```
+
+Windows PowerShell:
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+```
+
+macOS / Linux:
+
+```bash
 source .venv/bin/activate
-3. Upgrade pip
+```
+
+Install the Python package and development tools:
+
+```bash
 python -m pip install --upgrade pip
-4. Install MORP
-python -m pip install -e ".[cec]"
-5. Verify dependencies
-python -m pip check
-The CEC extra provides the optional benchmark-related dependencies declared by the project. Its installation does not imply that every CEC suite is already numerically validated or ready for scientific use.
-Note: A stable one-command launcher for the complete research application will be documented when the application entry point is finalized.
+python -m pip install -e ".[dev]"
+```
 
-Roadmap
-MORP will be developed incrementally, prioritizing scientific correctness and extensibility.
-Phase 1 — Foundation
-Initial repository.
-Initial scientific-core scaffold.
-Basic benchmark abstractions.
-Initial local web-interface scaffold.
-Initial documentation.
-Comprehensive test coverage.
-Stable application entry point.
-Phase 2 — Scientific Core
-General optimization problem model.
-Standardized algorithm interface.
-Reliable random-number management.
-Consistent NFE accounting.
-Boundary-handling framework.
-Constraint-handling framework.
-Benchmark validation framework.
-Phase 3 — Algorithm Library
-Classical evolutionary algorithms.
-Swarm intelligence algorithms.
-Modern metaheuristics.
-Adaptive optimization methods.
-Hybrid optimization methods.
-Algorithm documentation and provenance.
-Phase 4 — Benchmark Laboratory
-Expanded classical benchmark collection.
-CEC benchmark providers.
-Benchmark metadata validation.
-Engineering optimization catalog.
-Numerical verification of benchmark implementations.
-Phase 5 — Experiment Studio
-Batch experiment execution.
-Multiple algorithm comparison.
-Multiple benchmark selection.
-Experiment history.
-Raw result archives.
-Reproducibility metadata.
-Phase 6 — Advanced Research Tools
-Ablation studies.
-Parameter sensitivity analysis.
-Wilcoxon and Friedman workflows.
-Post-hoc statistical analysis.
-Diversity diagnostics.
-Advanced convergence analysis.
-Effect-size reporting.
-Phase 7 — Professional Research Interface
-Complete interactive dashboard.
-Algorithm explorer.
-Function explorer.
-Interactive three-dimensional visualizations.
-Experiment monitoring.
-Statistical laboratory.
-Scientific report generation.
-Phase 8 — Research Ecosystem
-Versioned experiment archives.
-Publication-ready exports.
-Citation metadata.
-Extensive documentation.
-Community contributions.
-Stable public release.
+Start the API:
 
-Contributing
-Contributions from researchers, developers, and optimization enthusiasts are welcome.
-Potential contribution areas include:
-New optimization algorithms.
-Benchmark implementations.
-Mathematical verification.
-Engineering optimization problems.
-Statistical methods.
-Visualization tools.
-Testing and validation.
-Documentation and tutorials.
-Contribution principles
-All contributions should prioritize:
-Scientific correctness.
-Mathematical transparency.
-Reproducibility.
-Clear implementation provenance.
-Appropriate testing.
-License compatibility.
-Accurate documentation.
-For algorithm contributions, please include the original research reference and clearly distinguish the original method from any modifications.
-Suggested contribution workflow
-Fork the repository.
-Create a feature branch.
-Implement and test the contribution.
-Document mathematical and implementation details.
-Submit a pull request.
+```bash
+uvicorn metaheuristic_lab.api:app --reload --host 127.0.0.1 --port 8000
+```
 
-License
-MORP is distributed under the Apache License 2.0.
-See the LICENSE file for the full license text.
-The Apache 2.0 license permits use, modification, and redistribution subject to its terms.
-Academic citation request: If MORP contributes to a research publication, please cite the repository and the specific version used.
-Academic citation is requested to support attribution and traceability. The Apache 2.0 license itself does not impose a general academic citation requirement.
+In a second terminal, install and start the frontend:
 
-Citation
-If you use MORP in academic research, please cite the repository and the exact release or commit used.
-A suggested BibTeX entry is:
-@software{morp,
-  title  = {MORP: Metaheuristic Optimization Research Platform},
-  author = {project_author},
-  year   = {2026},
-  url    = {https://github.com/sia9r/MORP},
-  version = {0.1.0}
-}
-Replace project_author with the final author or maintainer attribution when it is established.
-A DOI and formal archival citation can be added when a suitable release is published.
+```bash
+cd apps/web
+npm install
+npm run dev
+```
 
-Acknowledgements
-MORP is intended to build upon the broader open-source scientific computing and optimization ecosystem.
-We acknowledge the researchers, developers, and institutions whose published work, benchmark suites, and open-source implementations make reproducible optimization research possible.
-All third-party algorithms and benchmark resources integrated into MORP should retain their original attribution and comply with their respective licenses.
+Open <http://127.0.0.1:5173>.
+
+---
+
+## Run the current scientific core from Python
+
+After installing the project in editable mode, the following example runs the current Random Search smoke test on Sphere:
+
+```python
+from metaheuristic_lab.algorithms.random_search import RandomSearch
+from metaheuristic_lab.benchmarks.registry import get_benchmark_registry
+
+dimension = 30
+problem = get_benchmark_registry(dimension)["Sphere"]
+
+result = RandomSearch().optimize(
+    problem,
+    seed=42,
+    max_evals=5_000,
+)
+
+print(f"Problem:  {result.problem}")
+print(f"Algorithm: {result.algorithm}")
+print(f"Best:     {result.best_fitness:.8g}")
+print(f"NFE:      {result.nfe}")
+print(f"Runtime:  {result.runtime_seconds:.4f} s")
+```
+
+This example verifies the current execution path. It is **not** a recommended experimental protocol for comparing state-of-the-art optimizers.
+
+### Current API endpoints
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| `GET` | `/api/v1/health` | Check API availability |
+| `GET` | `/api/v1/meta` | Read project metadata |
+| `GET` | `/api/v1/algorithms` | List currently exposed algorithm entry |
+| `GET` | `/api/v1/benchmarks` | List classical benchmarks |
+| `POST` | `/api/v1/benchmarks/{name}/evaluate` | Evaluate a point on a benchmark |
+| `POST` | `/api/v1/statistics/wilcoxon` | Run the paired Wilcoxon helper |
+| `POST` | `/api/v1/statistics/friedman` | Run the Friedman helper |
+| `GET` | `/api/v1/engineering/catalog` | Read the planned engineering catalog |
+
+Interactive request schemas are available through the FastAPI OpenAPI page at `/docs`.
+
+---
+
+## Scientific workflow
+
+The long-term workflow is designed around a traceable chain from a research question to an auditable result.
+
+```mermaid
+flowchart LR
+    H["Research hypothesis"] --> P["Pre-registered protocol"]
+    P --> A["Algorithm & version"]
+    P --> B["Benchmark / problem"]
+    A --> E["Controlled experiments"]
+    B --> E
+    E --> R["Immutable raw run data"]
+    R --> D["Diagnostics & statistical analysis"]
+    D --> F["Figures, tables & report"]
+    F --> C["Reproducibility package"]
+```
+
+### Experimental protocol
+
+For a defensible comparison, record at least:
+
+- Research question and hypothesis
+- Algorithm name, implementation version, and source reference
+- Benchmark provider, version, function ID, dimension, bounds, and data provenance
+- Population size and all algorithm parameters
+- Maximum NFE and termination criteria
+- Constraint-handling method and feasibility tolerance
+- Number of independent runs and the complete seed list
+- Per-run best fitness, best solution, runtime, and NFE
+- Convergence traces and feasibility diagnostics
+- Python, dependency, operating-system, and hardware information
+- Analysis method, statistical corrections, and effect sizes
+
+Use the same evaluation budget and compatible experimental conditions when comparing methods. Report runtime as well as NFE: equal NFE does not imply equal computational cost.
+
+### Statistical design matters
+
+- Use paired tests only when observations are meaningfully paired by the experimental design.
+- Use Friedman-style blocked comparisons when algorithms are evaluated on the same benchmark blocks.
+- Apply multiple-comparison correction when conducting a family of pairwise tests.
+- Report effect sizes and descriptive distributions, not p-values alone.
+- State how ties, failed runs, infeasible solutions, and missing observations are handled.
+- Avoid treating repeated runs on a single function as a substitute for testing across diverse problems.
+
+The platform should help make these decisions explicit; it must not automatically turn an invalid comparison into a scientific conclusion.
+
+---
+
+## Benchmark and CEC policy
+
+CEC suites are particularly sensitive to implementation details. A valid integration must preserve the official function identities and data mapping.
+
+Before a CEC provider is labelled **validated**, its integration must be checked for:
+
+1. Official function IDs, including deleted or skipped IDs
+2. Shift-vector mapping
+3. Rotation-matrix mapping
+4. Shuffle/permutation data where applicable
+5. Bias values and optimum conventions
+6. Search bounds and supported dimensions
+7. Data-file integrity and expected file layout
+8. Reference outputs from an authoritative implementation
+9. Provider version, license, and redistribution conditions
+
+A successful import, finite function value, or metadata inspection is only a smoke test. It is not numerical certification.
+
+CEC source code and data must not be redistributed unless the applicable terms permit it. When redistribution is not permitted, document a user-managed installation workflow and record the provider/version used in each experiment.
+
+---
+
+## Engineering optimization policy
+
+Engineering cases must be treated as constrained mathematical models, not merely as objective functions with guessed penalties.
+
+Each executable problem should document:
+
+- Decision variables, units, and bounds
+- Objective equation and optimization direction
+- Equality and inequality constraints
+- Constraint scaling and feasibility tolerances
+- Violation aggregation and constraint-handling strategy
+- Reference solution and the conditions under which it was reported
+- Original paper or authoritative source
+- Independent numerical tests
+
+The current catalog lists the following as **planned**, not executable:
+
+- Three-Bar Truss
+- Pressure Vessel
+- Tension-Compression Spring
+- Welded Beam
+- Speed Reducer
+- Rolling Bearing
+
+A problem should move from *planned* to *implemented* only after its equations and constraints are encoded. It should move to *validated* only after independent checks against reliable references.
+
+---
+
+## Roadmap
+
+The roadmap is intentionally ambitious, but each capability must be implemented and tested before being advertised as available.
+
+| Phase | Focus | Intended deliverables |
+|---|---|---|
+| 01 | Foundation | Stable problem model, algorithm contract, registries, test conventions |
+| 02 | Algorithm library | Original implementations, parameter metadata, equations, references, tests |
+| 03 | Benchmark library | Expanded classical functions and validated CEC providers |
+| 04 | Engineering library | Verified constrained mechanical and structural problems, then other domains |
+| 05 | Experiment manager | Batch runs, seed management, NFE accounting, persistent raw results, progress and cancellation |
+| 06 | Statistical laboratory | Paired/independent designs, Friedman, post-hoc tests, corrections, effect sizes |
+| 07 | Research diagnostics | Convergence, diversity, ablation, sensitivity and parameter interaction analysis |
+| 08 | Multi-objective optimization | Pareto methods, benchmark suites and validated performance indicators |
+| 09 | Research GUI | Algorithm and function explorers, experiment designer, comparisons and report studio |
+| 10 | Publication workflow | Reproducible reports, export bundles, documentation and versioned releases |
+
+### Planned algorithm families
+
+The registry is intended to accommodate evolutionary, swarm-intelligence, physics-inspired, human/social-inspired, trajectory-based, hybrid, and multi-objective methods.
+
+Potential candidates include GA, DE, SHADE/L-SHADE, CMA-ES, PSO, GWO, WOA, HHO, ABC, ACO, SA, Tabu Search, NSGA-II, NSGA-III, MOEA/D, and carefully justified hybrid methods.
+
+**Names in this roadmap are candidates, not a statement that their implementations are currently included.** Each addition requires an original reference, license review, equation-level implementation notes, tests, and reproducible validation.
+
+---
+
+## Development and quality checks
+
+Install development dependencies:
+
+```bash
+python -m pip install -e ".[dev]"
+```
+
+Run the Python test suite:
+
+```bash
+python -m pytest
+```
+
+Run lint checks:
+
+```bash
+ruff check src tests
+```
+
+Build the frontend:
+
+```bash
+cd apps/web
+npm install
+npm run build
+```
+
+The GitHub Actions workflow is configured to run Python tests and lint checks across Python 3.10, 3.11, and 3.12, and to build the frontend with Node.js 20.
+
+A passing CI run demonstrates that the configured software checks pass. It does **not** certify scientific correctness of every algorithm, benchmark, or engineering model.
+
+---
+
+## Configure the project identity
+
+The repository is preconfigured for the initial public home of MORP:
+
+- Project: `MORP`
+- GitHub repository: [`sia9r/MORP`](https://github.com/sia9r/MORP)
+- GitHub Pages: <https://sia9r.github.io/MORP/>
+- Current maintainer handle: `@sia9r`
+
+If the repository owner, project name, or preferred publication author name changes later, update the identity from the repository root:
+
+```bash
+python scripts/update_identity.py \\
+  --name "MORP" \\
+  --author "Your preferred publication name" \\
+  --github-username "sia9r"
+```
+
+Use your preferred scholarly author name in `--author` before creating a citable release. A GitHub handle is a convenient initial maintainer identifier, but it does not have to be the name used in academic publications.
+
+Review all changes before committing:
+
+```bash
+git diff
+```
+
+## GitHub Pages
+
+A workflow is provided to deploy the static content in `docs-site/` through GitHub Pages.
+
+To enable it:
+
+1. Push the repository to GitHub.
+2. Open **Settings → Pages**.
+3. Set the build and deployment source to **GitHub Actions**.
+4. Push a change to `main` or `master`, or run the workflow manually.
+
+The current Pages content is a simple project landing page. It is not yet the full technical documentation site.
+
+---
+
+## Citation
+
+If you use this software, please cite the exact version used in your work. GitHub can read the repository's [`CITATION.cff`](CITATION.cff) file and display citation information.
+
+For archival releases, connect the GitHub repository to Zenodo and archive a tagged release to obtain a version-specific DOI. Do not cite a placeholder DOI or an unarchived development snapshot as though it had a permanent DOI.
+
+When publishing research:
+
+1. Cite this software and the exact release/commit used.
+2. Cite the original papers for the algorithms being compared.
+3. Cite the authoritative benchmark-suite papers and data providers.
+4. Cite the original sources for engineering formulations.
+5. Describe any implementation deviations and experimental settings.
+
+See [`CITATION.cff`](CITATION.cff).
+
+---
+
+## Contributing
+
+Contributions are welcome, especially those that improve scientific reliability, test coverage, documentation, and reproducibility.
+
+Before proposing a new algorithm, benchmark, or engineering problem:
+
+- Identify the original publication and authoritative source.
+- Check source-code and dataset licenses.
+- Preserve the original method separately from modified variants.
+- Document equations, parameters, boundary handling, and implementation deviations.
+- Add deterministic unit tests and suitable numerical validation.
+- Include a reproducible experiment protocol where relevant.
+
+Read [`CONTRIBUTING.md`](CONTRIBUTING.md) before opening a pull request.
+
+## License
+
+The project is distributed under the **Apache License 2.0**. See [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE).
+
+Third-party algorithms, source code, benchmark datasets, and reference implementations may have separate licenses and attribution requirements. The project license does not override those terms.
+
+## Security
+
+Do not publish access tokens, credentials, private datasets, or security-sensitive information in issues or pull requests. See [`SECURITY.md`](SECURITY.md).
+
+---
 
 <div align="center">
-MORP — From Algorithm Ideas to Reproducible Scientific Evidence.
-An open research platform for computational optimization.
-GitHub Repository · Issues · Discussions
+
+**From algorithm ideas to reproducible scientific evidence.**
+
+Built for transparent experimentation, careful validation, and extensible optimization research.
+
+<sub>© 2026 sia9r · Apache-2.0 · Early development</sub>
+
 </div>
+
