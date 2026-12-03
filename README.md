@@ -1,7 +1,9 @@
 <div align="center">
 
 <img src="assets/readme-hero.svg" alt="Metaheuristic Optimization Research Lab — from algorithm ideas to reproducible scientific evidence" width="100%">
+
 **Language:** English · [فارسی](README.fa.md)
+
 # `MORP`
 
 ### Metaheuristic Optimization Research Platform
