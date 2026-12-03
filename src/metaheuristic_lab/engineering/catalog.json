@@ -1,0 +1,29 @@
+{
+  "note": "Roadmap only: these entries are not executable implementations yet.",
+  "problems": [
+    {
+      "name": "Three-Bar Truss",
+      "status": "planned"
+    },
+    {
+      "name": "Pressure Vessel",
+      "status": "planned"
+    },
+    {
+      "name": "Tension-Compression Spring",
+      "status": "planned"
+    },
+    {
+      "name": "Welded Beam",
+      "status": "planned"
+    },
+    {
+      "name": "Speed Reducer",
+      "status": "planned"
+    },
+    {
+      "name": "Rolling Bearing",
+      "status": "planned"
+    }
+  ]
+}

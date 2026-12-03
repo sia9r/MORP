@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#080d18">
+  <meta name="description" content="MORP — Metaheuristic Optimization Research Platform. An open, reproducible workspace for computational optimization research.">
+  <title>MORP — Metaheuristic Optimization Research Platform</title>
+  <style>
+    :root{color-scheme:dark;--bg:#080d18;--panel:#101b2b;--line:#24364c;--text:#e7edf8;--muted:#9aadc1;--mint:#68dfd0;--blue:#70aef7}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% 10%,#123a4638,transparent 35%),var(--bg);color:var(--text);font:16px/1.65 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
+    main{max-width:1120px;margin:auto;padding:74px 28px 42px}.eyebrow{font:700 11px ui-monospace,monospace;letter-spacing:2.5px;color:var(--mint)}
+    h1{font-size:clamp(54px,9vw,100px);line-height:.98;letter-spacing:-5px;margin:22px 0 12px}.gradient{background:linear-gradient(90deg,var(--mint),var(--blue));-webkit-background-clip:text;background-clip:text;color:transparent}
+    .subtitle{font-size:clamp(19px,2.4vw,27px);font-weight:650;max-width:850px;margin:0 0 18px}.lead{max-width:760px;color:var(--muted);font-size:16px}
+    .actions{display:flex;flex-wrap:wrap;gap:12px;margin:30px 0 16px}.btn{display:inline-flex;align-items:center;gap:9px;padding:12px 18px;border-radius:9px;text-decoration:none;font-weight:700;font-size:14px;border:1px solid var(--line);color:var(--text);background:#111f31}.primary{background:linear-gradient(100deg,#5eead4,#78b7ff);border:0;color:#061522}
+    .status{display:inline-block;margin-top:12px;border:1px solid #795b2d;background:#302515;color:#f5d49b;border-radius:999px;padding:5px 10px;font:11px ui-monospace,monospace}
+    .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:68px}.card{padding:21px;border:1px solid var(--line);border-radius:13px;background:linear-gradient(145deg,#111e30,#0c1523)}.card .num{font:12px ui-monospace,monospace;color:var(--mint)}h2{font-size:27px;letter-spacing:-.7px;margin:70px 0 12px}.card h3{font-size:17px;margin:12px 0 7px}.card p,.copy{color:var(--muted);font-size:14px;margin:0}
+    .callout{margin-top:24px;padding:18px 20px;border:1px solid #315b59;background:#0d2528;border-radius:12px;color:#b8dcd7;font-size:14px}
+    footer{margin-top:70px;padding-top:22px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap;color:#71869d;font:12px ui-monospace,monospace}
+    a{color:var(--mint)}@media(max-width:760px){.grid{grid-template-columns:1fr 1fr}main{padding-top:48px}h1{letter-spacing:-3px}}@media(max-width:520px){.grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">OPEN-SOURCE SCIENTIFIC SOFTWARE · APACHE-2.0</div>
+  <h1>MORP<span class="gradient">.</span></h1>
+  <p class="subtitle">Metaheuristic Optimization Research Platform</p>
+  <p class="lead">A modular, local-first workspace for designing optimization algorithms, building controlled experiments, inspecting search behavior, and producing reproducible scientific evidence.</p>
+  <span class="status">EARLY DEVELOPMENT · v0.1.0</span>
+  <div class="actions">
+    <a class="btn primary" href="https://github.com/sia9r/MORP">Explore the repository ↗</a>
+    <a class="btn" href="https://github.com/sia9r/MORP/blob/main/README.md">Read the documentation ↗</a>
+    <a class="btn" href="https://github.com/sia9r/MORP/issues">Report an issue ↗</a>
+  </div>
+
+  <h2>One research workflow. Explicit scientific provenance.</h2>
+  <p class="copy">MORP aims to connect algorithm implementation with benchmark validation, experiment management, statistical analysis, and publication-oriented reporting — without hiding the methodological details that make results trustworthy.</p>
+
+  <div class="grid">
+    <article class="card"><div class="num">01 / ALGORITHMS</div><h3>Algorithm research</h3><p>Versioned original methods and improved variants, with equations, parameters, references, and implementation notes.</p></article>
+    <article class="card"><div class="num">02 / BENCHMARKS</div><h3>Benchmark laboratory</h3><p>Classical objective functions and carefully validated benchmark-suite integrations, including CEC providers.</p></article>
+    <article class="card"><div class="num">03 / ENGINEERING</div><h3>Engineering optimization</h3><p>Constrained design problems with explicit variable bounds, units, feasibility checks, and source provenance.</p></article>
+    <article class="card"><div class="num">04 / EXPERIMENTS</div><h3>Experiment management</h3><p>Independent runs, controlled evaluation budgets, random seeds, convergence histories, and raw-result preservation.</p></article>
+    <article class="card"><div class="num">05 / STATISTICS</div><h3>Statistical analysis</h3><p>Appropriate paired and blocked comparisons, non-parametric tests, multiple-testing corrections, and effect sizes.</p></article>
+    <article class="card"><div class="num">06 / REPORTING</div><h3>Research diagnostics</h3><p>Convergence, diversity, ablation, sensitivity, publication figures, and reproducibility-focused reports.</p></article>
+  </div>
+
+  <div class="callout"><strong>Scientific integrity first.</strong> MORP is currently an early development scaffold. Planned algorithms, CEC integrations, and engineering problems are not represented as implemented or validated until their code, equations, data provenance, and numerical behavior have been checked.</div>
+
+  <h2>Built for researchers and developers</h2>
+  <p class="copy">Whether you are studying a new population-based optimizer, comparing Differential Evolution variants, validating a CEC implementation, or evaluating a constrained engineering design, the long-term goal is one extensible environment with transparent experimental records.</p>
+
+  <footer><span>© 2026 sia9r · MORP · Apache-2.0</span><span>DESIGN · EXPERIMENT · ANALYZE · REPRODUCE</span></footer>
+</main>
+</body>
+</html>
