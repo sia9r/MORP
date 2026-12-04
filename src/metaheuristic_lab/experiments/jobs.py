@@ -139,6 +139,7 @@ class ExperimentJobManager:
                 output_dir=self._jobs[job_id]["output_dir"],
                 success_tolerance=float(config.get("success_tolerance", 1e-8)),
                 progress_callback=on_progress,
+                algorithm_configurations=dict(config.get("algorithm_configurations", {})),
             )
             with self._lock:
                 state = self._jobs[job_id]

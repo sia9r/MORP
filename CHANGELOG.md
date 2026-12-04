@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.5.0 — Algorithm Explorer, Designer & Cross-platform Launcher
+
+- Added algorithm metadata for Random Search, canonical global-best PSO and DE/rand/1/bin.
+- Added mathematical update equations, explanatory update rules, pseudocode and computational-work notes.
+- Added a browser-based parameter editor for the exposed PSO and DE parameters.
+- Added local create/update/delete operations for named numerical parameter profiles.
+- Saved profiles are selectable in Experiment Studio and their parameter snapshots are archived in experiment configuration and run-level CSV outputs.
+- Profile validation uses explicit numeric parameter schemas; browser-entered Python source is never executed.
+- Added a single cross-platform Python launcher via `python -m metaheuristic_lab` or the `morp` console command.
+- Removed OS-specific `start.bat` and `start.sh` as primary launch instructions.
+- Added tests for algorithm metadata, parameter validation, profile persistence and profile-backed experiments.
+
 ## 0.4.0 — Benchmark & Function Explorer
 
 - Added mathematical equations and descriptive metadata for the five executable classical functions.

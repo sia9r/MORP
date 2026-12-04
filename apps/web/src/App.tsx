@@ -3,10 +3,20 @@ import {
   Activity, Atom, BarChart3, Boxes, BrainCircuit, Check, Database,
   CheckCircle2, ChevronRight, CircleDot, Clock3, Download, FlaskConical,
   Github, LayoutDashboard, Play, RefreshCw, Settings2, Sigma, SlidersHorizontal,
-  Sparkles, Target, Zap,
+  Sparkles, Target, Zap, Save, Copy, Trash2, Search, BookOpen, Code2,
 } from "lucide-react";
 
-type Algorithm = { name: string; family: string; description: string; role: string };
+type AlgorithmParameter = {
+  key: string; label: string; type: "integer" | "number";
+  default: number; value: number; min: number; max: number; step: number;
+  description: string;
+};
+type Algorithm = {
+  id: string; name: string; display_name?: string; base_algorithm: string; family: string;
+  description: string; role: string; equation: string; update_rule: string;
+  pseudocode: string[]; complexity: string; scientific_note: string;
+  parameters: AlgorithmParameter[]; is_custom: boolean;
+};
 type Benchmark = {
   name: string; family: string; dimension: number;
   lower_bound: number; upper_bound: number; optimum: number;
@@ -160,7 +170,7 @@ function FunctionPlot({
 }
 
 export default function App() {
-  const [meta, setMeta] = useState<Meta>({ name: "MORP", author: "project_author", version: "0.4.0" });
+  const [meta, setMeta] = useState<Meta>({ name: "MORP", author: "project_author", version: "0.5.0" });
   const [status, setStatus] = useState("Connecting");
   const [view, setView] = useState<View>("Overview");
   const [algorithms, setAlgorithms] = useState<Algorithm[]>([]);
@@ -185,6 +195,13 @@ export default function App() {
   const [surfaceData, setSurfaceData] = useState<Record<string, SurfaceData>>({});
   const [surfaceLoading, setSurfaceLoading] = useState(false);
   const [surfaceError, setSurfaceError] = useState("");
+  const [selectedAlgorithmId, setSelectedAlgorithmId] = useState("PSO");
+  const [algorithmSearch, setAlgorithmSearch] = useState("");
+  const [algorithmDraft, setAlgorithmDraft] = useState<Record<string, number>>({});
+  const [profileName, setProfileName] = useState("PSO Custom Profile");
+  const [profileSaving, setProfileSaving] = useState(false);
+  const [profileMessage, setProfileMessage] = useState("");
+  const [profileError, setProfileError] = useState("");
 
   const selectedRunCount = selectedAlgorithms.length * selectedBenchmarks.length * runs;
   const isActive = job?.status === "queued" || job?.status === "running";
@@ -201,7 +218,8 @@ export default function App() {
       if (!alive) return;
       setMeta(m); setStatus(health.status === "ok" ? "API connected" : "API unavailable");
       setAlgorithms(a); setBenchmarks(b);
-      setSelectedAlgorithms(a.map(x => x.name));
+      setSelectedAlgorithms(a.map(x => x.id));
+      if (a.length > 0) setSelectedAlgorithmId(a.find(x => x.id === "PSO")?.id || a[0].id);
       setSelectedBenchmarks(b.map(x => x.name));
       if (b.length > 0) setExplorerName(b[0].name);
       if (recentJobs.length > 0) setJob(recentJobs[0]);
@@ -296,6 +314,66 @@ export default function App() {
     } finally { setStarting(false); }
   };
 
+  const persistAlgorithmProfile = async (mode: "create" | "update") => {
+    if (!selectedAlgorithm || selectedAlgorithm.base_algorithm === "RandomSearch") return;
+    setProfileSaving(true);
+    setProfileError("");
+    setProfileMessage("");
+    try {
+      const payload = {
+        name: profileName,
+        base_algorithm: selectedAlgorithm.base_algorithm,
+        parameters: algorithmDraft,
+      };
+      const saved = mode === "update" && selectedAlgorithm.is_custom
+        ? await api<Algorithm>(`/algorithm-profiles/${selectedAlgorithm.id}`, {
+            method: "PUT",
+            body: JSON.stringify({ name: profileName, parameters: algorithmDraft }),
+          })
+        : await api<Algorithm>("/algorithm-profiles", {
+            method: "POST",
+            body: JSON.stringify(payload),
+          });
+      const updated = await api<Algorithm[]>("/algorithms");
+      setAlgorithms(updated);
+      setSelectedAlgorithmId(saved.id);
+      setProfileMessage(mode === "update" && selectedAlgorithm.is_custom
+        ? "Profile updated and saved locally."
+        : "New parameter profile saved locally.");
+    } catch (e) {
+      setProfileError(e instanceof Error ? e.message : "Could not save profile");
+    } finally {
+      setProfileSaving(false);
+    }
+  };
+
+  const deleteAlgorithmProfile = async () => {
+    if (!selectedAlgorithm?.is_custom) return;
+    if (!window.confirm(`Delete the local profile "${selectedAlgorithm.name}"?`)) return;
+    setProfileSaving(true);
+    setProfileError("");
+    try {
+      await api(`/algorithm-profiles/${selectedAlgorithm.id}`, { method: "DELETE" });
+      const updated = await api<Algorithm[]>("/algorithms");
+      setAlgorithms(updated);
+      setSelectedAlgorithms(current => current.filter(id => id !== selectedAlgorithm.id));
+      setSelectedAlgorithmId(updated.find(item => item.id === "PSO")?.id || updated[0]?.id || "");
+      setProfileMessage("Profile deleted from this local MORP installation.");
+    } catch (e) {
+      setProfileError(e instanceof Error ? e.message : "Could not delete profile");
+    } finally {
+      setProfileSaving(false);
+    }
+  };
+
+  const addAlgorithmToExperiment = () => {
+    if (!selectedAlgorithm) return;
+    setSelectedAlgorithms(current => current.includes(selectedAlgorithm.id)
+      ? current
+      : [...current, selectedAlgorithm.id]);
+    setView("Experiments");
+  };
+
   const refreshCatalog = async () => {
     setError("");
     try {
@@ -307,6 +385,22 @@ export default function App() {
   };
 
   const groupedSummary = useMemo(() => job?.summary || [], [job?.summary]);
+  const selectedAlgorithm = algorithms.find(item => item.id === selectedAlgorithmId);
+  const filteredAlgorithms = useMemo(() => {
+    const query = algorithmSearch.trim().toLowerCase();
+    if (!query) return algorithms;
+    return algorithms.filter(item =>
+      [item.name, item.display_name || "", item.family, item.description, item.base_algorithm]
+        .some(value => value.toLowerCase().includes(query)),
+    );
+  }, [algorithms, algorithmSearch]);
+  useEffect(() => {
+    if (!selectedAlgorithm) return;
+    setAlgorithmDraft(Object.fromEntries(
+      selectedAlgorithm.parameters.map(parameter => [parameter.key, parameter.value]),
+    ));
+    setProfileName(selectedAlgorithm.is_custom ? selectedAlgorithm.name : `${selectedAlgorithm.base_algorithm} Custom`);
+  }, [selectedAlgorithmId, algorithms]);
   const selectedBenchmark = benchmarks.find(item => item.name === explorerName);
   const filteredBenchmarks = useMemo(() => {
     const query = explorerSearch.trim().toLowerCase();
@@ -342,12 +436,12 @@ export default function App() {
         </header>
 
         {view === "Overview" && <section className="page-content">
-          <div className="eyebrow">SCIENTIFIC COMPUTING ENVIRONMENT / V0.4.0</div>
+          <div className="eyebrow">SCIENTIFIC COMPUTING ENVIRONMENT / V0.5.0</div>
           <div className="page-title-row"><div><h1>{meta.name} <span>Research Platform</span></h1><p className="lead">Design algorithms. Build controlled experiments. Inspect search behavior. Evaluate evidence.</p></div><button className="primary-button" onClick={() => setView("Experiments")}><Play size={16}/> Open Experiment Studio</button></div>
-          <div className="hero-panel"><div className="hero-copy"><span className="hero-tag"><Zap size={13}/> EXPERIMENT STUDIO IS LIVE</span><h2>From algorithm idea<br/>to <em>reproducible evidence.</em></h2><p>Configure a complete algorithm × benchmark × seed experiment matrix, monitor objective evaluations in real time, and export raw results for independent analysis.</p><button className="hero-link" onClick={() => setView("Experiments")}>Configure an experiment <ChevronRight size={16}/></button></div><div className="hero-visual"><div className="orbit orbit-a"/><div className="orbit orbit-b"/><div className="orbit-core"><Atom size={54}/></div><span className="orbit-node node-a"/><span className="orbit-node node-b"/><span className="orbit-node node-c"/></div></div>
+          <div className="hero-panel"><div className="hero-copy"><span className="hero-tag"><Zap size={13}/> ALGORITHM DESIGNER IS LIVE</span><h2>From algorithm idea<br/>to <em>reproducible evidence.</em></h2><p>Inspect algorithm update rules, save validated parameter profiles, then configure reproducible algorithm × benchmark × seed experiments and export raw results.</p><button className="hero-link" onClick={() => setView("Experiments")}>Configure an experiment <ChevronRight size={16}/></button></div><div className="hero-visual"><div className="orbit orbit-a"/><div className="orbit orbit-b"/><div className="orbit-core"><Atom size={54}/></div><span className="orbit-node node-a"/><span className="orbit-node node-b"/><span className="orbit-node node-c"/></div></div>
           <div className="section-heading"><div><small>PLATFORM SNAPSHOT</small><h3>Research modules</h3></div><span>Modular · Extensible · Reproducible</span></div>
           <div className="module-grid">
-            {[[BrainCircuit,"Algorithm Registry","Discover and configure the currently implemented methods"],[Boxes,"Benchmark Catalog","Five executable classical functions in this build"],[FlaskConical,"Experiment Studio","Multi-run execution with live NFE progress"],[Sigma,"Statistical Lab","Paired Wilcoxon and Friedman helpers in the API"],[BarChart3,"Result Archives","Raw runs, convergence traces and summary exports"],[Settings2,"Engineering Lab","Catalog scaffold; executable engineering cases are not yet enabled"]].map(([Icon,title,desc]) => {
+            {[[BrainCircuit,"Algorithm Explorer & Designer","Inspect update rules and create editable parameter profiles"],[Boxes,"Benchmark Catalog","Five executable classical functions in this build"],[FlaskConical,"Experiment Studio","Multi-run execution with live NFE progress"],[Sigma,"Statistical Lab","Paired Wilcoxon and Friedman helpers in the API"],[BarChart3,"Result Archives","Raw runs, convergence traces and summary exports"],[Settings2,"Engineering Lab","Catalog scaffold; executable engineering cases are not yet enabled"]].map(([Icon,title,desc]) => {
               const I = Icon as typeof Activity;
               return <article className="module-card" key={String(title)}><div className="module-icon"><I size={19}/></div><h4>{String(title)}</h4><p>{String(desc)}</p><span>MODULE</span></article>;
             })}
@@ -362,8 +456,8 @@ export default function App() {
           <div className="studio-grid">
             <div className="studio-main">
               <div className="panel selection-panel">
-                <div className="panel-heading"><div><span className="step">01</span><div><h3>Choose algorithms</h3><p>Select one or more registered optimizers.</p></div></div><div className="selection-actions"><button onClick={() => setSelectedAlgorithms(algorithms.map(x => x.name))}>Select all</button><button onClick={() => setSelectedAlgorithms([])}>Clear</button></div></div>
-                <div className="choice-grid algorithms-grid">{algorithms.map(a => <label key={a.name} className={`choice-card ${selectedAlgorithms.includes(a.name) ? "checked" : ""}`}><input type="checkbox" checked={selectedAlgorithms.includes(a.name)} onChange={() => toggle(a.name, selectedAlgorithms, setSelectedAlgorithms)}/><span className="custom-check"><Check size={12}/></span><span className="choice-copy"><b>{a.name}</b><small>{a.family} · {a.role}</small><em>{a.description}</em></span><BrainCircuit size={17} className="choice-symbol"/></label>)}</div>
+                <div className="panel-heading"><div><span className="step">01</span><div><h3>Choose algorithms</h3><p>Select one or more registered optimizers.</p></div></div><div className="selection-actions"><button onClick={() => setSelectedAlgorithms(algorithms.map(x => x.id))}>Select all</button><button onClick={() => setSelectedAlgorithms([])}>Clear</button></div></div>
+                <div className="choice-grid algorithms-grid">{algorithms.map(a => <label key={a.id} className={`choice-card ${selectedAlgorithms.includes(a.id) ? "checked" : ""}`}><input type="checkbox" checked={selectedAlgorithms.includes(a.id)} onChange={() => toggle(a.id, selectedAlgorithms, setSelectedAlgorithms)}/><span className="custom-check"><Check size={12}/></span><span className="choice-copy"><b>{a.display_name || a.name}</b><small>{a.family} · {a.role}{a.is_custom ? " · CUSTOM PROFILE" : ""}</small><em>{a.description}</em></span><BrainCircuit size={17} className="choice-symbol"/></label>)}</div>
               </div>
 
               <div className="panel selection-panel">
@@ -416,7 +510,143 @@ export default function App() {
           {job?.status === "completed" && groupedSummary.length > 0 && <div className="panel results-panel"><div className="section-heading results-heading"><div><small>EXPERIMENT OUTPUT</small><h3>Run summary</h3></div><span>{job.experiment_name} · {job.job_id}</span></div><div className="table-wrap"><table><thead><tr><th>ALGORITHM</th><th>FUNCTION</th><th>BEST</th><th>MEAN</th><th>STD</th><th>SUCCESS</th><th>MEAN TIME</th></tr></thead><tbody>{groupedSummary.map((r, i) => <tr key={`${r.algorithm}-${r.function}-${i}`}><td><b>{r.algorithm}</b></td><td>{r.function}</td><td className="mono">{fmt(r.best, 7)}</td><td className="mono">{fmt(r.mean, 7)}</td><td className="mono">{fmt(r.std_sample, 5)}</td><td>{r.success_count}/{r.runs} <small>({fmt(r.success_rate * 100, 1)}%)</small></td><td>{fmt(r.mean_runtime_seconds, 3)} s</td></tr>)}</tbody></table></div><p className="table-note">Descriptive statistics only. Statistical significance testing and multiple-comparison correction are separate analysis steps.</p></div>}
         </section>}
 
-        {view === "Algorithms" && <section className="page-content"><div className="eyebrow">LIBRARY / OPTIMIZATION METHODS</div><h1>Algorithm <span>Registry</span></h1><p className="lead">Methods currently registered and executable in this build.</p><div className="catalog-grid">{algorithms.map(a => <article className="catalog-card" key={a.name}><div className="module-icon"><BrainCircuit size={19}/></div><h3>{a.name}</h3><span className="catalog-family">{a.family} · {a.role}</span><p>{a.description}</p><button className="text-button" onClick={() => setView("Experiments")}>Use in Experiment Studio <ChevronRight size={14}/></button></article>)}</div><div className="honesty-note"><CheckCircle2 size={17}/> These are the only three optimizers registered in the current core. Other algorithms remain future additions.</div></section>}
+
+        {view === "Algorithms" && <section className="page-content">
+          <div className="eyebrow">LIBRARY / OPTIMIZATION METHODS / PARAMETER DESIGNER</div>
+          <div className="page-title-row">
+            <div>
+              <h1>Algorithm <span>Explorer & Designer</span></h1>
+              <p className="lead">Inspect the implemented update rules, edit supported parameters, and save reproducible local profiles.</p>
+            </div>
+            <button className="ghost-button" onClick={refreshCatalog}><RefreshCw size={14}/> Refresh catalog</button>
+          </div>
+
+          <div className="algorithm-workspace">
+            <aside className="algorithm-library panel">
+              <div className="algorithm-library-heading">
+                <div><small>ALGORITHM LIBRARY</small><b>{algorithms.length} available entries</b></div>
+                <span>{algorithms.filter(item => item.is_custom).length} custom</span>
+              </div>
+              <label className="algorithm-search">
+                <Search size={14}/>
+                <input value={algorithmSearch} onChange={e => setAlgorithmSearch(e.target.value)}
+                  placeholder="Search algorithms…"/>
+              </label>
+              <div className="algorithm-library-list">
+                {filteredAlgorithms.map(item => (
+                  <button key={item.id}
+                    className={`algorithm-library-item ${selectedAlgorithmId === item.id ? "active" : ""}`}
+                    onClick={() => {
+                      setSelectedAlgorithmId(item.id);
+                      setProfileMessage("");
+                      setProfileError("");
+                    }}>
+                    <span className="algorithm-library-icon"><BrainCircuit size={16}/></span>
+                    <span><b>{item.display_name || item.name}</b><small>{item.family} · {item.base_algorithm}</small></span>
+                    {item.is_custom && <em>PROFILE</em>}
+                  </button>
+                ))}
+                {filteredAlgorithms.length === 0 && <div className="algorithm-empty">No algorithms match this search.</div>}
+              </div>
+              <div className="algorithm-library-foot">
+                <span className="status-dot"/> Only registered implementations and saved parameter profiles are selectable in experiments.
+              </div>
+            </aside>
+
+            {selectedAlgorithm && <div className="algorithm-detail-column">
+              <div className="panel algorithm-detail-panel">
+                <div className="algorithm-detail-title">
+                  <div>
+                    <span className="algorithm-kicker">{selectedAlgorithm.family.toUpperCase()} / {selectedAlgorithm.base_algorithm}</span>
+                    <h2>{selectedAlgorithm.display_name || selectedAlgorithm.name}</h2>
+                    <p>{selectedAlgorithm.description}</p>
+                  </div>
+                  <span className={`algorithm-status ${selectedAlgorithm.is_custom ? "custom" : ""}`}>
+                    {selectedAlgorithm.is_custom ? "LOCAL PROFILE" : "IMPLEMENTED"}
+                  </span>
+                </div>
+
+                <div className="algorithm-equation">
+                  <div><Code2 size={14}/> UPDATE EQUATION</div>
+                  <code>{selectedAlgorithm.equation}</code>
+                  <p>{selectedAlgorithm.update_rule}</p>
+                </div>
+
+                <div className="algorithm-reference-grid">
+                  <div><small>METHOD FAMILY</small><b>{selectedAlgorithm.family}</b></div>
+                  <div><small>COMPUTATIONAL WORK</small><b>{selectedAlgorithm.complexity}</b></div>
+                  <div><small>IMPLEMENTATION</small><b>{selectedAlgorithm.base_algorithm}</b></div>
+                </div>
+
+                <div className="algorithm-pseudocode">
+                  <div className="algorithm-section-heading"><BookOpen size={15}/><b>Algorithm workflow</b></div>
+                  <ol>{selectedAlgorithm.pseudocode.map((line, index) =>
+                    <li key={`${selectedAlgorithm.id}-${index}`}><code>{line}</code></li>
+                  )}</ol>
+                </div>
+
+                <div className="algorithm-scientific-note">
+                  <CheckCircle2 size={16}/><span>{selectedAlgorithm.scientific_note}</span>
+                </div>
+              </div>
+
+              <div className="panel parameter-designer">
+                <div className="parameter-heading">
+                  <div><span className="algorithm-kicker">CONFIGURATION WORKSPACE</span><h3>Parameter Designer</h3>
+                    <p>Edit the parameters supported by this implementation. Values are validated by the API before saving.</p></div>
+                  <SlidersHorizontal size={19}/>
+                </div>
+
+                {selectedAlgorithm.parameters.length > 0 ? <>
+                  <label className="profile-name-field">Profile name
+                    <input value={profileName} onChange={e => setProfileName(e.target.value)}
+                      maxLength={48} placeholder="e.g. PSO - High Exploration"/>
+                  </label>
+                  <div className="parameter-grid">
+                    {selectedAlgorithm.parameters.map(parameter => (
+                      <label className="parameter-field" key={parameter.key}>
+                        <span><b>{parameter.label}</b><em>{parameter.key}</em></span>
+                        <input type="number" min={parameter.min} max={parameter.max}
+                          step={parameter.step}
+                          value={algorithmDraft[parameter.key] ?? parameter.value}
+                          onChange={e => setAlgorithmDraft(current => ({
+                            ...current,
+                            [parameter.key]: e.target.value === "" ? parameter.min : Number(e.target.value),
+                          }))}/>
+                        <small>{parameter.description}</small>
+                        <span className="parameter-range">Range: {parameter.min} – {parameter.max} · Default: {parameter.default}</span>
+                      </label>
+                    ))}
+                  </div>
+                  <div className="profile-actions">
+                    {selectedAlgorithm.is_custom
+                      ? <button className="primary-button" disabled={profileSaving || profileName.trim().length < 2}
+                          onClick={() => persistAlgorithmProfile("update")}><Save size={14}/> Update profile</button>
+                      : <button className="primary-button" disabled={profileSaving || profileName.trim().length < 2}
+                          onClick={() => persistAlgorithmProfile("create")}><Save size={14}/> Save as custom profile</button>}
+                    <button className="ghost-button" disabled={profileSaving || profileName.trim().length < 2}
+                      onClick={() => persistAlgorithmProfile("create")}><Copy size={14}/> Save a copy</button>
+                    {selectedAlgorithm.is_custom && <button className="danger-button" disabled={profileSaving}
+                      onClick={deleteAlgorithmProfile}><Trash2 size={14}/> Delete profile</button>}
+                  </div>
+                </> : <div className="no-parameters">
+                  <Settings2 size={20}/><b>No tunable parameters exposed</b>
+                  <span>Random Search has no algorithm-specific hyperparameters in this implementation. Its sampling rule is fixed.</span>
+                </div>}
+
+                {profileMessage && <div className="profile-feedback success"><CheckCircle2 size={14}/>{profileMessage}</div>}
+                {profileError && <div className="profile-feedback error">{profileError}</div>}
+                <div className="designer-safety-note">
+                  Profiles store validated numerical settings only. MORP does not execute Python code entered through the browser. New algorithm source implementations must be added as reviewed plugins/modules and registered in the codebase.
+                </div>
+                <button className="text-button use-algorithm-button" onClick={addAlgorithmToExperiment}>
+                  Add this algorithm/profile to Experiment Studio <ChevronRight size={14}/>
+                </button>
+              </div>
+            </div>}
+          </div>
+          <div className="honesty-note"><CheckCircle2 size={17}/> The current executable catalog contains Random Search, PSO and DE/rand/1/bin. Custom entries in this release are parameter profiles of PSO or DE, not newly invented optimization methods.</div>
+        </section>}
 
 
         {view === "Benchmarks" && <section className="page-content">

@@ -36,6 +36,7 @@ def run_experiment_suite(
     output_dir: str | Path = "results/experiment",
     success_tolerance: float = 1e-8,
     progress_callback: Callable[[dict[str, Any]], None] | None = None,
+    algorithm_configurations: dict[str, dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Execute a reproducible algorithm × benchmark × seed experiment matrix.
 
@@ -50,12 +51,21 @@ def run_experiment_suite(
         raise ValueError("DE/rand/1/bin requires population_size >= 4")
     if "DE" in algorithm_names and max_evals < 4:
         raise ValueError("DE/rand/1/bin requires max_evals >= 4")
+    for profile_id, profile in (algorithm_configurations or {}).items():
+        if profile_id in algorithm_names and profile.get("base_algorithm") == "DE":
+            params = profile.get("parameters", {})
+            if int(params.get("population_size", 0)) < 4:
+                raise ValueError("DE/rand/1/bin profile requires population_size >= 4")
+            if max_evals < 4:
+                raise ValueError("DE/rand/1/bin requires max_evals >= 4")
     if success_tolerance < 0:
         raise ValueError("success_tolerance must be non-negative")
 
     algorithm_registry = get_algorithm_registry()
     benchmark_registry = get_benchmark_registry(dimension)
-    unknown_algorithms = sorted(set(algorithm_names) - set(algorithm_registry.names()))
+    algorithm_configurations = algorithm_configurations or {}
+    available_algorithms = set(algorithm_registry.names()) | set(algorithm_configurations)
+    unknown_algorithms = sorted(set(algorithm_names) - available_algorithms)
     unknown_benchmarks = sorted(set(benchmark_names) - set(benchmark_registry))
     if unknown_algorithms:
         raise ValueError(f"unknown algorithms: {', '.join(unknown_algorithms)}")
@@ -72,18 +82,30 @@ def run_experiment_suite(
     for benchmark_name in benchmark_names:
         problem = benchmark_registry[benchmark_name]
         for algorithm_name in algorithm_names:
+            profile = algorithm_configurations.get(algorithm_name)
+            if profile:
+                base_algorithm = str(profile["base_algorithm"])
+                algorithm_label = str(profile["name"])
+                kwargs = dict(profile["parameters"])
+            else:
+                base_algorithm = algorithm_name
+                algorithm_label = algorithm_name
+                kwargs = {}
+                if base_algorithm in {"PSO", "DE"}:
+                    kwargs["population_size"] = population_size
+            if base_algorithm not in algorithm_registry.names():
+                raise ValueError(f"unknown base algorithm for {algorithm_name}: {base_algorithm}")
+
             for run_index in range(runs):
                 seed = int(base_seed + run_index)
-                kwargs = {}
-                if algorithm_name in {"PSO", "DE"}:
-                    kwargs["population_size"] = population_size
-                algorithm = algorithm_registry.create(algorithm_name, **kwargs)
+                algorithm = algorithm_registry.create(base_algorithm, **kwargs)
                 if progress_callback:
                     progress_callback({
                         "event": "run_started",
                         "completed_runs": completed,
                         "total_runs": total,
-                        "algorithm": algorithm_name,
+                        "algorithm": algorithm_label,
+                        "algorithm_id": algorithm_name,
                         "function": benchmark_name,
                         "run": run_index + 1,
                         "seed": seed,
@@ -97,7 +119,8 @@ def run_experiment_suite(
                             "event": "optimizer_progress",
                             "completed_runs": completed,
                             "total_runs": total,
-                            "algorithm": algorithm_name,
+                            "algorithm": algorithm_label,
+                            "algorithm_id": algorithm_name,
                             "function": benchmark_name,
                             "run": run_index + 1,
                             "seed": seed,
@@ -110,7 +133,10 @@ def run_experiment_suite(
                 )
 
                 run_rows.append({
-                    "algorithm": algorithm_name,
+                    "algorithm": algorithm_label,
+                    "algorithm_id": algorithm_name,
+                    "base_algorithm": base_algorithm,
+                    "algorithm_parameters": json.dumps(result.metadata, sort_keys=True),
                     "function": benchmark_name,
                     "run": run_index + 1,
                     "seed": seed,
@@ -124,7 +150,8 @@ def run_experiment_suite(
                 })
                 for point in result.convergence:
                     convergence_rows.append({
-                        "algorithm": algorithm_name,
+                        "algorithm": algorithm_label,
+                        "algorithm_id": algorithm_name,
                         "function": benchmark_name,
                         "run": run_index + 1,
                         "seed": seed,
@@ -138,7 +165,8 @@ def run_experiment_suite(
                         "event": "run_completed",
                         "completed_runs": completed,
                         "total_runs": total,
-                        "algorithm": algorithm_name,
+                        "algorithm": algorithm_label,
+                        "algorithm_id": algorithm_name,
                         "function": benchmark_name,
                         "run": run_index + 1,
                         "seed": seed,
@@ -181,9 +209,10 @@ def run_experiment_suite(
         "base_seed": base_seed,
         "success_tolerance_absolute": success_tolerance,
         "algorithms": algorithm_names,
+        "algorithm_configurations": algorithm_configurations,
         "benchmarks": benchmark_names,
         "seed_policy": "same seed sequence for each algorithm on each benchmark",
-        "platform_version": "0.3.0",
+        "platform_version": "0.5.0",
     }
     _write_csv(destination / "runs.csv", run_rows)
     _write_csv(destination / "convergence.csv", convergence_rows)

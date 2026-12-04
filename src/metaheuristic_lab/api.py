@@ -11,14 +11,17 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from metaheuristic_lab.algorithms.registry import get_algorithm_registry
+from metaheuristic_lab.algorithms.catalog import ALGORITHM_CATALOG, algorithm_record
+from metaheuristic_lab.algorithms.profiles import AlgorithmProfileStore
 from metaheuristic_lab.benchmarks.registry import get_benchmark_registry
 from metaheuristic_lab.experiments.batch import run_experiment_suite
 from metaheuristic_lab.experiments.jobs import ExperimentJobManager
 from metaheuristic_lab.statistics.nonparametric import wilcoxon_paired, friedman_test
 
 ROOT = Path(__file__).resolve().parents[2]
-app = FastAPI(title="MORP API", version="0.4.0")
+app = FastAPI(title="MORP API", version="0.5.0")
 job_manager = ExperimentJobManager(ROOT)
+profile_store = AlgorithmProfileStore(ROOT)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://127.0.0.1:5173", "http://localhost:5173"],
@@ -53,6 +56,18 @@ class ExperimentRequest(BaseModel):
     success_tolerance: float = Field(default=1e-8, ge=0)
 
 
+
+class AlgorithmProfileRequest(BaseModel):
+    name: str = Field(min_length=2, max_length=48)
+    base_algorithm: str
+    parameters: dict[str, int | float]
+
+
+class AlgorithmProfileUpdateRequest(BaseModel):
+    name: str = Field(min_length=2, max_length=48)
+    parameters: dict[str, int | float]
+
+
 @app.get("/api/v1/health")
 def health():
     return {"status": "ok", "version": app.version}
@@ -65,15 +80,48 @@ def meta():
 
 @app.get("/api/v1/algorithms")
 def algorithms():
-    return [
-        {
-            "name": item.name,
-            "family": item.family,
-            "description": item.description,
-            "role": item.role,
-        }
-        for item in get_algorithm_registry().list()
+    records = [
+        algorithm_record(name)
+        for name in get_algorithm_registry().names()
     ]
+    records.extend(profile_store.list())
+    return records
+
+
+@app.get("/api/v1/algorithms/{algorithm_id}")
+def algorithm_detail(algorithm_id: str):
+    if algorithm_id in ALGORITHM_CATALOG:
+        return algorithm_record(algorithm_id)
+    profile = profile_store.get(algorithm_id)
+    if profile is None:
+        raise HTTPException(404, "Algorithm or profile not found")
+    return profile
+
+
+@app.post("/api/v1/algorithm-profiles", status_code=201)
+def create_algorithm_profile(req: AlgorithmProfileRequest):
+    try:
+        return profile_store.create(req.name, req.base_algorithm, req.parameters)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@app.put("/api/v1/algorithm-profiles/{profile_id}")
+def update_algorithm_profile(profile_id: str, req: AlgorithmProfileUpdateRequest):
+    try:
+        profile = profile_store.update(profile_id, req.name, req.parameters)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    if profile is None:
+        raise HTTPException(404, "Algorithm profile not found")
+    return profile
+
+
+@app.delete("/api/v1/algorithm-profiles/{profile_id}")
+def delete_algorithm_profile(profile_id: str):
+    if not profile_store.delete(profile_id):
+        raise HTTPException(404, "Algorithm profile not found")
+    return {"deleted": True, "id": profile_id}
 
 
 @app.get("/api/v1/benchmarks")
@@ -169,28 +217,44 @@ def evaluate(name: str, req: EvalRequest):
         raise HTTPException(422, str(exc)) from exc
 
 
-def _validate_experiment_request(req: ExperimentRequest) -> None:
+def _validate_experiment_request(
+    req: ExperimentRequest,
+) -> dict[str, dict[str, object]]:
     if len(set(req.algorithms)) != len(req.algorithms):
         raise HTTPException(422, "algorithm selections must be unique")
     if len(set(req.benchmarks)) != len(req.benchmarks):
         raise HTTPException(422, "benchmark selections must be unique")
-    known_algorithms = set(get_algorithm_registry().names())
-    unknown_algorithms = sorted(set(req.algorithms) - known_algorithms)
+
+    builtin_names = set(get_algorithm_registry().names())
+    profiles = {item["id"]: item for item in profile_store.list()}
+    known_ids = builtin_names | set(profiles)
+    unknown_algorithms = sorted(set(req.algorithms) - known_ids)
     if unknown_algorithms:
         raise HTTPException(422, f"unknown algorithms: {', '.join(unknown_algorithms)}")
+
     known_benchmarks = set(get_benchmark_registry(req.dimension))
     unknown_benchmarks = sorted(set(req.benchmarks) - known_benchmarks)
     if unknown_benchmarks:
         raise HTTPException(422, f"unknown benchmarks: {', '.join(unknown_benchmarks)}")
-    if "DE" in req.algorithms and req.population_size < 4:
-        raise HTTPException(422, "DE/rand/1/bin requires population_size >= 4")
-    if "DE" in req.algorithms and req.max_evals < 4:
-        raise HTTPException(422, "DE/rand/1/bin requires max_evals >= 4")
 
+    configurations = profile_store.configurations(req.algorithms)
+    for algorithm_id in req.algorithms:
+        if algorithm_id == "DE" and req.population_size < 4:
+            raise HTTPException(422, "DE/rand/1/bin requires population_size >= 4")
+        if algorithm_id == "DE" and req.max_evals < 4:
+            raise HTTPException(422, "DE/rand/1/bin requires max_evals >= 4")
+        profile = configurations.get(algorithm_id)
+        if profile and profile["base_algorithm"] == "DE":
+            params = profile["parameters"]
+            if int(params["population_size"]) < 4:
+                raise HTTPException(422, "DE/rand/1/bin profile requires population_size >= 4")
+            if req.max_evals < 4:
+                raise HTTPException(422, "DE/rand/1/bin requires max_evals >= 4")
+    return configurations
 
 @app.post("/api/v1/experiments/run")
 def run_experiment(req: ExperimentRequest):
-    _validate_experiment_request(req)
+    algorithm_configurations = _validate_experiment_request(req)
     if not re.fullmatch(r"[A-Za-z0-9_-]+", req.experiment_name):
         raise HTTPException(422, "experiment_name may contain only letters, numbers, '_' and '-'")
     destination = ROOT / "results" / req.experiment_name
@@ -205,6 +269,7 @@ def run_experiment(req: ExperimentRequest):
             base_seed=req.seed,
             output_dir=destination,
             success_tolerance=req.success_tolerance,
+            algorithm_configurations=algorithm_configurations,
         )
     except (ValueError, KeyError) as exc:
         raise HTTPException(422, str(exc)) from exc
@@ -212,11 +277,13 @@ def run_experiment(req: ExperimentRequest):
 
 @app.post("/api/v1/experiments/jobs", status_code=202)
 def create_experiment_job(req: ExperimentRequest):
-    _validate_experiment_request(req)
+    algorithm_configurations = _validate_experiment_request(req)
     if not re.fullmatch(r"[A-Za-z0-9_-]+", req.experiment_name):
         raise HTTPException(422, "experiment_name may contain only letters, numbers, '_' and '-'")
     try:
-        return job_manager.start(req.model_dump())
+        config = req.model_dump()
+        config["algorithm_configurations"] = algorithm_configurations
+        return job_manager.start(config)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
 

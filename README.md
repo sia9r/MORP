@@ -39,13 +39,15 @@
 
 ---
 
-## Current release: v0.4.0 — Benchmark & Function Explorer
+## Current release: v0.5.0 — Algorithm Explorer, Designer & Cross-platform Launcher
 
-The current release adds an interactive function explorer for the five executable classical benchmarks. It presents each equation, search domain, known optimum, landscape properties, 2D heatmap and rotatable 3D surface projection. Researchers can search the catalog, compare selected landscapes side by side, and send a selected function to the Experiment Studio. The surface API explicitly defines its 2D slice: the first two coordinates vary and remaining coordinates are fixed at the known optimum coordinate.
+The current release adds an Algorithm Explorer with mathematical update equations, explanatory update rules, pseudocode and computational-work notes for the three currently implemented methods: Random Search, global-best PSO and DE/rand/1/bin. The Parameter Designer lets researchers edit exposed PSO/DE hyperparameters and save named numerical profiles locally. Those profiles can be selected in Experiment Studio; the selected settings are snapshotted into experiment outputs.
 
-Current executable algorithms: Random Search (smoke-test baseline), PSO and DE/rand/1/bin. Current executable benchmark catalog: Sphere, Rosenbrock, Rastrigin, Ackley and Griewank. CEC and engineering suites remain unvalidated/unavailable as executable suites in this release.
+MORP now has one Python launcher for Windows, macOS and Linux: `python -m metaheuristic_lab` (or `morp` after editable installation). The launcher starts the local FastAPI and Vite services and does not rely on OS-specific `.bat` or `.sh` scripts. Python 3.10+ and Node.js 20+ remain runtime requirements.
 
-See [`docs/FUNCTION_EXPLORER_V0.4.md`](docs/FUNCTION_EXPLORER_V0.4.md) for the surface API, slice definition and scientific interpretation. See [`docs/EXPERIMENT_STUDIO_V0.3.md`](docs/EXPERIMENT_STUDIO_V0.3.md) for experiment execution and output details.
+Current executable algorithms remain Random Search, PSO and DE/rand/1/bin; custom entries are parameter profiles of PSO or DE, not new algorithm implementations. The executable benchmark catalog remains Sphere, Rosenbrock, Rastrigin, Ackley and Griewank. CEC and engineering suites remain unvalidated/unavailable as executable suites in this release.
+
+See [`docs/ALGORITHM_EXPLORER_V0.5.md`](docs/ALGORITHM_EXPLORER_V0.5.md) for algorithm formulations and profile behavior, and [`docs/CROSS_PLATFORM_LAUNCHER.md`](docs/CROSS_PLATFORM_LAUNCHER.md) for setup and launch instructions.
 
 ## The idea
 
@@ -67,19 +69,20 @@ It is intended for researchers and developers working in:
 
 ## Project status — read this before using results
 
-**This repository is an early development platform (v0.4.0), not yet a complete optimization research suite.** The current release adds the Function Explorer to the local Experiment Studio and tested optimization core. The roadmap below still describes intended work, not functionality that is already available.
+**This repository is an early development platform (v0.5.0), not yet a complete optimization research suite.** The current release adds algorithm metadata, a safe numerical parameter-profile designer and a cross-platform Python launcher to the existing research workflow. The roadmap below still describes intended work, not functionality that is already available.
 
-| Area | Available in v0.4.0 | Not yet delivered |
+| Area | Available in v0.5.0 | Not yet delivered |
 |---|---|---|
 | Scientific core | Continuous problem model, scalar/per-coordinate bounds, finite objective validation, exact NFE evaluator, normalized result model | General mixed-variable and multi-objective problem system |
-| Algorithms | Random Search smoke-test, global-best PSO, and DE/rand/1/bin baseline implementations | Broad research-grade algorithm catalog and independent implementation verification |
+| Algorithms | Random Search smoke-test, global-best PSO and DE/rand/1/bin; mathematical metadata; editable local PSO/DE parameter profiles | Broad research-grade algorithm catalog, arbitrary user-coded algorithm plugins and independent implementation verification |
 | Classical benchmarks | Sphere, Rosenbrock, Rastrigin, Ackley, Griewank with equations, properties and dimension-aware 2D slices | Expanded and independently cross-checked catalog |
 | CEC suites | Adapter/documentation scaffold only | Integrated, numerically validated CEC providers |
 | Engineering | Problem interface and planned-problem catalog | Executable, equation-verified engineering cases |
 | Experiments | Multi-algorithm × multi-benchmark × multi-seed runner; background jobs; NFE-level progress polling; runs, convergence and summary CSV; JSON configuration and completed-job manifest | Database-backed history, parallel scheduling, cooperative cancellation and WebSocket streaming |
 | Statistics | Paired Wilcoxon, Friedman, Holm adjustment helper, paired rank-biserial effect size | Full statistical workflow, broader post-hoc procedures, diagnostics and reporting |
 | Analysis | Best-so-far convergence traces for the initial methods | Diversity, ablation, sensitivity and population-level analysis |
-| Web interface | React Experiment Studio plus Function Explorer with equations, properties, 2D heatmaps, rotatable 3D surface projections and multi-function comparison | Full algorithm explorer, advanced visual analytics, report builder and broader interactive research workbench |
+| Web interface | React Experiment Studio, Function Explorer and Algorithm Explorer/Designer with safe parameter profiles | Advanced visual analytics, ablation workflow, report builder and broader interactive research workbench |
+| Cross-platform runtime | One Python launcher for Windows, macOS and Linux; Python 3.10+ and Node.js 20+ required | Packaged standalone desktop installers and managed remote deployment |
 | Exports | CSV and JSON experiment outputs | Validated XLSX/PDF publication pipeline |
 
 ### What this means in practice
@@ -89,7 +92,9 @@ It is intended for researchers and developers working in:
 - The five classical functions are currently executable through the Python registry.
 - The CEC catalog is **not** numerically certified or ready for scientific comparison in this release.
 - Engineering entries in `engineering/catalog.json` are marked **planned**; they are not executable problem implementations.
-- The Function Explorer provides equation text, metadata, a 2D heatmap and an isometric 3D surface projection for the five classical functions. It is not a full-dimensional visualization. Advanced visual analytics, ablation and report builder remain on the roadmap.
+- The Function Explorer provides equation text, metadata, a 2D heatmap and an isometric 3D surface projection for the five classical functions. It is not a full-dimensional visualization.
+- The Algorithm Designer saves validated numerical parameter profiles for the existing PSO and DE implementations. It does not execute arbitrary user-supplied Python and does not create a new optimizer implementation by itself.
+- The Python launcher is cross-platform, but the application is still a local browser-based web app and requires Python 3.10+ and Node.js 20+.
 - Statistical helpers are building blocks. Correct test selection still depends on the experimental design and the relationship between observations.
 
 This explicit status boundary is intentional: the project should earn its scientific claims through validation rather than imply completeness prematurely.
@@ -204,9 +209,7 @@ MORP/
 ├── CONTRIBUTING.md
 ├── LICENSE
 ├── NOTICE
-├── pyproject.toml
-├── start.bat
-└── start.sh
+└── pyproject.toml
 ```
 
 ---
@@ -220,38 +223,16 @@ MORP/
 | Python | 3.10 or newer |
 | Node.js | 20 or newer |
 | npm | Bundled with Node.js |
-| Git | Recommended for version control |
+| Git | Recommended |
 
-### Windows — one-command launcher
-
-1. Download or clone this repository.
-2. Open the project folder.
-3. Double-click `start.bat`.
-
-The launcher creates a local virtual environment if needed, installs the Python and frontend dependencies, starts the API and frontend development server, and opens the local web interface.
-
-Keep the two terminal windows open while using the application.
-
-Open:
-
-- **Web interface:** <http://127.0.0.1:5173>
-- **API documentation:** <http://127.0.0.1:8000/docs>
-- **API health:** <http://127.0.0.1:8000/api/v1/health>
-
-### macOS / Linux
-
-From the repository root:
+### 1. Get the repository
 
 ```bash
-chmod +x start.sh
-./start.sh
+git clone https://github.com/sia9r/MORP.git
+cd MORP
 ```
 
-The script creates `.venv`, installs the project and frontend dependencies, starts both local services, and prints the web address.
-
-### Manual setup
-
-Create and activate a virtual environment:
+### 2. Create and activate a Python environment
 
 ```bash
 python -m venv .venv
@@ -260,7 +241,13 @@ python -m venv .venv
 Windows PowerShell:
 
 ```powershell
-.\.venv\Scripts\Activate.ps1
+.venv\Scripts\Activate.ps1
+```
+
+Windows Command Prompt:
+
+```bat
+.venv\Scripts\activate.bat
 ```
 
 macOS / Linux:
@@ -269,28 +256,39 @@ macOS / Linux:
 source .venv/bin/activate
 ```
 
-Install the Python package and development tools:
+### 3. Install MORP and its frontend dependencies
+
+From the repository root:
 
 ```bash
 python -m pip install --upgrade pip
 python -m pip install -e ".[dev]"
-```
-
-Start the API:
-
-```bash
-uvicorn metaheuristic_lab.api:app --reload --host 127.0.0.1 --port 8000
-```
-
-In a second terminal, install and start the frontend:
-
-```bash
 cd apps/web
 npm install
-npm run dev
+cd ../..
 ```
 
-Open <http://127.0.0.1:5173>.
+### 4. Launch MORP — the same command on every operating system
+
+```bash
+python -m metaheuristic_lab
+```
+
+After editable installation, this shorter console command is also available:
+
+```bash
+morp
+```
+
+The Python launcher starts the API and frontend development server, checks that both are responding, and opens the browser. Press `Ctrl+C` in the same terminal to stop both services.
+
+Open:
+
+- **Web interface:** <http://127.0.0.1:5173>
+- **API documentation:** <http://127.0.0.1:8000/docs>
+- **API health:** <http://127.0.0.1:8000/api/v1/health>
+
+MORP is a local browser-based web application, not a native desktop executable. The launcher is cross-platform, but Python and Node.js are still required in this release. No `start.bat` or `start.sh` file is required.
 
 ---
 
@@ -326,7 +324,11 @@ This example verifies the current execution path. It is **not** a recommended ex
 |---|---|---|
 | `GET` | `/api/v1/health` | Check API availability |
 | `GET` | `/api/v1/meta` | Read project metadata |
-| `GET` | `/api/v1/algorithms` | List registered algorithms and metadata |
+| `GET` | `/api/v1/algorithms` | List built-in algorithms, formulations and local profiles |
+| `GET` | `/api/v1/algorithms/{algorithm_id}` | Read one algorithm formulation and parameter schema |
+| `POST` | `/api/v1/algorithm-profiles` | Save a validated numerical parameter profile |
+| `PUT` | `/api/v1/algorithm-profiles/{profile_id}` | Update a local parameter profile |
+| `DELETE` | `/api/v1/algorithm-profiles/{profile_id}` | Delete a local parameter profile |
 | `GET` | `/api/v1/benchmarks` | List classical benchmarks |
 | `POST` | `/api/v1/experiments/run` | Run a synchronous experiment from scripts |
 | `POST` | `/api/v1/experiments/jobs` | Start a background experiment job |
@@ -512,9 +514,9 @@ The repository is preconfigured for the initial public home of MORP:
 If the repository owner, project name, or preferred publication author name changes later, update the identity from the repository root:
 
 ```bash
-python scripts/update_identity.py \\
-  --name "MORP" \\
-  --author "Your preferred publication name" \\
+python scripts/update_identity.py \
+  --name "MORP" \
+  --author "Your preferred publication name" \
   --github-username "sia9r"
 ```
 
