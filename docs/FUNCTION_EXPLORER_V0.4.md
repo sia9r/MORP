@@ -1,3 +1,9 @@
+<!-- SPDX-FileCopyrightText: 2026 sia9r
+SPDX-License-Identifier: Apache-2.0 
+MORP-Project: MORP
+MORP-File-ID: MORP-FILE-4A4592DF435044CE
+-->
+
 # MORP v0.4.0 — Benchmark & Function Explorer
 
 ## Delivered

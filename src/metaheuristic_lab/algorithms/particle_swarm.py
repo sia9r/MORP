@@ -1,3 +1,8 @@
+# SPDX-FileCopyrightText: 2026 sia9r
+# SPDX-License-Identifier: Apache-2.0
+# MORP-Project: MORP
+# MORP-File-ID: MORP-FILE-E06108380A72AA59
+
 from __future__ import annotations
 
 from time import perf_counter

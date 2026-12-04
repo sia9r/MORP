@@ -1,3 +1,8 @@
+# SPDX-FileCopyrightText: 2026 sia9r
+# SPDX-License-Identifier: Apache-2.0
+# MORP-Project: MORP
+# MORP-File-ID: MORP-FILE-FC392B1CE7F24A4E
+
 from __future__ import annotations
 
 from copy import deepcopy
@@ -28,6 +33,8 @@ class ExperimentJobManager:
         "ablation_design.json",
         "analytics.json",
         "analysis_report.md",
+        "provenance.json",
+        "provenance.sig.json",
     }
 
     def __init__(self, project_root: str | Path) -> None:
@@ -132,6 +139,8 @@ class ExperimentJobManager:
                 )
 
         try:
+            experiment_metadata = dict(config.get("experiment_metadata", {}))
+            experiment_metadata.setdefault("experiment_name", str(config.get("experiment_name", "experiment")))
             result = run_experiment_suite(
                 algorithm_names=list(config["algorithms"]),
                 benchmark_names=list(config["benchmarks"]),
@@ -144,7 +153,7 @@ class ExperimentJobManager:
                 success_tolerance=float(config.get("success_tolerance", 1e-8)),
                 progress_callback=on_progress,
                 algorithm_configurations=dict(config.get("algorithm_configurations", {})),
-                experiment_metadata=dict(config.get("experiment_metadata", {})),
+                experiment_metadata=experiment_metadata,
             )
             with self._lock:
                 state = self._jobs[job_id]

@@ -1,3 +1,8 @@
+# SPDX-FileCopyrightText: 2026 sia9r
+# SPDX-License-Identifier: Apache-2.0
+# MORP-Project: MORP
+# MORP-File-ID: MORP-FILE-F892FC7A3F94DCB7
+
 import time
 
 from fastapi.testclient import TestClient
@@ -49,6 +54,13 @@ def test_background_experiment_api_and_download():
     downloaded = client.get(f"/api/v1/experiments/jobs/{job_id}/files/runs.csv")
     assert downloaded.status_code == 200
     assert "best_fitness" in downloaded.text
+    provenance_download = client.get(
+        f"/api/v1/experiments/jobs/{job_id}/files/provenance.json"
+    )
+    assert provenance_download.status_code == 200
+    verification = client.get(f"/api/v1/provenance/jobs/{job_id}")
+    assert verification.status_code == 200
+    assert verification.json()["integrity_valid"] is True
 
 
 def test_background_job_rejects_unknown_and_duplicate_selections():
@@ -75,3 +87,11 @@ def test_background_job_rejects_unknown_and_duplicate_selections():
         "experiment_name": "duplicate_job",
     })
     assert duplicate.status_code == 422
+
+
+def test_project_provenance_endpoint_returns_live_fingerprint():
+    response = client.get("/api/v1/provenance/project")
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["status"] == "live_snapshot_unsigned"
+    assert len(payload["manifest"]["artifact"]["merkle_root"]) == 64

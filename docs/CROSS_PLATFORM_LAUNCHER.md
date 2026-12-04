@@ -1,3 +1,9 @@
+<!-- SPDX-FileCopyrightText: 2026 sia9r
+SPDX-License-Identifier: Apache-2.0 
+MORP-Project: MORP
+MORP-File-ID: MORP-FILE-74EBCB8C81A7D7AB
+-->
+
 # Cross-platform local launcher
 
 MORP v0.5.0 provides one Python launcher for Windows, macOS and Linux:

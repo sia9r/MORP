@@ -1,3 +1,8 @@
+# SPDX-FileCopyrightText: 2026 sia9r
+# SPDX-License-Identifier: Apache-2.0
+# MORP-Project: MORP
+# MORP-File-ID: MORP-FILE-D9A31A586CC517D4
+
 from __future__ import annotations
 
 import numpy as np

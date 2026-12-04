@@ -1,3 +1,8 @@
+# SPDX-FileCopyrightText: 2026 sia9r
+# SPDX-License-Identifier: Apache-2.0
+# MORP-Project: MORP
+# MORP-File-ID: MORP-FILE-56EA12A8AA9641D5
+
 from __future__ import annotations
 
 import json
@@ -18,9 +23,10 @@ from metaheuristic_lab.experiments.batch import run_experiment_suite
 from metaheuristic_lab.experiments.jobs import ExperimentJobManager
 from metaheuristic_lab.statistics.nonparametric import wilcoxon_paired, friedman_test, holm_adjust
 from metaheuristic_lab.statistics.analytics import analyze_experiment_directory
+from metaheuristic_lab.provenance import build_manifest, verify_manifest
 
 ROOT = Path(__file__).resolve().parents[2]
-app = FastAPI(title="MORP API", version="0.6.0")
+app = FastAPI(title="MORP API", version="0.7.0")
 job_manager = ExperimentJobManager(ROOT)
 profile_store = AlgorithmProfileStore(ROOT)
 app.add_middleware(
@@ -98,6 +104,31 @@ def health():
 @app.get("/api/v1/meta")
 def meta():
     return json.loads((ROOT / "configs/project.json").read_text(encoding="utf-8"))
+
+
+@app.get("/api/v1/provenance/project")
+def project_provenance():
+    """Return a live source-tree fingerprint; this snapshot is not a signed release."""
+    manifest = build_manifest(ROOT, artifact_type="source_tree_snapshot")
+    return {
+        "status": "live_snapshot_unsigned",
+        "integrity_scope": "current files beneath the project root, excluding build/runtime directories",
+        "manifest": manifest,
+    }
+
+
+@app.get("/api/v1/provenance/jobs/{job_id}")
+def experiment_provenance(job_id: str):
+    state = job_manager.get(job_id)
+    if state is None:
+        raise HTTPException(404, "Experiment job not found")
+    if state.get("status") != "completed":
+        raise HTTPException(409, "Provenance is available after the experiment completes")
+    result = verify_manifest(state["output_dir"])
+    if result.get("status") == "manifest_missing":
+        result["status"] = "legacy_untracked"
+        result["message"] = "This experiment predates MORP v0.7.0 provenance manifests."
+    return result
 
 
 @app.get("/api/v1/algorithms")

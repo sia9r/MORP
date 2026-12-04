@@ -1,7 +1,7 @@
 {
   "name": "MORP",
   "author": "sia9r",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Metaheuristic Optimization Research Platform — a modular, reproducible environment for computational optimization research.",
   "license": "Apache-2.0",
   "repository_url": "https://github.com/sia9r/MORP",

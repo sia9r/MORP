@@ -1,3 +1,9 @@
+<!-- SPDX-FileCopyrightText: 2026 sia9r
+SPDX-License-Identifier: Apache-2.0 
+MORP-Project: MORP
+MORP-File-ID: MORP-FILE-6799594437E08531
+-->
+
 # MORP v0.2.0 — Core Engine Increment
 
 ## Delivered in this increment

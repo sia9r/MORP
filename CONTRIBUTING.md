@@ -1,3 +1,9 @@
+<!-- SPDX-FileCopyrightText: 2026 sia9r
+SPDX-License-Identifier: Apache-2.0 
+MORP-Project: MORP
+MORP-File-ID: MORP-FILE-7100FC4FD99CB794
+-->
+
 # Contributing
 - Cite the original paper/DOI and identify the original source repository.
 - Check third-party licenses before importing code or data.

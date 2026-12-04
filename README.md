@@ -1,3 +1,9 @@
+<!-- SPDX-FileCopyrightText: 2026 sia9r
+SPDX-License-Identifier: Apache-2.0 
+MORP-Project: MORP
+MORP-File-ID: MORP-FILE-9BD82326960A7C3B
+-->
+
 <div align="center">
   <img src="assets/readme-hero.svg"
        alt="Metaheuristic Optimization Research Lab — from algorithm ideas to reproducible scientific evidence"
@@ -39,15 +45,17 @@
 
 ---
 
-## Current release: v0.6.0 — Experiment Analytics & PSO Ablation Studio
+## Current release: v0.7.0 — Provenance & Ownership Core
 
-The current release adds an Experiment Analytics workspace that reads archived run-level data and produces aligned mean/median convergence curves, interquartile summaries, normalized population-diversity curves for population-based methods, per-benchmark descriptive ranks, and overall average ranks. For each benchmark, paired Wilcoxon tests are matched by seed and their p-values are Holm-adjusted within that benchmark. Friedman omnibus tests use only seeds common to every compared algorithm.
+The current release adds a Provenance Center and cryptographic integrity manifests for project snapshots and experiment outputs. Each new experiment stores SHA-256 file digests and a path-bound Merkle root; a verifier reports changed, missing and unexpected artifacts. SPDX metadata and deterministic MORP-File-ID markers cover comment-capable files, with REUSE DEP5 and manifest-derived IDs for formats such as JSON. Optional Ed25519 signatures can authenticate a manifest when the public key is independently trusted. These features support attribution and integrity checks; they do not prevent copying or make a manifest tamper-proof by itself. See [`docs/PROVENANCE_AND_OWNERSHIP.md`](docs/PROVENANCE_AND_OWNERSHIP.md).
+
+The current release also adds an Experiment Analytics workspace that reads archived run-level data and produces aligned mean/median convergence curves, interquartile summaries, normalized population-diversity curves for population-based methods, per-benchmark descriptive ranks, and overall average ranks. For each benchmark, paired Wilcoxon tests are matched by seed and their p-values are Holm-adjusted within that benchmark. Friedman omnibus tests use only seeds common to every compared algorithm.
 
 MORP also adds a controlled PSO component-ablation job: baseline global-best PSO, no inertia/velocity-memory term, no personal-best (cognitive) attraction, and no global-best (social) attraction. The same seed sequence, benchmarks, dimension, evaluation budget and base parameters are used across variants, with one component disabled per ablation variant. Each study archives its design and parameter snapshot.
 
 The analytics service can generate `analytics.json` and a concise `analysis_report.md` from completed experiment outputs. Population diversity is explicitly unavailable for Random Search because it does not maintain a persistent population. The ablation workflow is currently specific to the implemented global-best PSO; it is not generic ablation support for every optimizer.
 
-The cross-platform Python launcher from v0.5.0 remains the standard entry point: `python -m metaheuristic_lab` (or `morp` after editable installation). Python 3.10+ and Node.js 20+ remain runtime requirements.
+The cross-platform Python launcher remains the standard entry point: `python -m metaheuristic_lab` (or `morp` after editable installation). Python 3.10+ and Node.js 20+ remain runtime requirements.
 
 See [`docs/EXPERIMENT_ANALYTICS_ABLATION_V0.6.md`](docs/EXPERIMENT_ANALYTICS_ABLATION_V0.6.md) for metric definitions, statistical pairing rules, ablation scope and interpretation limits.
 
@@ -71,22 +79,23 @@ It is intended for researchers and developers working in:
 
 ## Project status — read this before using results
 
-**This repository is an early development platform (v0.6.0), not yet a complete optimization research suite.** The current release adds reproducible experiment analytics and a scoped PSO component-ablation workflow. The roadmap below still describes intended work, not functionality that is already available.
+**This repository is an early development platform (v0.7.0), not yet a complete optimization research suite.** The current release adds provenance manifests, file attribution metadata, a Provenance Center, reproducible experiment analytics and a scoped PSO component-ablation workflow. The roadmap below still describes intended work, not functionality that is already available.
 
-| Area | Available in v0.6.0 | Not yet delivered |
+| Area | Available in v0.7.0 | Not yet delivered |
 |---|---|---|
 | Scientific core | Continuous problem model, scalar/per-coordinate bounds, finite objective validation, exact NFE evaluator, normalized result model | General mixed-variable and multi-objective problem system |
 | Algorithms | Random Search smoke-test, global-best PSO and DE/rand/1/bin; mathematical metadata; editable local PSO/DE parameter profiles | Broad research-grade algorithm catalog, arbitrary user-coded algorithm plugins and independent implementation verification |
 | Classical benchmarks | Sphere, Rosenbrock, Rastrigin, Ackley, Griewank with equations, properties and dimension-aware 2D slices | Expanded and independently cross-checked catalog |
 | CEC suites | Adapter/documentation scaffold only | Integrated, numerically validated CEC providers |
 | Engineering | Problem interface and planned-problem catalog | Executable, equation-verified engineering cases |
+| Provenance & ownership | SPDX file attribution; SHA-256 file digests; path-bound Merkle manifests for source snapshots and new experiment outputs; verification of changed/missing/unexpected files; optional Ed25519 signatures; Provenance Center | Hosted transparency-log integration, automated release attestations and signed PDF output |
 | Experiments | Multi-algorithm × multi-benchmark × multi-seed runner; background jobs; NFE progress; run, convergence and summary CSV; JSON protocol snapshots | Database-backed history, parallel scheduling, cooperative cancellation and WebSocket streaming |
 | Statistics | Paired Wilcoxon, Friedman, Holm adjustment, paired rank-biserial effect size; seed-matched tests in Analytics | Cross-benchmark inferential procedures, broader post-hoc methods and full diagnostic reporting |
 | Analysis | Aligned convergence summaries; normalized population diversity for PSO/DE; per-benchmark and average ranks; paired Wilcoxon + within-benchmark Holm; Friedman on common seeds; Markdown/JSON analysis artifacts | Sensitivity analysis, population-level diagnostics beyond scalar diversity, publication figure export and broader benchmark-level inference |
 | Ablation | Four-variant global-best PSO component ablation with a saved design and controlled seed protocol | Generic ablation framework for all algorithms and automated causal claims |
-| Web interface | Experiment Studio, Function Explorer, Algorithm Explorer/Designer, Analytics and PSO Ablation workspace | Full research report builder, advanced interactive diagnostics and broader experiment orchestration |
+| Web interface | Experiment Studio, Function Explorer, Algorithm Explorer/Designer, Analytics, PSO Ablation and Provenance Center | Full research report builder, advanced interactive diagnostics and broader experiment orchestration |
 | Cross-platform runtime | One Python launcher for Windows, macOS and Linux; Python 3.10+ and Node.js 20+ required | Packaged standalone desktop installers and managed remote deployment |
-| Exports | Runs, convergence/diversity, summary and configuration CSV/JSON; ablation design; on-demand analytics JSON and Markdown report | Validated publication-ready XLSX/PDF pipeline |
+| Exports | Runs, convergence/diversity, summary and configuration CSV/JSON; ablation design; analytics JSON/Markdown; experiment provenance manifests | Validated publication-ready XLSX/PDF pipeline |
 
 ### What this means in practice
 
@@ -618,3 +627,14 @@ Built for transparent experimentation, careful validation, and extensible optimi
 <sub>© 2026 sia9r · Apache-2.0 · Early development</sub>
 
 </div>
+
+
+## Provenance and ownership verification
+
+New experiment folders automatically contain `provenance.json`, including file-level SHA-256 digests and a Merkle root. Verify an experiment folder with:
+
+```bash
+morp-provenance verify path/to/experiment
+```
+
+Create a source snapshot with `morp-provenance create . --type source_release`. Optional Ed25519 signing is available with `python -m pip install -e ".[signing]"`; keep private keys offline and verify against a public key obtained independently. A hash manifest detects changes but does not alone authenticate its publisher.

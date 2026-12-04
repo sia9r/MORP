@@ -1,4 +1,22 @@
+<!-- SPDX-FileCopyrightText: 2026 sia9r
+SPDX-License-Identifier: Apache-2.0 
+MORP-Project: MORP
+MORP-File-ID: MORP-FILE-890AED548D8D944A
+-->
+
 # Changelog
+
+## 0.7.0 — Provenance & Ownership Core
+
+- Added SPDX copyright and Apache-2.0 identifiers plus deterministic MORP-File-ID markers to comment-capable project files, with REUSE DEP5 fallback coverage for non-commentable formats.
+- Added SHA-256 per-file digests and a path-bound Merkle-root manifest for project snapshots and experiment outputs.
+- Added automatic `provenance.json` generation for every new experiment result folder.
+- Added verification for changed, missing and unexpected experiment artifacts.
+- Added optional Ed25519 key generation, detached manifest signing and trusted-public-key verification.
+- Added `morp-provenance` command-line tooling and a provenance coverage audit.
+- Added a Provenance Center to the web interface with live project fingerprint and experiment verification history.
+- Analytics-derived files refresh an existing provenance manifest; legacy experiment folders remain explicitly untracked.
+- Documented manifest exclusions, signature trust, private-key handling and integrity limitations.
 
 ## 0.6.0 — Experiment Analytics & PSO Component Ablation
 

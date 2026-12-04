@@ -1,3 +1,9 @@
+<!-- SPDX-FileCopyrightText: 2026 sia9r
+SPDX-License-Identifier: Apache-2.0 
+MORP-Project: MORP
+MORP-File-ID: MORP-FILE-6E63D0292B70CDEB
+-->
+
 # MORP v0.5.0 — Algorithm Explorer & Designer
 
 ## Executable methods represented in the current catalog

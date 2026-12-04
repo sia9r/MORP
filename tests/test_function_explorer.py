@@ -1,3 +1,8 @@
+# SPDX-FileCopyrightText: 2026 sia9r
+# SPDX-License-Identifier: Apache-2.0
+# MORP-Project: MORP
+# MORP-File-ID: MORP-FILE-96A2C6C094CCA48F
+
 import numpy as np
 import pytest
 from fastapi.testclient import TestClient

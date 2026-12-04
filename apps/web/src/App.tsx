@@ -1,10 +1,16 @@
+// SPDX-FileCopyrightText: 2026 sia9r
+// SPDX-License-Identifier: Apache-2.0
+// MORP-Project: MORP
+// MORP-File-ID: MORP-FILE-583E6388855EF5C3
+
 import { useEffect, useMemo, useState } from "react";
 import {
   Activity, Atom, BarChart3, Boxes, BrainCircuit, Check, Database,
   CheckCircle2, ChevronRight, CircleDot, Clock3, Download, FlaskConical,
   Github, LayoutDashboard, Play, RefreshCw, Settings2, Sigma, SlidersHorizontal,
   Sparkles, Target, Zap, Save, Copy, Trash2, Search, BookOpen, Code2,
-  GitCompare, LineChart, Trophy, FileText, Layers,
+  GitCompare, LineChart, Trophy, FileText, Layers, ShieldCheck, Fingerprint,
+  FileCheck2, ClipboardCheck, AlertTriangle,
 } from "lucide-react";
 
 type AlgorithmParameter = {
@@ -49,6 +55,31 @@ type Job = {
   files: string[]; summary: SummaryRow[]; error: string | null;
 };
 type Meta = { name: string; author: string; version: string };
+type ProvenanceManifest = {
+  schema_version: string;
+  created_at_utc: string;
+  project: { name: string; author: string; version: string; license: string };
+  artifact: { type: string; file_count: number; total_size_bytes: number; hash_algorithm: string; merkle_root: string; content_id: string };
+  context?: Record<string, unknown>;
+};
+type ProvenanceVerification = {
+  status: string;
+  integrity_valid: boolean;
+  manifest_present: boolean;
+  files_checked: number;
+  changed_files: string[];
+  missing_files: string[];
+  unexpected_files: string[];
+  merkle_root: string | null;
+  signature_present: boolean;
+  signature_valid: boolean | null;
+  identity_trusted: boolean | null;
+  signer_key_id?: string | null;
+  message?: string;
+  manifest?: ProvenanceManifest;
+};
+type ProjectProvenance = { status: string; integrity_scope: string; manifest: ProvenanceManifest };
+type ProvenanceJobRow = { job: Job; verification: ProvenanceVerification };
 
 type AnalyticsPoint = {
   nfe: number; mean_best: number; median_best: number; q25_best: number; q75_best: number;
@@ -84,7 +115,7 @@ type AnalyticsPayload = {
   diversity_definition: string;
   warnings: string[];
 };
-type View = "Overview" | "Experiments" | "Algorithms" | "Benchmarks" | "Statistics" | "Analytics" | "Ablation";
+type View = "Overview" | "Experiments" | "Algorithms" | "Benchmarks" | "Statistics" | "Analytics" | "Ablation" | "Provenance";
 const API = "/api/v1";
 
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
@@ -277,7 +308,7 @@ function MetricLineChart({
 }
 
 export default function App() {
-  const [meta, setMeta] = useState<Meta>({ name: "MORP", author: "project_author", version: "0.6.0" });
+  const [meta, setMeta] = useState<Meta>({ name: "MORP", author: "sia9r", version: "0.7.0" });
   const [status, setStatus] = useState("Connecting");
   const [view, setView] = useState<View>("Overview");
   const [algorithms, setAlgorithms] = useState<Algorithm[]>([]);
@@ -316,6 +347,11 @@ export default function App() {
   const [analyticsBenchmark, setAnalyticsBenchmark] = useState("");
   const [analyticsLoading, setAnalyticsLoading] = useState(false);
   const [analyticsError, setAnalyticsError] = useState("");
+  const [projectProvenance, setProjectProvenance] = useState<ProjectProvenance | null>(null);
+  const [provenanceJobs, setProvenanceJobs] = useState<ProvenanceJobRow[]>([]);
+  const [provenanceLoading, setProvenanceLoading] = useState(false);
+  const [provenanceError, setProvenanceError] = useState("");
+  const [provenanceRefresh, setProvenanceRefresh] = useState(0);
   const [ablationName, setAblationName] = useState("pso_component_ablation");
   const [ablationBenchmarks, setAblationBenchmarks] = useState<string[]>([]);
   const [ablationProfileId, setAblationProfileId] = useState("");
@@ -401,6 +437,51 @@ export default function App() {
   }, [view, selectedAnalyticsJobId]);
 
   useEffect(() => {
+    if (view !== "Provenance") return;
+    let alive = true;
+    setProvenanceLoading(true);
+    setProvenanceError("");
+    Promise.all([
+      api<ProjectProvenance>("/provenance/project"),
+      api<Job[]>("/experiments/jobs?limit=100"),
+    ]).then(async ([projectSnapshot, jobs]) => {
+      const completed = jobs.filter(item => item.status === "completed").slice(0, 30);
+      const rows = await Promise.all(completed.map(async item => {
+        try {
+          const verification = await api<ProvenanceVerification>(`/provenance/jobs/${item.job_id}`);
+          return { job: item, verification };
+        } catch (error) {
+          return {
+            job: item,
+            verification: {
+              status: "verification_unavailable",
+              integrity_valid: false,
+              manifest_present: false,
+              files_checked: 0,
+              changed_files: [],
+              missing_files: [],
+              unexpected_files: [],
+              merkle_root: null,
+              signature_present: false,
+              signature_valid: null,
+              identity_trusted: null,
+              message: error instanceof Error ? error.message : "Verification unavailable",
+            } as ProvenanceVerification,
+          };
+        }
+      }));
+      if (!alive) return;
+      setProjectProvenance(projectSnapshot);
+      setProvenanceJobs(rows);
+    }).catch((error: Error) => {
+      if (alive) setProvenanceError(error.message || "Could not load provenance data");
+    }).finally(() => {
+      if (alive) setProvenanceLoading(false);
+    });
+    return () => { alive = false; };
+  }, [view, provenanceRefresh]);
+
+  useEffect(() => {
     if (!job?.job_id || !isActive) return;
     let alive = true;
     const poll = async () => {
@@ -453,7 +534,7 @@ export default function App() {
   const nav = [
     ["Overview", LayoutDashboard], ["Experiments", FlaskConical],
     ["Algorithms", BrainCircuit], ["Benchmarks", Boxes], ["Statistics", Sigma],
-    ["Analytics", LineChart], ["Ablation", GitCompare],
+    ["Analytics", LineChart], ["Ablation", GitCompare], ["Provenance", ShieldCheck],
   ] as const;
 
   const toggle = (value: string, selected: string[], setter: (v: string[]) => void) => {
@@ -681,12 +762,12 @@ export default function App() {
         </header>
 
         {view === "Overview" && <section className="page-content">
-          <div className="eyebrow">SCIENTIFIC COMPUTING ENVIRONMENT / V0.6.0</div>
+          <div className="eyebrow">SCIENTIFIC COMPUTING ENVIRONMENT / V0.7.0</div>
           <div className="page-title-row"><div><h1>{meta.name} <span>Research Platform</span></h1><p className="lead">Design algorithms. Build controlled experiments. Inspect search behavior. Evaluate evidence.</p></div><button className="primary-button" onClick={() => setView("Experiments")}><Play size={16}/> Open Experiment Studio</button></div>
           <div className="hero-panel"><div className="hero-copy"><span className="hero-tag"><Zap size={13}/> EXPERIMENT ANALYTICS IS LIVE</span><h2>From algorithm idea<br/>to <em>reproducible evidence.</em></h2><p>Run controlled experiments, compare convergence and population spread, inspect paired statistical tests, and perform PSO component ablations.</p><button className="hero-link" onClick={() => setView("Experiments")}>Configure an experiment <ChevronRight size={16}/></button></div><div className="hero-visual"><div className="orbit orbit-a"/><div className="orbit orbit-b"/><div className="orbit-core"><Atom size={54}/></div><span className="orbit-node node-a"/><span className="orbit-node node-b"/><span className="orbit-node node-c"/></div></div>
           <div className="section-heading"><div><small>PLATFORM SNAPSHOT</small><h3>Research modules</h3></div><span>Modular · Extensible · Reproducible</span></div>
           <div className="module-grid">
-            {[[BrainCircuit,"Algorithm Explorer & Designer","Inspect update rules and create editable parameter profiles"],[Boxes,"Benchmark Catalog","Five executable classical functions in this build"],[FlaskConical,"Experiment Studio","Multi-run execution with live NFE progress"],[LineChart,"Experiment Analytics","Aligned convergence, population diversity and rank analysis"],[GitCompare,"Ablation Studio","Controlled PSO component-removal experiments"],[Sigma,"Statistical Lab","Paired Wilcoxon, Holm correction and Friedman analysis"]].map(([Icon,title,desc]) => {
+            {[[BrainCircuit,"Algorithm Explorer & Designer","Inspect update rules and create editable parameter profiles"],[Boxes,"Benchmark Catalog","Five executable classical functions in this build"],[FlaskConical,"Experiment Studio","Multi-run execution with live NFE progress"],[LineChart,"Experiment Analytics","Aligned convergence, population diversity and rank analysis"],[GitCompare,"Ablation Studio","Controlled PSO component-removal experiments"],[Sigma,"Statistical Lab","Paired Wilcoxon, Holm correction and Friedman analysis"],[ShieldCheck,"Provenance Center","File attribution, artifact fingerprints and integrity verification"]].map(([Icon,title,desc]) => {
               const I = Icon as typeof Activity;
               return <article className="module-card" key={String(title)}><div className="module-icon"><I size={19}/></div><h4>{String(title)}</h4><p>{String(desc)}</p><span>MODULE</span></article>;
             })}
@@ -1204,6 +1285,43 @@ export default function App() {
             </aside>
           </div>
           <div className="honesty-note"><CheckCircle2 size={17}/><span>This release implements component ablation for the current global-best PSO only. It does not claim generic ablation support for every algorithm. Component effects are conditional on the tested problem set, parameter values, seeds and evaluation budget.</span></div>
+        </section>}
+
+        {view === "Provenance" && <section className="page-content">
+          <div className="eyebrow">OWNERSHIP / INTEGRITY / ARTIFACT LINEAGE</div>
+          <div className="page-title-row"><div><h1>Provenance <span>Center</span></h1><p className="lead">Trace experiment artifacts to their recorded inputs and verify whether archived files have changed.</p></div><button className="ghost-button" onClick={() => setProvenanceRefresh(value => value + 1)}><RefreshCw size={15}/> Refresh verification</button></div>
+          <div className="provenance-intro panel">
+            <div className="provenance-intro-icon"><ShieldCheck size={23}/></div>
+            <div><b>Integrity evidence for MORP research artifacts</b><p>Each new experiment stores SHA-256 file digests and a path-bound Merkle root. Verification detects changed, missing and unexpected files. A hash manifest alone does not identify its publisher; trusted Ed25519 signatures are an optional next step.</p></div>
+          </div>
+          {provenanceError && <div className="error-banner">{provenanceError}</div>}
+          {provenanceLoading && <div className="panel provenance-loading"><RefreshCw size={17} className="spin"/> Computing project fingerprint and checking archived experiments…</div>}
+          {projectProvenance && <>
+            <div className="provenance-kpi-grid">
+              <article className="provenance-kpi"><span><Fingerprint size={16}/> PROJECT FINGERPRINT</span><b>{projectProvenance.manifest.artifact.merkle_root.slice(0,16)}…</b><small>SHA-256 Merkle root · live source snapshot</small></article>
+              <article className="provenance-kpi"><span><FileCheck2 size={16}/> FILES IN SNAPSHOT</span><b>{fmt(projectProvenance.manifest.artifact.file_count,0)}</b><small>{(projectProvenance.manifest.artifact.total_size_bytes / 1024).toFixed(1)} KB included · runtime folders excluded</small></article>
+              <article className="provenance-kpi"><span><ClipboardCheck size={16}/> PROJECT IDENTITY</span><b>{projectProvenance.manifest.project.name}</b><small>{projectProvenance.manifest.project.author} · v{projectProvenance.manifest.project.version}</small></article>
+            </div>
+            <div className="panel provenance-detail-panel">
+              <div className="section-heading"><div><small>LIVE SOURCE SNAPSHOT</small><h3>Project fingerprint</h3></div><span className="provenance-state neutral">NOT A SIGNED RELEASE</span></div>
+              <div className="provenance-hash">{projectProvenance.manifest.artifact.merkle_root}</div>
+              <div className="provenance-detail-grid"><div><small>Hash algorithm</small><b>{projectProvenance.manifest.artifact.hash_algorithm}</b></div><div><small>Manifest schema</small><b>{projectProvenance.manifest.schema_version}</b></div><div><small>License</small><b>{projectProvenance.manifest.project.license}</b></div><div><small>Snapshot generated</small><b>{new Date(projectProvenance.manifest.created_at_utc).toLocaleString()}</b></div></div>
+              <p className="provenance-note">This fingerprint describes the files currently present in this local checkout. It is not a historical proof or publisher signature until a manifest is signed and its public key is independently trusted.</p>
+            </div>
+          </>}
+          <div className="section-heading provenance-section-heading"><div><small>EXPERIMENT ARTIFACTS</small><h3>Verification history</h3></div><span>{provenanceJobs.length} completed experiments checked</span></div>
+          <div className="panel provenance-table-panel">
+            {provenanceJobs.length === 0 && !provenanceLoading ? <div className="analytics-empty"><ShieldCheck size={26}/><b>No completed experiments found</b><p>Run an experiment in v0.7.0. Its output folder will automatically receive a provenance manifest.</p><button className="primary-button" onClick={() => setView("Experiments")}>Open Experiment Studio</button></div> :
+              <div className="table-wrap"><table><thead><tr><th>EXPERIMENT</th><th>TYPE</th><th>FILES</th><th>MERKLE ROOT</th><th>VERIFICATION</th><th>ARTIFACT</th></tr></thead><tbody>
+                {provenanceJobs.map(row => {
+                  const verification = row.verification;
+                  const verified = verification.integrity_valid;
+                  const legacy = verification.status === "legacy_untracked";
+                  return <tr key={row.job.job_id}><td><b>{row.job.experiment_name}</b><small className="provenance-job-id">{row.job.job_id}</small></td><td>{row.job.study_type || "standard"}</td><td>{verification.files_checked || "—"}</td><td className="mono">{verification.merkle_root ? `${verification.merkle_root.slice(0,12)}…` : "—"}</td><td><span className={`provenance-state ${verified ? "verified" : legacy ? "legacy" : "failed"}`}>{verified ? "INTEGRITY VERIFIED" : legacy ? "LEGACY · NO MANIFEST" : "CHECK REQUIRED"}</span>{verification.changed_files.length > 0 && <small className="provenance-issue">{verification.changed_files.length} changed</small>}{verification.missing_files.length > 0 && <small className="provenance-issue">{verification.missing_files.length} missing</small>}</td><td><a className="provenance-download" href={`${API}/experiments/jobs/${row.job.job_id}/files/provenance.json`} onClick={event => { if (!verification.manifest_present) event.preventDefault(); }} aria-disabled={!verification.manifest_present}><Download size={13}/> Manifest</a></td></tr>;
+                })}
+              </tbody></table></div>}
+          </div>
+          <div className="honesty-note"><AlertTriangle size={16}/><span>Integrity verification confirms consistency with the stored manifest. It does not by itself prove who created the manifest. For publisher authentication, sign releases with an Ed25519 private key and verify against a public key obtained through a separate trusted channel.</span></div>
         </section>}
 
         {view === "Statistics" && <section className="page-content"><div className="eyebrow">ANALYSIS / NON-PARAMETRIC METHODS</div><h1>Statistical <span>Lab</span></h1><p className="lead">Non-parametric tests and multiple-comparison procedures for paired optimization experiments.</p><div className="catalog-grid"><article className="catalog-card"><div className="module-icon"><Sigma size={19}/></div><h3>Paired Wilcoxon</h3><p>Paired samples are matched by seed within each benchmark. The analysis reports a signed rank-biserial effect size.</p></article><article className="catalog-card"><div className="module-icon"><BarChart3 size={19}/></div><h3>Friedman test</h3><p>Three or more related algorithms are compared across common seed blocks within each benchmark.</p></article><article className="catalog-card"><div className="module-icon"><Layers size={19}/></div><h3>Holm correction</h3><p>Family-wise multiplicity adjustment is applied to pairwise Wilcoxon p-values within each benchmark.</p></article></div><div className="honesty-note"><CheckCircle2 size={17}/> Statistical tests are run only when the archived experiment contains sufficient paired data. Friedman uses seeds common to every treatment. Tests are not pooled across benchmarks with different objective scales.</div></section>}

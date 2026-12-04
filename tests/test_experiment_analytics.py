@@ -1,3 +1,8 @@
+# SPDX-FileCopyrightText: 2026 sia9r
+# SPDX-License-Identifier: Apache-2.0
+# MORP-Project: MORP
+# MORP-File-ID: MORP-FILE-99F1C6446FDBE628
+
 import json
 from pathlib import Path
 
@@ -87,6 +92,10 @@ def test_analytics_generates_ranks_paired_tests_and_convergence_curves(tmp_path)
     assert random_curve["diversity_available"] is False
     assert (output / "analytics.json").is_file()
     assert (output / "analysis_report.md").is_file()
+    from metaheuristic_lab.provenance import verify_manifest
+    provenance = verify_manifest(output)
+    assert provenance["integrity_valid"] is True
+    assert "analytics.json" in {item["path"] for item in provenance["manifest"]["files"]}
 
 
 def test_analytics_rejects_missing_or_empty_run_data(tmp_path):

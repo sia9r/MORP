@@ -1,3 +1,8 @@
+# SPDX-FileCopyrightText: 2026 sia9r
+# SPDX-License-Identifier: Apache-2.0
+# MORP-Project: MORP
+# MORP-File-ID: MORP-FILE-A2792B6510B15DE6
+
 from abc import ABC, abstractmethod
 from typing import Any, Callable
 

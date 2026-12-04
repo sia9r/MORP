@@ -1,9 +1,14 @@
+# SPDX-FileCopyrightText: 2026 sia9r
+# SPDX-License-Identifier: Apache-2.0
+# MORP-Project: MORP
+# MORP-File-ID: MORP-FILE-4E58D0B6C3712D89
+
 cff-version: 1.2.0
 message: "If you use MORP in research, please cite the exact version used."
 title: "MORP: Metaheuristic Optimization Research Platform"
 authors:
   - name: "sia9r"
-version: 0.6.0
+version: 0.7.0
 license: Apache-2.0
 repository-code: "https://github.com/sia9r/MORP"
 type: software

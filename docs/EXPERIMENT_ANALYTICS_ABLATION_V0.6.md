@@ -1,3 +1,9 @@
+<!-- SPDX-FileCopyrightText: 2026 sia9r
+SPDX-License-Identifier: Apache-2.0 
+MORP-Project: MORP
+MORP-File-ID: MORP-FILE-49FF114A917BD80E
+-->
+
 # MORP v0.6.0 — Experiment Analytics & PSO Component Ablation
 
 This document defines the v0.6.0 analysis outputs and the scope of the implemented ablation workflow. The features are intended to make experimental evidence easier to inspect; they do not certify an optimizer or a benchmark suite.

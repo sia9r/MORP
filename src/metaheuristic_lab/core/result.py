@@ -1,3 +1,8 @@
+# SPDX-FileCopyrightText: 2026 sia9r
+# SPDX-License-Identifier: Apache-2.0
+# MORP-Project: MORP
+# MORP-File-ID: MORP-FILE-FCD2FA8428C27CF4
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field

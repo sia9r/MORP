@@ -1,10 +1,14 @@
+# SPDX-FileCopyrightText: 2026 sia9r
+# SPDX-License-Identifier: Apache-2.0
+# MORP-Project: MORP
+# MORP-File-ID: MORP-FILE-10DB040EC2C4044E
+
 #!/usr/bin/env python3
 """Update MORP's project name, citation author, and GitHub repository identity."""
 from __future__ import annotations
 
 import argparse
 import json
-import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]

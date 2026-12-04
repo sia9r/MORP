@@ -1,3 +1,8 @@
+# SPDX-FileCopyrightText: 2026 sia9r
+# SPDX-License-Identifier: Apache-2.0
+# MORP-Project: MORP
+# MORP-File-ID: MORP-FILE-20B472BDD51E8B72
+
 import numpy as np
 
 from metaheuristic_lab.algorithms.random_search import RandomSearch

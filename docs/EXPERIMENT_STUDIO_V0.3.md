@@ -1,3 +1,9 @@
+<!-- SPDX-FileCopyrightText: 2026 sia9r
+SPDX-License-Identifier: Apache-2.0 
+MORP-Project: MORP
+MORP-File-ID: MORP-FILE-63684900A09085B6
+-->
+
 # MORP v0.3.0 — Experiment Studio
 
 ## What is new

@@ -1,3 +1,8 @@
+# SPDX-FileCopyrightText: 2026 sia9r
+# SPDX-License-Identifier: Apache-2.0
+# MORP-Project: MORP
+# MORP-File-ID: MORP-FILE-C7ABC980CF566109
+
 import csv
 import json
 
@@ -77,8 +82,11 @@ def test_batch_experiment_exports_all_files(tmp_path):
     )
     assert result["total_runs"] == 12
     assert set(result["files"]) == {
-        "runs.csv", "convergence.csv", "summary.csv", "experiment_config.json"
+        "runs.csv", "convergence.csv", "summary.csv", "experiment_config.json", "provenance.json"
     }
+    provenance = json.loads((tmp_path / "provenance.json").read_text(encoding="utf-8"))
+    assert provenance["artifact"]["file_count"] == 4
+    assert len(provenance["artifact"]["merkle_root"]) == 64
     with (tmp_path / "runs.csv").open(encoding="utf-8-sig") as f:
         assert len(list(csv.DictReader(f))) == 12
     config = json.loads((tmp_path / "experiment_config.json").read_text())

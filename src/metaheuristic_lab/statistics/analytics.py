@@ -1,3 +1,8 @@
+# SPDX-FileCopyrightText: 2026 sia9r
+# SPDX-License-Identifier: Apache-2.0
+# MORP-Project: MORP
+# MORP-File-ID: MORP-FILE-82F5CA7625CDD4EA
+
 from __future__ import annotations
 
 import csv
@@ -464,4 +469,18 @@ def analyze_experiment_directory(directory: str | Path) -> dict[str, Any]:
         encoding="utf-8",
     )
     (root / "analysis_report.md").write_text(_build_report(payload), encoding="utf-8")
+
+    # Refresh only manifests that already exist. This preserves legacy v0.6
+    # folders as explicitly untracked instead of retroactively claiming origin.
+    provenance_path = root / "provenance.json"
+    if provenance_path.is_file():
+        from metaheuristic_lab.provenance import write_manifest
+
+        previous = json.loads(provenance_path.read_text(encoding="utf-8"))
+        write_manifest(
+            root,
+            artifact_type=previous.get("artifact", {}).get("type", "experiment_result"),
+            project_metadata=previous.get("project", {}),
+            context=previous.get("context", {}),
+        )
     return payload

@@ -1,3 +1,8 @@
+# SPDX-FileCopyrightText: 2026 sia9r
+# SPDX-License-Identifier: Apache-2.0
+# MORP-Project: MORP
+# MORP-File-ID: MORP-FILE-326102E1EFC18709
+
 from __future__ import annotations
 
 import csv
@@ -9,6 +14,7 @@ from typing import Callable, Any
 
 from metaheuristic_lab.algorithms.registry import get_algorithm_registry
 from metaheuristic_lab.benchmarks.registry import get_benchmark_registry
+from metaheuristic_lab.provenance import read_project_metadata, write_manifest
 
 
 def _write_csv(path: Path, rows: list[dict[str, Any]]) -> None:
@@ -211,7 +217,7 @@ def run_experiment_suite(
         "algorithm_configurations": algorithm_configurations,
         "benchmarks": benchmark_names,
         "seed_policy": "same seed sequence for each algorithm on each benchmark",
-        "platform_version": "0.6.0",
+        "platform_version": "0.7.0",
         "experiment_metadata": experiment_metadata or {},
     }
     _write_csv(destination / "runs.csv", run_rows)
@@ -229,8 +235,28 @@ def run_experiment_suite(
         )
         output_files.append("ablation_design.json")
 
+    project_root = Path(__file__).resolve().parents[3]
+    provenance = write_manifest(
+        destination,
+        artifact_type="experiment_result",
+        project_metadata=read_project_metadata(project_root),
+        context={
+            "experiment_name": str((experiment_metadata or {}).get("experiment_name", destination.name)),
+            "study_type": str((experiment_metadata or {}).get("study_type", "standard")),
+            "dimension": dimension,
+            "runs": runs,
+            "max_evals": max_evals,
+            "base_seed": base_seed,
+            "algorithms": algorithm_names,
+            "benchmarks": benchmark_names,
+            "seed_policy": "same seed sequence for each algorithm on each benchmark",
+        },
+    )
+    output_files.append("provenance.json")
+
     return {
         "output_dir": str(destination.resolve()),
+        "provenance": provenance["artifact"],
         "total_runs": len(run_rows),
         "total_convergence_records": len(convergence_rows),
         "summary": summary_rows,
