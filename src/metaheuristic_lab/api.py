@@ -4,7 +4,8 @@ import json
 import re
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+import numpy as np
+from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
@@ -16,7 +17,7 @@ from metaheuristic_lab.experiments.jobs import ExperimentJobManager
 from metaheuristic_lab.statistics.nonparametric import wilcoxon_paired, friedman_test
 
 ROOT = Path(__file__).resolve().parents[2]
-app = FastAPI(title="MORP API", version="0.3.0")
+app = FastAPI(title="MORP API", version="0.4.0")
 job_manager = ExperimentJobManager(ROOT)
 app.add_middleware(
     CORSMiddleware,
@@ -27,7 +28,7 @@ app.add_middleware(
 
 
 class EvalRequest(BaseModel):
-    dimension: int = Field(default=30, ge=1, le=10000)
+    dimension: int = Field(default=30, ge=2, le=10000)
     x: list[float]
 
 
@@ -43,7 +44,7 @@ class FriedmanRequest(BaseModel):
 class ExperimentRequest(BaseModel):
     algorithms: list[str] = Field(min_length=1)
     benchmarks: list[str] = Field(min_length=1)
-    dimension: int = Field(default=30, ge=1, le=10000)
+    dimension: int = Field(default=30, ge=2, le=10000)
     runs: int = Field(default=5, ge=1, le=1000)
     max_evals: int = Field(default=15000, ge=1, le=10_000_000)
     population_size: int = Field(default=30, ge=2, le=10000)
@@ -76,20 +77,85 @@ def algorithms():
 
 
 @app.get("/api/v1/benchmarks")
-def benchmarks(dimension: int = 30):
-    if not 1 <= dimension <= 10000:
-        raise HTTPException(400, "dimension must be 1..10000")
-    return [
-        {
+def benchmarks(dimension: int = Query(default=30, ge=2, le=10000)):
+    """List executable classical benchmarks and their descriptive metadata."""
+    rows = []
+    for problem in get_benchmark_registry(dimension).values():
+        details = problem.metadata
+        rows.append({
             "name": problem.name,
             "dimension": problem.dimension,
             "family": problem.family,
-            "lower_bound": problem.lower_bound if isinstance(problem.lower_bound, (int, float)) else list(problem.lower_bound),
-            "upper_bound": problem.upper_bound if isinstance(problem.upper_bound, (int, float)) else list(problem.upper_bound),
+            "lower_bound": float(problem.lower_bound),
+            "upper_bound": float(problem.upper_bound),
             "optimum": problem.optimum,
-        }
-        for problem in get_benchmark_registry(dimension).values()
-    ]
+            "equation": details["equation"],
+            "description": details["description"],
+            "landscape": details["landscape"],
+            "separability": details["separability"],
+            "convexity": details["convexity"],
+            "smoothness": details["smoothness"],
+            "optimum_position": details["optimum_position"],
+            "visualization_bounds": details["visualization_bounds"],
+            "plot_note": details["plot_note"],
+            "is_executable": True,
+            "suite": "Classical",
+        })
+    return rows
+
+
+@app.get("/api/v1/benchmarks/{name}/surface")
+def benchmark_surface(
+    name: str,
+    dimension: int = Query(default=30, ge=2, le=10000),
+    resolution: int = Query(default=31, ge=11, le=61),
+):
+    """Return a 2D slice of an executable D-dimensional benchmark.
+
+    The first two coordinates vary across the plot. Remaining coordinates are
+    fixed at the function's known global-optimum coordinate, making the slice
+    explicit and reproducible rather than silently changing the problem dimension.
+    """
+    registry = get_benchmark_registry(dimension)
+    if name not in registry:
+        raise HTTPException(404, f"Unknown classical benchmark: {name}")
+
+    problem = registry[name]
+    details = problem.metadata
+    plot_lower, plot_upper = details["visualization_bounds"]
+    axis = np.linspace(float(plot_lower), float(plot_upper), resolution)
+    fixed_coordinate = float(details["optimum_coordinate"])
+    base = np.full(dimension, fixed_coordinate, dtype=float)
+
+    z_grid = []
+    for y_value in axis:
+        row = []
+        for x_value in axis:
+            point = base.copy()
+            point[0] = float(x_value)
+            point[1] = float(y_value)
+            row.append(problem.evaluate(point))
+        z_grid.append(row)
+
+    values = np.asarray(z_grid, dtype=float)
+    return {
+        "name": name,
+        "dimension": dimension,
+        "resolution": resolution,
+        "x_axis": axis.tolist(),
+        "y_axis": axis.tolist(),
+        "z_grid": values.tolist(),
+        "plot_bounds": [float(plot_lower), float(plot_upper)],
+        "minimum": float(np.min(values)),
+        "maximum": float(np.max(values)),
+        "fixed_coordinate": fixed_coordinate,
+        "fixed_coordinates_text": (
+            "No remaining coordinates (D=2)."
+            if dimension == 2
+            else f"Coordinates x3…xD are fixed at {fixed_coordinate:g}, their global-optimum value."
+        ),
+        "slice_definition": "x1 and x2 vary; all remaining coordinates are fixed at x*.",
+    }
 
 
 @app.post("/api/v1/benchmarks/{name}/evaluate")

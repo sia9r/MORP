@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.4.0 — Benchmark & Function Explorer
+
+- Added mathematical equations and descriptive metadata for the five executable classical functions.
+- Added benchmark properties: landscape type, separability, convexity, smoothness and known optimum location.
+- Added a dimension-aware 2D slice endpoint with remaining coordinates fixed at the known optimum coordinate.
+- Added 2D heatmap and projected 3D surface visualizations to the local web interface.
+- Added surface rotation control, plot resolution options, function search and multi-function landscape comparison.
+- Added direct handoff from a selected function to the Experiment Studio.
+- Tightened the minimum classical benchmark dimension to D >= 2.
+- Fixed the v0.3.0 frontend load-error branch that referenced an undefined state setter.
+
 ## 0.3.0 — Experiment Studio
 
 - Added background experiment jobs with live, pollable execution state.
@@ -9,7 +20,6 @@
 - Added a functional React Experiment Studio with multi-select algorithms and benchmarks.
 - Added protocol controls for dimension, independent runs, NFE budget, population size, seed and success tolerance.
 - Added live execution monitor, result summary table and output downloads.
-- Expanded the local web interface with algorithm and benchmark catalog views.
 
 ## 0.2.0 — Core Engine
 
@@ -19,7 +29,6 @@
 - Added algorithm factory registry.
 - Added reproducible multi-algorithm benchmark experiment runner.
 - Added run-level, convergence, summary CSV and configuration JSON exports.
-- Added API endpoints for algorithm discovery and experiment execution.
 
 ## 0.1.0 — Initial scaffold
 

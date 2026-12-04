@@ -9,7 +9,18 @@ import {
 type Algorithm = { name: string; family: string; description: string; role: string };
 type Benchmark = {
   name: string; family: string; dimension: number;
-  lower_bound: number | number[]; upper_bound: number | number[]; optimum: number;
+  lower_bound: number; upper_bound: number; optimum: number;
+  equation: string; description: string; landscape: string;
+  separability: string; convexity: string; smoothness: string;
+  optimum_position: string; visualization_bounds: [number, number];
+  plot_note: string; is_executable: boolean; suite: string;
+};
+type SurfaceData = {
+  name: string; dimension: number; resolution: number;
+  x_axis: number[]; y_axis: number[]; z_grid: number[][];
+  plot_bounds: [number, number]; minimum: number; maximum: number;
+  fixed_coordinate: number; fixed_coordinates_text: string;
+  slice_definition: string;
 };
 type SummaryRow = {
   algorithm: string; function: string; best: number; worst: number; mean: number;
@@ -43,8 +54,113 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
 const fmt = (n: number | null | undefined, digits = 5) =>
   n == null ? "—" : Number(n).toLocaleString(undefined, { maximumFractionDigits: digits });
 
+
+function heatColor(value: number, min: number, max: number): string {
+  const ratio = max > min
+    ? Math.log1p(Math.max(0, value - min)) / Math.log1p(max - min)
+    : 0;
+  const hue = 190 - ratio * 145;
+  const lightness = 17 + ratio * 31;
+  return `hsl(${hue} 72% ${lightness}%)`;
+}
+
+function FunctionPlot({
+  surface, mode, compact = false,
+}: {
+  surface: SurfaceData; mode: "heatmap" | "surface"; compact?: boolean;
+}) {
+  const [rotation, setRotation] = useState(34);
+  const rows = surface.z_grid.length;
+  const cols = surface.z_grid[0]?.length || 0;
+  const flat = surface.z_grid.flat();
+  const min = flat.length ? Math.min(...flat) : 0;
+  const max = flat.length ? Math.max(...flat) : 1;
+
+  if (!rows || !cols) return <div className="plot-empty">No surface data available.</div>;
+
+  if (mode === "heatmap") {
+    const width = 480;
+    const height = 270;
+    const cellW = width / cols;
+    const cellH = height / rows;
+    return (
+      <div className={`function-plot ${compact ? "compact" : ""}`}>
+        <svg viewBox={`0 0 ${width} ${height}`} role="img"
+          aria-label={`${surface.name} two-dimensional objective landscape`}>
+          <rect width={width} height={height} rx="8" fill="#0b1623"/>
+          {surface.z_grid.map((line, j) => line.map((value, i) => (
+            <rect key={`${i}-${j}`} x={i * cellW} y={height - (j + 1) * cellH}
+              width={cellW + 0.5} height={cellH + 0.5}
+              fill={heatColor(value, min, max)} />
+          )))}
+          <path d={`M0 ${height - 1} H${width}`} stroke="#6b8798" strokeWidth="1"/>
+          <path d="M1 0 V270" stroke="#6b8798" strokeWidth="1"/>
+          <text x="8" y="16" fill="#d9e8ef" fontSize="10">x₂</text>
+          <text x="455" y="258" fill="#d9e8ef" fontSize="10">x₁</text>
+        </svg>
+        <div className="plot-legend"><span>Lower objective</span><i/><span>Higher objective</span></div>
+        {!compact && <div className="plot-range">Plot window: [{fmt(surface.plot_bounds[0], 3)}, {fmt(surface.plot_bounds[1], 3)}] · min {fmt(min, 5)} · max {fmt(max, 5)}</div>}
+      </div>
+    );
+  }
+
+  const width = 480;
+  const height = 290;
+  const maxLog = Math.log1p(Math.max(0, max - min));
+  const project = (i: number, j: number, value: number): [number, number] => {
+    const nx = (i / Math.max(1, cols - 1) - 0.5) * 2;
+    const ny = (j / Math.max(1, rows - 1) - 0.5) * 2;
+    const angle = rotation * Math.PI / 180;
+    const rx = nx * Math.cos(angle) - ny * Math.sin(angle);
+    const ry = nx * Math.sin(angle) + ny * Math.cos(angle);
+    const z = maxLog > 0 ? Math.log1p(Math.max(0, value - min)) / maxLog : 0;
+    return [width / 2 + rx * 150, 178 + ry * 48 - z * 112];
+  };
+  const polygons = [];
+  for (let j = 0; j < rows - 1; j++) {
+    for (let i = 0; i < cols - 1; i++) {
+      const corners = [
+        project(i, j, surface.z_grid[j][i]),
+        project(i + 1, j, surface.z_grid[j][i + 1]),
+        project(i + 1, j + 1, surface.z_grid[j + 1][i + 1]),
+        project(i, j + 1, surface.z_grid[j + 1][i]),
+      ];
+      const avg = (
+        surface.z_grid[j][i] + surface.z_grid[j][i + 1] +
+        surface.z_grid[j + 1][i + 1] + surface.z_grid[j + 1][i]
+      ) / 4;
+      polygons.push(
+        <polygon key={`${i}-${j}`} points={corners.map(p => p.join(",")).join(" ")}
+          fill={heatColor(avg, min, max)} stroke="#254b58" strokeWidth=".55" opacity=".96"/>
+      );
+    }
+  }
+
+  return (
+    <div className={`function-plot ${compact ? "compact" : ""}`}>
+      <svg viewBox={`0 0 ${width} ${height}`} role="img"
+        aria-label={`${surface.name} three-dimensional objective surface`}>
+        <rect width={width} height={height} rx="8" fill="#0b1623"/>
+        {polygons}
+        <path d="M55 247 L430 247" stroke="#7894a4" strokeWidth="1"/>
+        <path d="M55 247 L55 28" stroke="#7894a4" strokeWidth="1"/>
+        <text x="433" y="252" fill="#c6d9e2" fontSize="10">x₁</text>
+        <text x="36" y="24" fill="#c6d9e2" fontSize="10">f(x)</text>
+        <text x="244" y="278" fill="#8da7b7" fontSize="10" textAnchor="middle">x₂ · isometric projection</text>
+      </svg>
+      {!compact && <label className="rotation-control">
+        <span>Rotate surface</span>
+        <input type="range" min={0} max={90} value={rotation}
+          onChange={event => setRotation(Number(event.target.value))}/>
+        <b>{rotation}°</b>
+      </label>}
+      {!compact && <div className="plot-range">Log-scaled height for visibility · raw objective values are retained in the API.</div>}
+    </div>
+  );
+}
+
 export default function App() {
-  const [meta, setMeta] = useState<Meta>({ name: "MORP", author: "project_author", version: "0.3.0" });
+  const [meta, setMeta] = useState<Meta>({ name: "MORP", author: "project_author", version: "0.4.0" });
   const [status, setStatus] = useState("Connecting");
   const [view, setView] = useState<View>("Overview");
   const [algorithms, setAlgorithms] = useState<Algorithm[]>([]);
@@ -62,6 +178,13 @@ export default function App() {
   const [job, setJob] = useState<Job | null>(null);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState("");
+  const [explorerName, setExplorerName] = useState("Sphere");
+  const [compareFunctions, setCompareFunctions] = useState<string[]>([]);
+  const [explorerSearch, setExplorerSearch] = useState("");
+  const [plotResolution, setPlotResolution] = useState(31);
+  const [surfaceData, setSurfaceData] = useState<Record<string, SurfaceData>>({});
+  const [surfaceLoading, setSurfaceLoading] = useState(false);
+  const [surfaceError, setSurfaceError] = useState("");
 
   const selectedRunCount = selectedAlgorithms.length * selectedBenchmarks.length * runs;
   const isActive = job?.status === "queued" || job?.status === "running";
@@ -80,9 +203,10 @@ export default function App() {
       setAlgorithms(a); setBenchmarks(b);
       setSelectedAlgorithms(a.map(x => x.name));
       setSelectedBenchmarks(b.map(x => x.name));
+      if (b.length > 0) setExplorerName(b[0].name);
       if (recentJobs.length > 0) setJob(recentJobs[0]);
     }).catch((e: Error) => {
-      if (alive) { setStatus("API offline"); setLoadError(e.message); setError(e.message); }
+      if (alive) { setStatus("API offline"); setError(e.message); }
     });
     return () => { alive = false; };
   }, []);
@@ -110,6 +234,40 @@ export default function App() {
     poll();
     return () => { alive = false; window.clearInterval(timer); };
   }, [job?.job_id, isActive]);
+
+
+  const surfaceTargets = useMemo(
+    () => Array.from(new Set([explorerName, ...compareFunctions].filter(Boolean))),
+    [explorerName, compareFunctions],
+  );
+
+  useEffect(() => {
+    if (view !== "Benchmarks") return;
+    let alive = true;
+    const missing = surfaceTargets.filter(
+      name => surfaceData[name]?.resolution !== plotResolution ||
+              surfaceData[name]?.dimension !== dimension,
+    );
+    if (missing.length === 0) {
+      setSurfaceLoading(false);
+      return () => { alive = false; };
+    }
+    setSurfaceLoading(true);
+    setSurfaceError("");
+    Promise.all(missing.map(async name => {
+      const data = await api<SurfaceData>(
+        `/benchmarks/${encodeURIComponent(name)}/surface?dimension=${dimension}&resolution=${plotResolution}`,
+      );
+      return [name, data] as const;
+    })).then(entries => {
+      if (alive) setSurfaceData(previous => ({ ...previous, ...Object.fromEntries(entries) }));
+    }).catch((e: Error) => {
+      if (alive) setSurfaceError(e.message || "Could not load benchmark surface");
+    }).finally(() => {
+      if (alive) setSurfaceLoading(false);
+    });
+    return () => { alive = false; };
+  }, [view, surfaceTargets, plotResolution, dimension, surfaceData]);
 
   const nav = [
     ["Overview", LayoutDashboard], ["Experiments", FlaskConical],
@@ -149,6 +307,15 @@ export default function App() {
   };
 
   const groupedSummary = useMemo(() => job?.summary || [], [job?.summary]);
+  const selectedBenchmark = benchmarks.find(item => item.name === explorerName);
+  const filteredBenchmarks = useMemo(() => {
+    const query = explorerSearch.trim().toLowerCase();
+    if (!query) return benchmarks;
+    return benchmarks.filter(item =>
+      [item.name, item.description, item.landscape, item.separability]
+        .some(value => value.toLowerCase().includes(query)),
+    );
+  }, [benchmarks, explorerSearch]);
 
   return (
     <div className="app-shell">
@@ -175,7 +342,7 @@ export default function App() {
         </header>
 
         {view === "Overview" && <section className="page-content">
-          <div className="eyebrow">SCIENTIFIC COMPUTING ENVIRONMENT / V0.3.0</div>
+          <div className="eyebrow">SCIENTIFIC COMPUTING ENVIRONMENT / V0.4.0</div>
           <div className="page-title-row"><div><h1>{meta.name} <span>Research Platform</span></h1><p className="lead">Design algorithms. Build controlled experiments. Inspect search behavior. Evaluate evidence.</p></div><button className="primary-button" onClick={() => setView("Experiments")}><Play size={16}/> Open Experiment Studio</button></div>
           <div className="hero-panel"><div className="hero-copy"><span className="hero-tag"><Zap size={13}/> EXPERIMENT STUDIO IS LIVE</span><h2>From algorithm idea<br/>to <em>reproducible evidence.</em></h2><p>Configure a complete algorithm × benchmark × seed experiment matrix, monitor objective evaluations in real time, and export raw results for independent analysis.</p><button className="hero-link" onClick={() => setView("Experiments")}>Configure an experiment <ChevronRight size={16}/></button></div><div className="hero-visual"><div className="orbit orbit-a"/><div className="orbit orbit-b"/><div className="orbit-core"><Atom size={54}/></div><span className="orbit-node node-a"/><span className="orbit-node node-b"/><span className="orbit-node node-c"/></div></div>
           <div className="section-heading"><div><small>PLATFORM SNAPSHOT</small><h3>Research modules</h3></div><span>Modular · Extensible · Reproducible</span></div>
@@ -208,7 +375,7 @@ export default function App() {
                 <div className="panel-heading"><div><span className="step">03</span><div><h3>Experiment protocol</h3><p>Set the computational budget and reproducibility controls.</p></div></div><SlidersHorizontal size={18} className="muted-icon"/></div>
                 <div className="form-grid">
                   <label>Experiment name<input value={experimentName} onChange={e => setExperimentName(e.target.value)} maxLength={64} placeholder="baseline_comparison"/></label>
-                  <label>Dimension (D)<input type="number" min={1} max={10000} value={dimension} onChange={e => setDimension(Math.max(1, Number(e.target.value)))}/></label>
+                  <label>Dimension (D)<input type="number" min={2} max={10000} value={dimension} onChange={e => setDimension(Math.max(2, Number(e.target.value)))}/></label>
                   <label>Independent runs<input type="number" min={1} max={1000} value={runs} onChange={e => setRuns(Math.max(1, Number(e.target.value)))}/></label>
                   <label>Max objective evaluations (NFE)<input type="number" min={1} max={10000000} value={maxEvals} onChange={e => setMaxEvals(Math.max(1, Number(e.target.value)))}/></label>
                   <label>Population size<input type="number" min={2} max={10000} value={populationSize} onChange={e => setPopulationSize(Math.max(2, Number(e.target.value)))}/></label>
@@ -251,8 +418,137 @@ export default function App() {
 
         {view === "Algorithms" && <section className="page-content"><div className="eyebrow">LIBRARY / OPTIMIZATION METHODS</div><h1>Algorithm <span>Registry</span></h1><p className="lead">Methods currently registered and executable in this build.</p><div className="catalog-grid">{algorithms.map(a => <article className="catalog-card" key={a.name}><div className="module-icon"><BrainCircuit size={19}/></div><h3>{a.name}</h3><span className="catalog-family">{a.family} · {a.role}</span><p>{a.description}</p><button className="text-button" onClick={() => setView("Experiments")}>Use in Experiment Studio <ChevronRight size={14}/></button></article>)}</div><div className="honesty-note"><CheckCircle2 size={17}/> These are the only three optimizers registered in the current core. Other algorithms remain future additions.</div></section>}
 
-        {view === "Benchmarks" && <section className="page-content"><div className="eyebrow">LIBRARY / OBJECTIVE FUNCTIONS</div><div className="page-title-row"><div><h1>Benchmark <span>Catalog</span></h1><p className="lead">Executable classical continuous functions.</p></div><label className="dimension-control">Dimension <input type="number" min={1} max={10000} value={dimension} onChange={e => setDimension(Math.max(1, Number(e.target.value)))}/></label></div><div className="catalog-grid">{benchmarks.map(b => <article className="catalog-card" key={b.name}><div className="module-icon"><Target size={19}/></div><h3>{b.name}</h3><span className="catalog-family">{b.family}</span><p>Search space: [{String(b.lower_bound)}, {String(b.upper_bound)}]<br/>Dimension: {b.dimension}<br/>Reference optimum: {fmt(b.optimum, 6)}</p><button className="text-button" onClick={() => { setSelectedBenchmarks([b.name]); setView("Experiments"); }}>Run this function <ChevronRight size={14}/></button></article>)}</div><div className="honesty-note"><CheckCircle2 size={17}/> CEC suites are not included in this executable catalog until their data mappings and numerical reference checks are validated.</div></section>}
 
+        {view === "Benchmarks" && <section className="page-content">
+          <div className="eyebrow">LIBRARY / FUNCTION LANDSCAPES / CLASSICAL SUITE</div>
+          <div className="page-title-row">
+            <div>
+              <h1>Function <span>Explorer</span></h1>
+              <p className="lead">Inspect objective equations, search properties, 2D landscapes and interactive 3D surfaces.</p>
+            </div>
+            <label className="dimension-control">Experiment dimension (D)
+              <input type="number" min={2} max={10000} value={dimension}
+                onChange={e => setDimension(Math.max(2, Number(e.target.value)))}/>
+            </label>
+          </div>
+
+          <div className="explorer-toolbar panel">
+            <label className="explorer-search">
+              <span>Search functions</span>
+              <input value={explorerSearch} onChange={e => setExplorerSearch(e.target.value)}
+                placeholder="Search by name, landscape or property…"/>
+            </label>
+            <div className="explorer-actions">
+              <button className="ghost-button" onClick={() => setCompareFunctions(benchmarks.map(b => b.name))}>Select all for comparison</button>
+              <button className="ghost-button" onClick={() => setCompareFunctions([])}>Clear comparison</button>
+            </div>
+          </div>
+
+          <div className="function-library-grid">
+            {filteredBenchmarks.map(b => (
+              <article key={b.name} className={`function-library-card ${explorerName === b.name ? "selected" : ""}`}>
+                <button className="function-card-main" onClick={() => setExplorerName(b.name)}>
+                  <span className="function-card-kicker">{b.suite} · EXECUTABLE</span>
+                  <b>{b.name}</b>
+                  <span className="function-card-landscape">{b.landscape}</span>
+                  <small>Search domain [{fmt(b.lower_bound, 3)}, {fmt(b.upper_bound, 3)}] · f* = {fmt(b.optimum, 5)}</small>
+                </button>
+                <label className="compare-check">
+                  <input type="checkbox" checked={compareFunctions.includes(b.name)}
+                    onChange={() => setCompareFunctions(current =>
+                      current.includes(b.name) ? current.filter(name => name !== b.name) : [...current, b.name]
+                    )}/>
+                  <span>Compare</span>
+                </label>
+              </article>
+            ))}
+          </div>
+
+          {selectedBenchmark && <div className="explorer-detail panel">
+            <div className="explorer-detail-heading">
+              <div>
+                <span className="function-card-kicker">FUNCTION PROFILE / {selectedBenchmark.suite.toUpperCase()}</span>
+                <h2>{selectedBenchmark.name}</h2>
+                <p>{selectedBenchmark.description}</p>
+              </div>
+              <button className="primary-button" onClick={() => {
+                setSelectedBenchmarks([selectedBenchmark.name]);
+                setView("Experiments");
+              }}><Play size={15}/> Use in Experiment Studio</button>
+            </div>
+
+            <div className="equation-panel">
+              <span>MATHEMATICAL DEFINITION</span>
+              <code>{selectedBenchmark.equation}</code>
+              <small>Global optimum: {selectedBenchmark.optimum_position} · f(x*) = {fmt(selectedBenchmark.optimum, 8)}</small>
+            </div>
+
+            <div className="function-property-grid">
+              <div><small>SEARCH DOMAIN</small><b>[{fmt(selectedBenchmark.lower_bound, 3)}, {fmt(selectedBenchmark.upper_bound, 3)}]ᴰ</b></div>
+              <div><small>LANDSCAPE</small><b>{selectedBenchmark.landscape}</b></div>
+              <div><small>SEPARABILITY</small><b>{selectedBenchmark.separability}</b></div>
+              <div><small>CONVEXITY</small><b>{selectedBenchmark.convexity}</b></div>
+              <div><small>REGULARITY</small><b>{selectedBenchmark.smoothness}</b></div>
+              <div><small>ACTIVE DIMENSION</small><b>D = {dimension}</b></div>
+            </div>
+
+            <div className="surface-heading">
+              <div><small>LANDSCAPE VISUALIZATION</small><h3>Explore the objective surface</h3></div>
+              <label>Grid resolution
+                <select value={plotResolution} onChange={e => setPlotResolution(Number(e.target.value))}>
+                  <option value={21}>21 × 21 · Fast</option>
+                  <option value={31}>31 × 31 · Balanced</option>
+                  <option value={41}>41 × 41 · Detailed</option>
+                  <option value={51}>51 × 51 · High detail</option>
+                </select>
+              </label>
+            </div>
+
+            {surfaceLoading && <div className="surface-loading"><RefreshCw size={15} className="spin"/> Computing objective landscape…</div>}
+            {surfaceError && <div className="error-banner">{surfaceError}</div>}
+            {surfaceData[explorerName] && surfaceData[explorerName].dimension === dimension &&
+              surfaceData[explorerName].resolution === plotResolution && <div className="surface-grid">
+                <div className="surface-card">
+                  <div className="surface-card-heading"><b>2D landscape heatmap</b><span>TOP-DOWN VIEW</span></div>
+                  <FunctionPlot surface={surfaceData[explorerName]} mode="heatmap"/>
+                </div>
+                <div className="surface-card">
+                  <div className="surface-card-heading"><b>3D objective surface</b><span>ROTATABLE PROJECTION</span></div>
+                  <FunctionPlot surface={surfaceData[explorerName]} mode="surface"/>
+                </div>
+              </div>}
+            <div className="plot-method-note">
+              <b>How to read this plot:</b> the first two coordinates (x₁ and x₂) vary over the visualization window.
+              For D greater than 2, all remaining coordinates are fixed at their known global-optimum coordinate.
+              {` ${selectedBenchmark.plot_note}`}
+            </div>
+          </div>}
+
+          {compareFunctions.length > 0 && <div className="comparison-panel panel">
+            <div className="surface-heading">
+              <div><small>MULTI-FUNCTION COMPARISON</small><h3>Selected landscapes ({compareFunctions.length})</h3></div>
+              <span>Each plot uses its own color scale; compare shape, not absolute color intensity.</span>
+            </div>
+            <div className="comparison-grid">
+              {compareFunctions.map(name => {
+                const item = benchmarks.find(b => b.name === name);
+                const surface = surfaceData[name];
+                return <article className="comparison-card" key={name}>
+                  <div><b>{name}</b><small>{item?.landscape || "Classical function"}</small></div>
+                  {surface && surface.dimension === dimension && surface.resolution === plotResolution
+                    ? <FunctionPlot surface={surface} mode="heatmap" compact/>
+                    : <div className="plot-empty">{surfaceLoading ? "Loading…" : "Surface not available."}</div>}
+                  <button className="text-button" onClick={() => setExplorerName(name)}>Inspect function <ChevronRight size={13}/></button>
+                </article>;
+              })}
+            </div>
+          </div>}
+
+          <div className="honesty-note">
+            <CheckCircle2 size={17}/>
+            This release includes five executable classical functions. CEC 2005, CEC 2017, CEC 2019 and other external suites are not presented as selectable executable benchmarks until their definitions, data files, mappings and reference values are independently validated.
+          </div>
+        </section>}
         {view === "Statistics" && <section className="page-content"><div className="eyebrow">ANALYSIS / NON-PARAMETRIC METHODS</div><h1>Statistical <span>Lab</span></h1><p className="lead">Statistical helpers available in the current API.</p><div className="catalog-grid"><article className="catalog-card"><div className="module-icon"><Sigma size={19}/></div><h3>Paired Wilcoxon</h3><p>Available through <code>POST /api/v1/statistics/wilcoxon</code>. Requires paired samples of equal length.</p></article><article className="catalog-card"><div className="module-icon"><BarChart3 size={19}/></div><h3>Friedman test</h3><p>Available through <code>POST /api/v1/statistics/friedman</code>. Requires three or more related treatments across blocks.</p></article></div><div className="honesty-note"><CheckCircle2 size={17}/> Statistical tests are not automatically applied to every experiment. Choose the test according to the experimental design, then report effect sizes and multiplicity adjustments where appropriate.</div></section>}
 
         <footer className="footer"><span>© 2026 {meta.author} · MORP v{meta.version}</span><span>LOCAL INSTANCE · RESEARCH SOFTWARE</span></footer>

@@ -39,13 +39,13 @@
 
 ---
 
-## Current release: v0.3.0 — Experiment Studio
+## Current release: v0.4.0 — Benchmark & Function Explorer
 
-The current release adds a functional browser-based Experiment Studio. Users can select multiple registered algorithms and classical benchmarks, configure dimension, independent runs, NFE budget, population size, random seed and success tolerance, then monitor background execution with live NFE-level progress. Completed experiments expose run-level, convergence and summary CSV files plus a JSON configuration archive.
+The current release adds an interactive function explorer for the five executable classical benchmarks. It presents each equation, search domain, known optimum, landscape properties, 2D heatmap and rotatable 3D surface projection. Researchers can search the catalog, compare selected landscapes side by side, and send a selected function to the Experiment Studio. The surface API explicitly defines its 2D slice: the first two coordinates vary and remaining coordinates are fixed at the known optimum coordinate.
 
 Current executable algorithms: Random Search (smoke-test baseline), PSO and DE/rand/1/bin. Current executable benchmark catalog: Sphere, Rosenbrock, Rastrigin, Ackley and Griewank. CEC and engineering suites remain unvalidated/unavailable as executable suites in this release.
 
-See [`docs/EXPERIMENT_STUDIO_V0.3.md`](docs/EXPERIMENT_STUDIO_V0.3.md) for API endpoints, output structure and limitations.
+See [`docs/FUNCTION_EXPLORER_V0.4.md`](docs/FUNCTION_EXPLORER_V0.4.md) for the surface API, slice definition and scientific interpretation. See [`docs/EXPERIMENT_STUDIO_V0.3.md`](docs/EXPERIMENT_STUDIO_V0.3.md) for experiment execution and output details.
 
 ## The idea
 
@@ -67,19 +67,19 @@ It is intended for researchers and developers working in:
 
 ## Project status — read this before using results
 
-**This repository is an early development platform (v0.3.0), not yet a complete optimization research suite.** The current release adds a functional local Experiment Studio on top of the tested optimization core. The roadmap below still describes intended work, not functionality that is already available.
+**This repository is an early development platform (v0.4.0), not yet a complete optimization research suite.** The current release adds the Function Explorer to the local Experiment Studio and tested optimization core. The roadmap below still describes intended work, not functionality that is already available.
 
-| Area | Available in v0.3.0 | Not yet delivered |
+| Area | Available in v0.4.0 | Not yet delivered |
 |---|---|---|
 | Scientific core | Continuous problem model, scalar/per-coordinate bounds, finite objective validation, exact NFE evaluator, normalized result model | General mixed-variable and multi-objective problem system |
 | Algorithms | Random Search smoke-test, global-best PSO, and DE/rand/1/bin baseline implementations | Broad research-grade algorithm catalog and independent implementation verification |
-| Classical benchmarks | Sphere, Rosenbrock, Rastrigin, Ackley, Griewank | Expanded and independently cross-checked catalog |
+| Classical benchmarks | Sphere, Rosenbrock, Rastrigin, Ackley, Griewank with equations, properties and dimension-aware 2D slices | Expanded and independently cross-checked catalog |
 | CEC suites | Adapter/documentation scaffold only | Integrated, numerically validated CEC providers |
 | Engineering | Problem interface and planned-problem catalog | Executable, equation-verified engineering cases |
 | Experiments | Multi-algorithm × multi-benchmark × multi-seed runner; background jobs; NFE-level progress polling; runs, convergence and summary CSV; JSON configuration and completed-job manifest | Database-backed history, parallel scheduling, cooperative cancellation and WebSocket streaming |
 | Statistics | Paired Wilcoxon, Friedman, Holm adjustment helper, paired rank-biserial effect size | Full statistical workflow, broader post-hoc procedures, diagnostics and reporting |
 | Analysis | Best-so-far convergence traces for the initial methods | Diversity, ablation, sensitivity and population-level analysis |
-| Web interface | React Experiment Studio with multi-select algorithms/functions, protocol controls, live job monitor, summary table and output downloads | Full algorithm/function explorer, advanced visualization workspace, report builder and broader interactive research workbench |
+| Web interface | React Experiment Studio plus Function Explorer with equations, properties, 2D heatmaps, rotatable 3D surface projections and multi-function comparison | Full algorithm explorer, advanced visual analytics, report builder and broader interactive research workbench |
 | Exports | CSV and JSON experiment outputs | Validated XLSX/PDF publication pipeline |
 
 ### What this means in practice
@@ -89,7 +89,7 @@ It is intended for researchers and developers working in:
 - The five classical functions are currently executable through the Python registry.
 - The CEC catalog is **not** numerically certified or ready for scientific comparison in this release.
 - Engineering entries in `engineering/catalog.json` are marked **planned**; they are not executable problem implementations.
-- The Experiment Studio is functional, but the complete GUI vision (formula/image/3D function explorer, advanced visual analytics, ablation and report builder) remains on the roadmap.
+- The Function Explorer provides equation text, metadata, a 2D heatmap and an isometric 3D surface projection for the five classical functions. It is not a full-dimensional visualization. Advanced visual analytics, ablation and report builder remain on the roadmap.
 - Statistical helpers are building blocks. Correct test selection still depends on the experimental design and the relationship between observations.
 
 This explicit status boundary is intentional: the project should earn its scientific claims through validation rather than imply completeness prematurely.
