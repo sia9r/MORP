@@ -7,3 +7,48 @@ def test_health():
 
 def test_benchmarks():
     r=client.get("/api/v1/benchmarks?dimension=10"); assert r.status_code==200 and len(r.json())==5
+
+
+def test_background_experiment_api_and_download():
+    import time
+    payload = {
+        "algorithms": ["RandomSearch"],
+        "benchmarks": ["Sphere"],
+        "dimension": 2,
+        "runs": 1,
+        "max_evals": 12,
+        "population_size": 4,
+        "seed": 13,
+        "experiment_name": "api_job_test",
+    }
+    created = client.post("/api/v1/experiments/jobs", json=payload)
+    assert created.status_code == 202
+    job_id = created.json()["job_id"]
+    deadline = time.time() + 15
+    latest = created.json()
+    while time.time() < deadline:
+        response = client.get(f"/api/v1/experiments/jobs/{job_id}")
+        assert response.status_code == 200
+        latest = response.json()
+        if latest["status"] in {"completed", "failed"}:
+            break
+        time.sleep(0.05)
+    assert latest["status"] == "completed", latest.get("error")
+    downloaded = client.get(f"/api/v1/experiments/jobs/{job_id}/files/runs.csv")
+    assert downloaded.status_code == 200
+    assert "best_fitness" in downloaded.text
+
+
+def test_background_job_rejects_unknown_and_duplicate_selections():
+    unknown = client.post("/api/v1/experiments/jobs", json={
+        "algorithms": ["NotAnAlgorithm"], "benchmarks": ["Sphere"],
+        "dimension": 2, "runs": 1, "max_evals": 10, "population_size": 4,
+        "seed": 1, "experiment_name": "invalid_job",
+    })
+    assert unknown.status_code == 422
+    duplicate = client.post("/api/v1/experiments/jobs", json={
+        "algorithms": ["PSO", "PSO"], "benchmarks": ["Sphere"],
+        "dimension": 2, "runs": 1, "max_evals": 10, "population_size": 4,
+        "seed": 1, "experiment_name": "duplicate_job",
+    })
+    assert duplicate.status_code == 422

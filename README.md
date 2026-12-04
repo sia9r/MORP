@@ -39,6 +39,14 @@
 
 ---
 
+## Current release: v0.3.0 — Experiment Studio
+
+The current release adds a functional browser-based Experiment Studio. Users can select multiple registered algorithms and classical benchmarks, configure dimension, independent runs, NFE budget, population size, random seed and success tolerance, then monitor background execution with live NFE-level progress. Completed experiments expose run-level, convergence and summary CSV files plus a JSON configuration archive.
+
+Current executable algorithms: Random Search (smoke-test baseline), PSO and DE/rand/1/bin. Current executable benchmark catalog: Sphere, Rosenbrock, Rastrigin, Ackley and Griewank. CEC and engineering suites remain unvalidated/unavailable as executable suites in this release.
+
+See [`docs/EXPERIMENT_STUDIO_V0.3.md`](docs/EXPERIMENT_STUDIO_V0.3.md) for API endpoints, output structure and limitations.
+
 ## The idea
 
 Metaheuristic research is rarely just about implementing an optimizer. A defensible study also needs trustworthy benchmark definitions, controlled evaluation budgets, independent runs, transparent constraint handling, convergence diagnostics, statistical comparisons, ablation experiments, and traceable results.
@@ -59,19 +67,19 @@ It is intended for researchers and developers working in:
 
 ## Project status — read this before using results
 
-**This repository is an early development scaffold (v0.2.0), not yet a complete optimization platform.** The current release adds a tested optimization core, three initial continuous minimization methods, and a reproducible batch experiment runner. The roadmap below still describes intended work, not functionality that is already available.
+**This repository is an early development platform (v0.3.0), not yet a complete optimization research suite.** The current release adds a functional local Experiment Studio on top of the tested optimization core. The roadmap below still describes intended work, not functionality that is already available.
 
-| Area | Available in v0.2.0 | Not yet delivered |
+| Area | Available in v0.3.0 | Not yet delivered |
 |---|---|---|
 | Scientific core | Continuous problem model, scalar/per-coordinate bounds, finite objective validation, exact NFE evaluator, normalized result model | General mixed-variable and multi-objective problem system |
 | Algorithms | Random Search smoke-test, global-best PSO, and DE/rand/1/bin baseline implementations | Broad research-grade algorithm catalog and independent implementation verification |
 | Classical benchmarks | Sphere, Rosenbrock, Rastrigin, Ackley, Griewank | Expanded and independently cross-checked catalog |
 | CEC suites | Adapter/documentation scaffold only | Integrated, numerically validated CEC providers |
 | Engineering | Problem interface and planned-problem catalog | Executable, equation-verified engineering cases |
-| Experiments | Multi-algorithm × multi-benchmark × multi-seed runner; runs, convergence and summary CSV; JSON configuration archive | Database-backed history, parallel scheduling, cancellation and immutable run archive |
+| Experiments | Multi-algorithm × multi-benchmark × multi-seed runner; background jobs; NFE-level progress polling; runs, convergence and summary CSV; JSON configuration and completed-job manifest | Database-backed history, parallel scheduling, cooperative cancellation and WebSocket streaming |
 | Statistics | Paired Wilcoxon, Friedman, Holm adjustment helper, paired rank-biserial effect size | Full statistical workflow, broader post-hoc procedures, diagnostics and reporting |
 | Analysis | Best-so-far convergence traces for the initial methods | Diversity, ablation, sensitivity and population-level analysis |
-| Web interface | Initial React dashboard and API endpoints, including experiment execution endpoint | Complete interactive research workbench with live experiment controls |
+| Web interface | React Experiment Studio with multi-select algorithms/functions, protocol controls, live job monitor, summary table and output downloads | Full algorithm/function explorer, advanced visualization workspace, report builder and broader interactive research workbench |
 | Exports | CSV and JSON experiment outputs | Validated XLSX/PDF publication pipeline |
 
 ### What this means in practice
@@ -81,7 +89,7 @@ It is intended for researchers and developers working in:
 - The five classical functions are currently executable through the Python registry.
 - The CEC catalog is **not** numerically certified or ready for scientific comparison in this release.
 - Engineering entries in `engineering/catalog.json` are marked **planned**; they are not executable problem implementations.
-- The current web UI is an initial dashboard, not yet the complete GUI described in the roadmap.
+- The Experiment Studio is functional, but the complete GUI vision (formula/image/3D function explorer, advanced visual analytics, ablation and report builder) remains on the roadmap.
 - Statistical helpers are building blocks. Correct test selection still depends on the experimental design and the relationship between observations.
 
 This explicit status boundary is intentional: the project should earn its scientific claims through validation rather than imply completeness prematurely.
@@ -133,13 +141,14 @@ See [`docs/RESEARCH_PROTOCOL.md`](docs/RESEARCH_PROTOCOL.md) before interpreting
 
 ### 4. Local web application and API
 
-The starter includes:
+The local application includes:
 
-- FastAPI backend
-- React + TypeScript + Vite frontend
-- Local API health and project metadata endpoints
-- Classical benchmark listing and objective evaluation endpoints
-- Basic Wilcoxon and Friedman endpoints
+- FastAPI backend and React + TypeScript + Vite frontend
+- Algorithm and classical benchmark catalog views
+- Multi-select Experiment Studio with dimension, run count, NFE, population, seed and tolerance controls
+- Background experiment jobs with NFE-level progress polling
+- Run summary view and downloads for `runs.csv`, `convergence.csv`, `summary.csv` and `experiment_config.json`
+- Basic Wilcoxon and Friedman API endpoints
 - Engineering catalog endpoint
 - Interactive API documentation at `/docs`
 
@@ -319,7 +328,10 @@ This example verifies the current execution path. It is **not** a recommended ex
 | `GET` | `/api/v1/meta` | Read project metadata |
 | `GET` | `/api/v1/algorithms` | List registered algorithms and metadata |
 | `GET` | `/api/v1/benchmarks` | List classical benchmarks |
-| `POST` | `/api/v1/experiments/run` | Run a multi-algorithm, multi-benchmark experiment and export CSV/JSON results |
+| `POST` | `/api/v1/experiments/run` | Run a synchronous experiment from scripts |
+| `POST` | `/api/v1/experiments/jobs` | Start a background experiment job |
+| `GET` | `/api/v1/experiments/jobs/{job_id}` | Poll status and live NFE progress |
+| `GET` | `/api/v1/experiments/jobs/{job_id}/files/{filename}` | Download completed experiment outputs |
 | `POST` | `/api/v1/benchmarks/{name}/evaluate` | Evaluate a point on a benchmark |
 | `POST` | `/api/v1/statistics/wilcoxon` | Run the paired Wilcoxon helper |
 | `POST` | `/api/v1/statistics/friedman` | Run the Friedman helper |

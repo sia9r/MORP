@@ -3,7 +3,7 @@ message: "If you use MORP in research, please cite the exact version used."
 title: "MORP: Metaheuristic Optimization Research Platform"
 authors:
   - name: "sia9r"
-version: 0.1.0
+version: 0.3.0
 license: Apache-2.0
 repository-code: "https://github.com/sia9r/MORP"
 type: software

@@ -103,3 +103,56 @@ def test_api_lists_algorithms_and_runs_small_experiment(tmp_path, monkeypatch):
     })
     assert response.status_code == 200
     assert response.json()["total_runs"] == 2
+
+
+def test_batch_runner_emits_run_and_nfe_progress(tmp_path):
+    events = []
+    result = run_experiment_suite(
+        algorithm_names=["RandomSearch"],
+        benchmark_names=["Sphere"],
+        dimension=3,
+        runs=1,
+        max_evals=25,
+        population_size=6,
+        base_seed=5,
+        output_dir=tmp_path,
+        progress_callback=events.append,
+    )
+    event_types = {event["event"] for event in events}
+    assert {"run_started", "optimizer_progress", "run_completed"}.issubset(event_types)
+    assert result["total_runs"] == 1
+    assert max(event.get("nfe", 0) for event in events) == 25
+
+
+def test_background_job_manager_completes_and_persists(tmp_path):
+    import time
+    from metaheuristic_lab.experiments.jobs import ExperimentJobManager
+
+    manager = ExperimentJobManager(tmp_path)
+    job = manager.start({
+        "algorithms": ["RandomSearch", "PSO"],
+        "benchmarks": ["Sphere"],
+        "dimension": 3,
+        "runs": 1,
+        "max_evals": 30,
+        "population_size": 5,
+        "seed": 42,
+        "experiment_name": "job_test",
+        "success_tolerance": 1e-8,
+    })
+    job_id = job["job_id"]
+    deadline = time.time() + 15
+    latest = job
+    while time.time() < deadline:
+        latest = manager.get(job_id)
+        if latest["status"] in {"completed", "failed"}:
+            break
+        time.sleep(0.05)
+    assert latest["status"] == "completed", latest.get("error")
+    assert latest["progress_percent"] == 100.0
+    assert latest["completed_runs"] == 2
+    assert manager.file_path(job_id, "runs.csv").is_file()
+    assert manager.file_path(job_id, "../pyproject.toml") is None
+    assert (tmp_path / "results" / f"job_test_{job_id}" / "job_status.json").is_file()
+    restarted_manager = ExperimentJobManager(tmp_path)
+    assert restarted_manager.get(job_id)["status"] == "completed"

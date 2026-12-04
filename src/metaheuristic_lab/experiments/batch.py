@@ -46,6 +46,10 @@ def run_experiment_suite(
         raise ValueError("at least one algorithm and benchmark must be selected")
     if runs < 1 or max_evals < 1 or dimension < 1 or population_size < 2:
         raise ValueError("runs, max_evals, dimension and population_size must be positive")
+    if "DE" in algorithm_names and population_size < 4:
+        raise ValueError("DE/rand/1/bin requires population_size >= 4")
+    if "DE" in algorithm_names and max_evals < 4:
+        raise ValueError("DE/rand/1/bin requires max_evals >= 4")
     if success_tolerance < 0:
         raise ValueError("success_tolerance must be non-negative")
 
@@ -74,7 +78,36 @@ def run_experiment_suite(
                 if algorithm_name in {"PSO", "DE"}:
                     kwargs["population_size"] = population_size
                 algorithm = algorithm_registry.create(algorithm_name, **kwargs)
-                result = algorithm.optimize(problem, seed=seed, max_evals=max_evals)
+                if progress_callback:
+                    progress_callback({
+                        "event": "run_started",
+                        "completed_runs": completed,
+                        "total_runs": total,
+                        "algorithm": algorithm_name,
+                        "function": benchmark_name,
+                        "run": run_index + 1,
+                        "seed": seed,
+                        "nfe": 0,
+                        "max_evals": max_evals,
+                    })
+
+                def optimizer_progress(point):
+                    if progress_callback:
+                        progress_callback({
+                            "event": "optimizer_progress",
+                            "completed_runs": completed,
+                            "total_runs": total,
+                            "algorithm": algorithm_name,
+                            "function": benchmark_name,
+                            "run": run_index + 1,
+                            "seed": seed,
+                            **point,
+                        })
+
+                result = algorithm.optimize(
+                    problem, seed=seed, max_evals=max_evals,
+                    progress_callback=optimizer_progress if progress_callback else None,
+                )
 
                 run_rows.append({
                     "algorithm": algorithm_name,
@@ -102,12 +135,17 @@ def run_experiment_suite(
                 completed += 1
                 if progress_callback:
                     progress_callback({
-                        "completed": completed,
-                        "total": total,
+                        "event": "run_completed",
+                        "completed_runs": completed,
+                        "total_runs": total,
                         "algorithm": algorithm_name,
                         "function": benchmark_name,
                         "run": run_index + 1,
+                        "seed": seed,
+                        "nfe": result.nfe,
+                        "max_evals": max_evals,
                         "best_fitness": result.best_fitness,
+                        "runtime_seconds": result.runtime_seconds,
                     })
 
     grouped: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
@@ -145,7 +183,7 @@ def run_experiment_suite(
         "algorithms": algorithm_names,
         "benchmarks": benchmark_names,
         "seed_policy": "same seed sequence for each algorithm on each benchmark",
-        "platform_version": "0.2.0",
+        "platform_version": "0.3.0",
     }
     _write_csv(destination / "runs.csv", run_rows)
     _write_csv(destination / "convergence.csv", convergence_rows)
