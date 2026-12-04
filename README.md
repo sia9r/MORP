@@ -1,12 +1,12 @@
 <div align="center">
-  <img src="assets/readme-hero.svg"
-       alt="Metaheuristic Optimization Research Lab — from algorithm ideas to reproducible scientific evidence"
-       width="100%">
+  <img src="assets/readme-hero.svg"
+       alt="Metaheuristic Optimization Research Lab — from algorithm ideas to reproducible scientific evidence"
+       width="100%">
 </div>
 
 <p align="center">
-  <strong>Language:</strong> English ·
-  <a href="README.fa.md">فارسی</a>
+  <strong>Language:</strong> English ·
+  <a href="README.fa.md">فارسی</a>
 </p>
 
 <h1 align="center"><code>MORP</code></h1>
@@ -14,27 +14,27 @@
 <h3 align="center">Metaheuristic Optimization Research Platform</h3>
 
 <p align="center">
-  <strong>Design algorithms. Build experiments. Inspect search behavior.
-  Evaluate evidence. Reproduce results.</strong>
+  <strong>Design algorithms. Build experiments. Inspect search behavior.
+  Evaluate evidence. Reproduce results.</strong>
 </p>
 
 <p align="center">
-  <a href="https://github.com/sia9r/MORP/actions/workflows/ci.yml">
-    <img alt="CI" src="https://github.com/sia9r/MORP/actions/workflows/ci.yml/badge.svg">
-  </a>
-  <img alt="Python 3.10+" src="https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white">
-  <img alt="License Apache 2.0" src="https://img.shields.io/badge/License-Apache--2.0-2ea44f.svg">
-  <img alt="Interface Local Web App" src="https://img.shields.io/badge/Interface-Local%20Web%20App-7c3aed">
-  <img alt="Research Software" src="https://img.shields.io/badge/Focus-Reproducible%20Research-0f766e">
-  <img alt="Development status" src="https://img.shields.io/badge/Status-Early%20Development-orange">
+  <a href="https://github.com/sia9r/MORP/actions/workflows/ci.yml">
+    <img alt="CI" src="https://github.com/sia9r/MORP/actions/workflows/ci.yml/badge.svg">
+  </a>
+  <img alt="Python 3.10+" src="https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white">
+  <img alt="License Apache 2.0" src="https://img.shields.io/badge/License-Apache--2.0-2ea44f.svg">
+  <img alt="Interface Local Web App" src="https://img.shields.io/badge/Interface-Local%20Web%20App-7c3aed">
+  <img alt="Research Software" src="https://img.shields.io/badge/Focus-Reproducible%20Research-0f766e">
+  <img alt="Development status" src="https://img.shields.io/badge/Status-Early%20Development-orange">
 </p>
 
 <p align="center">
-  <a href="#quick-start">Quick start</a> ·
-  <a href="#current-capabilities">Current capabilities</a> ·
-  <a href="#scientific-workflow">Scientific workflow</a> ·
-  <a href="#roadmap">Roadmap</a> ·
-  <a href="#citation">Citation</a>
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#current-capabilities">Current capabilities</a> ·
+  <a href="#scientific-workflow">Scientific workflow</a> ·
+  <a href="#roadmap">Roadmap</a> ·
+  <a href="#citation">Citation</a>
 </p>
 
 ---
@@ -59,24 +59,25 @@ It is intended for researchers and developers working in:
 
 ## Project status — read this before using results
 
-**This repository is an early development scaffold (v0.1.0), not yet a complete optimization platform.** The current release establishes the initial software architecture and a small executable path through the scientific core and local web interface. The roadmap below describes intended work, not functionality that is already available.
+**This repository is an early development scaffold (v0.2.0), not yet a complete optimization platform.** The current release adds a tested optimization core, three initial continuous minimization methods, and a reproducible batch experiment runner. The roadmap below still describes intended work, not functionality that is already available.
 
-| Area | Available in v0.1.0 | Not yet delivered |
+| Area | Available in v0.2.0 | Not yet delivered |
 |---|---|---|
-| Scientific core | Continuous problem abstraction, bounds metadata, result model | General mixed-variable and multi-objective problem system |
-| Algorithms | Random Search for pipeline smoke tests | Research-grade collection of competitive metaheuristics |
+| Scientific core | Continuous problem model, scalar/per-coordinate bounds, finite objective validation, exact NFE evaluator, normalized result model | General mixed-variable and multi-objective problem system |
+| Algorithms | Random Search smoke-test, global-best PSO, and DE/rand/1/bin baseline implementations | Broad research-grade algorithm catalog and independent implementation verification |
 | Classical benchmarks | Sphere, Rosenbrock, Rastrigin, Ackley, Griewank | Expanded and independently cross-checked catalog |
 | CEC suites | Adapter/documentation scaffold only | Integrated, numerically validated CEC providers |
 | Engineering | Problem interface and planned-problem catalog | Executable, equation-verified engineering cases |
-| Experiments | Single-run wrapper; seed and NFE recorded by the current optimizer result | Batch orchestration, database-backed history, immutable run archive |
+| Experiments | Multi-algorithm × multi-benchmark × multi-seed runner; runs, convergence and summary CSV; JSON configuration archive | Database-backed history, parallel scheduling, cancellation and immutable run archive |
 | Statistics | Paired Wilcoxon, Friedman, Holm adjustment helper, paired rank-biserial effect size | Full statistical workflow, broader post-hoc procedures, diagnostics and reporting |
-| Analysis | Basic convergence trace from Random Search | Diversity, ablation, sensitivity and population-level analysis |
-| Web interface | Initial React dashboard connected to basic API endpoints | Complete interactive research workbench |
-| Exports | Dependency foundation for reporting | Validated CSV/XLSX/PDF publication pipeline |
+| Analysis | Best-so-far convergence traces for the initial methods | Diversity, ablation, sensitivity and population-level analysis |
+| Web interface | Initial React dashboard and API endpoints, including experiment execution endpoint | Complete interactive research workbench with live experiment controls |
+| Exports | CSV and JSON experiment outputs | Validated XLSX/PDF publication pipeline |
 
 ### What this means in practice
 
 - **Random Search is a pipeline smoke test, not a competitive scientific baseline.** Do not use it to claim algorithmic superiority.
+- PSO and DE are transparent initial baseline implementations. They have unit and reproducibility tests, but still require independent cross-checking and careful protocol design before supporting publication-level claims.
 - The five classical functions are currently executable through the Python registry.
 - The CEC catalog is **not** numerically certified or ready for scientific comparison in this release.
 - Engineering entries in `engineering/catalog.json` are marked **planned**; they are not executable problem implementations.
@@ -152,17 +153,17 @@ The scientific core is kept separate from the user interface. The API exposes se
 
 ```mermaid
 flowchart TB
-    U["Researcher"] --> UI["React / TypeScript Web UI"]
-    UI --> API["FastAPI API"]
-    API --> CORE["Scientific Core"]
-    CORE --> PROB["Problem & Evaluation"]
-    CORE --> ALG["Algorithm Interface"]
-    CORE --> BEN["Benchmark Registry"]
-    CORE --> ENG["Engineering Interface"]
-    CORE --> EXP["Experiment Runner"]
-    CORE --> STAT["Statistical Helpers"]
-    EXP --> RES["Optimization Result"]
-    RES --> ANA["Future Analysis & Reporting"]
+    U["Researcher"] --> UI["React / TypeScript Web UI"]
+    UI --> API["FastAPI API"]
+    API --> CORE["Scientific Core"]
+    CORE --> PROB["Problem & Evaluation"]
+    CORE --> ALG["Algorithm Interface"]
+    CORE --> BEN["Benchmark Registry"]
+    CORE --> ENG["Engineering Interface"]
+    CORE --> EXP["Experiment Runner"]
+    CORE --> STAT["Statistical Helpers"]
+    EXP --> RES["Optimization Result"]
+    RES --> ANA["Future Analysis & Reporting"]
 ```
 
 ### Repository layout
@@ -170,26 +171,26 @@ flowchart TB
 ```text
 MORP/
 ├── apps/
-│   └── web/                  # React + TypeScript + Vite interface
-├── assets/                   # Repository artwork and visual assets
-├── configs/                  # Project identity and configuration
-├── docs/                     # Architecture and research protocols
-├── docs-site/                # Static GitHub Pages landing page
-├── scripts/                  # Maintenance utilities
+│   └── web/                  # React + TypeScript + Vite interface
+├── assets/                   # Repository artwork and visual assets
+├── configs/                  # Project identity and configuration
+├── docs/                     # Architecture and research protocols
+├── docs-site/                # Static GitHub Pages landing page
+├── scripts/                  # Maintenance utilities
 ├── src/
-│   └── metaheuristic_lab/
-│       ├── algorithms/       # Optimizer interface and smoke-test method
-│       ├── benchmarks/       # Classical functions and registry
-│       ├── core/             # Problem and result abstractions
-│       ├── engineering/      # Engineering problem interface and catalog
-│       ├── experiments/      # Single-run wrapper
-│       ├── reporting/        # Reporting extension point
-│       ├── research/         # Research workflow extension point
-│       ├── statistics/      # Initial non-parametric helpers
-│       ├── storage/          # Storage extension point
-│       └── visualization/    # Visualization extension point
-├── tests/                    # Python tests
-├── .github/workflows/        # CI and GitHub Pages deployment
+│   └── metaheuristic_lab/
+│       ├── algorithms/       # Optimizer contract, registry, Random Search, PSO and DE
+│       ├── benchmarks/       # Classical functions and registry
+│       ├── core/             # Problem, objective evaluator, NFE budget and result models
+│       ├── engineering/      # Engineering problem interface and catalog
+│       ├── experiments/      # Single-run and reproducible batch experiment runner
+│       ├── reporting/        # Reporting extension point
+│       ├── research/         # Research workflow extension point
+│       ├── statistics/      # Initial non-parametric helpers
+│       ├── storage/          # Storage extension point
+│       └── visualization/    # Visualization extension point
+├── tests/                    # Python tests
+├── .github/workflows/        # CI and GitHub Pages deployment
 ├── CITATION.cff
 ├── CONTRIBUTING.md
 ├── LICENSE
@@ -286,26 +287,26 @@ Open <http://127.0.0.1:5173>.
 
 ## Run the current scientific core from Python
 
-After installing the project in editable mode, the following example runs the current Random Search smoke test on Sphere:
+After installing the project in editable mode, the following example runs Differential Evolution on Sphere. PSO and Random Search use the same optimizer contract:
 
 ```python
-from metaheuristic_lab.algorithms.random_search import RandomSearch
+from metaheuristic_lab.algorithms.differential_evolution import DifferentialEvolution
 from metaheuristic_lab.benchmarks.registry import get_benchmark_registry
 
 dimension = 30
 problem = get_benchmark_registry(dimension)["Sphere"]
 
-result = RandomSearch().optimize(
-    problem,
-    seed=42,
-    max_evals=5_000,
+result = DifferentialEvolution(population_size=30).optimize(
+    problem,
+    seed=42,
+    max_evals=5_000,
 )
 
-print(f"Problem:  {result.problem}")
+print(f"Problem:  {result.problem}")
 print(f"Algorithm: {result.algorithm}")
-print(f"Best:     {result.best_fitness:.8g}")
-print(f"NFE:      {result.nfe}")
-print(f"Runtime:  {result.runtime_seconds:.4f} s")
+print(f"Best:     {result.best_fitness:.8g}")
+print(f"NFE:      {result.nfe}")
+print(f"Runtime:  {result.runtime_seconds:.4f} s")
 ```
 
 This example verifies the current execution path. It is **not** a recommended experimental protocol for comparing state-of-the-art optimizers.
@@ -316,8 +317,9 @@ This example verifies the current execution path. It is **not** a recommended ex
 |---|---|---|
 | `GET` | `/api/v1/health` | Check API availability |
 | `GET` | `/api/v1/meta` | Read project metadata |
-| `GET` | `/api/v1/algorithms` | List currently exposed algorithm entry |
+| `GET` | `/api/v1/algorithms` | List registered algorithms and metadata |
 | `GET` | `/api/v1/benchmarks` | List classical benchmarks |
+| `POST` | `/api/v1/experiments/run` | Run a multi-algorithm, multi-benchmark experiment and export CSV/JSON results |
 | `POST` | `/api/v1/benchmarks/{name}/evaluate` | Evaluate a point on a benchmark |
 | `POST` | `/api/v1/statistics/wilcoxon` | Run the paired Wilcoxon helper |
 | `POST` | `/api/v1/statistics/friedman` | Run the Friedman helper |
@@ -333,15 +335,15 @@ The long-term workflow is designed around a traceable chain from a research ques
 
 ```mermaid
 flowchart LR
-    H["Research hypothesis"] --> P["Pre-registered protocol"]
-    P --> A["Algorithm & version"]
-    P --> B["Benchmark / problem"]
-    A --> E["Controlled experiments"]
-    B --> E
-    E --> R["Immutable raw run data"]
-    R --> D["Diagnostics & statistical analysis"]
-    D --> F["Figures, tables & report"]
-    F --> C["Reproducibility package"]
+    H["Research hypothesis"] --> P["Pre-registered protocol"]
+    P --> A["Algorithm & version"]
+    P --> B["Benchmark / problem"]
+    A --> E["Controlled experiments"]
+    B --> E
+    E --> R["Immutable raw run data"]
+    R --> D["Diagnostics & statistical analysis"]
+    D --> F["Figures, tables & report"]
+    F --> C["Reproducibility package"]
 ```
 
 ### Experimental protocol
@@ -499,9 +501,9 @@ If the repository owner, project name, or preferred publication author name chan
 
 ```bash
 python scripts/update_identity.py \\
-  --name "MORP" \\
-  --author "Your preferred publication name" \\
-  --github-username "sia9r"
+  --name "MORP" \\
+  --author "Your preferred publication name" \\
+  --github-username "sia9r"
 ```
 
 Use your preferred scholarly author name in `--author` before creating a citable release. A GitHub handle is a convenient initial maintainer identifier, but it does not have to be the name used in academic publications.
@@ -581,4 +583,3 @@ Built for transparent experimentation, careful validation, and extensible optimi
 <sub>© 2026 sia9r · Apache-2.0 · Early development</sub>
 
 </div>
-

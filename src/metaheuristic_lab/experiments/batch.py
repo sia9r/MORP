@@ -1,0 +1,163 @@
+from __future__ import annotations
+
+import csv
+import json
+import re
+from collections import defaultdict
+from pathlib import Path
+from statistics import mean, median, stdev
+from typing import Callable, Any
+
+import numpy as np
+
+from metaheuristic_lab.algorithms.registry import get_algorithm_registry
+from metaheuristic_lab.benchmarks.registry import get_benchmark_registry
+
+
+def _write_csv(path: Path, rows: list[dict[str, Any]]) -> None:
+    if not rows:
+        path.write_text("", encoding="utf-8")
+        return
+    with path.open("w", newline="", encoding="utf-8-sig") as handle:
+        writer = csv.DictWriter(handle, fieldnames=list(rows[0]))
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def run_experiment_suite(
+    *,
+    algorithm_names: list[str],
+    benchmark_names: list[str],
+    dimension: int = 30,
+    runs: int = 5,
+    max_evals: int = 15000,
+    population_size: int = 30,
+    base_seed: int = 2026,
+    output_dir: str | Path = "results/experiment",
+    success_tolerance: float = 1e-8,
+    progress_callback: Callable[[dict[str, Any]], None] | None = None,
+) -> dict[str, Any]:
+    """Execute a reproducible algorithm × benchmark × seed experiment matrix.
+
+    The same seed sequence is reused across algorithms for each benchmark,
+    enabling paired comparisons when the experimental design calls for them.
+    """
+    if not algorithm_names or not benchmark_names:
+        raise ValueError("at least one algorithm and benchmark must be selected")
+    if runs < 1 or max_evals < 1 or dimension < 1 or population_size < 2:
+        raise ValueError("runs, max_evals, dimension and population_size must be positive")
+    if success_tolerance < 0:
+        raise ValueError("success_tolerance must be non-negative")
+
+    algorithm_registry = get_algorithm_registry()
+    benchmark_registry = get_benchmark_registry(dimension)
+    unknown_algorithms = sorted(set(algorithm_names) - set(algorithm_registry.names()))
+    unknown_benchmarks = sorted(set(benchmark_names) - set(benchmark_registry))
+    if unknown_algorithms:
+        raise ValueError(f"unknown algorithms: {', '.join(unknown_algorithms)}")
+    if unknown_benchmarks:
+        raise ValueError(f"unknown benchmarks: {', '.join(unknown_benchmarks)}")
+
+    destination = Path(output_dir)
+    destination.mkdir(parents=True, exist_ok=True)
+    run_rows: list[dict[str, Any]] = []
+    convergence_rows: list[dict[str, Any]] = []
+    total = len(algorithm_names) * len(benchmark_names) * runs
+    completed = 0
+
+    for benchmark_name in benchmark_names:
+        problem = benchmark_registry[benchmark_name]
+        for algorithm_name in algorithm_names:
+            for run_index in range(runs):
+                seed = int(base_seed + run_index)
+                kwargs = {}
+                if algorithm_name in {"PSO", "DE"}:
+                    kwargs["population_size"] = population_size
+                algorithm = algorithm_registry.create(algorithm_name, **kwargs)
+                result = algorithm.optimize(problem, seed=seed, max_evals=max_evals)
+
+                run_rows.append({
+                    "algorithm": algorithm_name,
+                    "function": benchmark_name,
+                    "run": run_index + 1,
+                    "seed": seed,
+                    "best_fitness": result.best_fitness,
+                    "reference_optimum": problem.optimum,
+                    "absolute_error": abs(result.best_fitness - problem.optimum),
+                    "success": int(abs(result.best_fitness - problem.optimum) <= success_tolerance),
+                    "nfe": result.nfe,
+                    "runtime_seconds": result.runtime_seconds,
+                    "best_position": json.dumps(result.best_position.tolist()),
+                })
+                for point in result.convergence:
+                    convergence_rows.append({
+                        "algorithm": algorithm_name,
+                        "function": benchmark_name,
+                        "run": run_index + 1,
+                        "seed": seed,
+                        "nfe": point["nfe"],
+                        "best_so_far": point["best_so_far"],
+                    })
+
+                completed += 1
+                if progress_callback:
+                    progress_callback({
+                        "completed": completed,
+                        "total": total,
+                        "algorithm": algorithm_name,
+                        "function": benchmark_name,
+                        "run": run_index + 1,
+                        "best_fitness": result.best_fitness,
+                    })
+
+    grouped: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
+    for row in run_rows:
+        grouped[(row["algorithm"], row["function"])].append(row)
+
+    summary_rows: list[dict[str, Any]] = []
+    for (algorithm_name, function_name), rows in grouped.items():
+        values = [float(row["best_fitness"]) for row in rows]
+        errors = [float(row["absolute_error"]) for row in rows]
+        times = [float(row["runtime_seconds"]) for row in rows]
+        summary_rows.append({
+            "algorithm": algorithm_name,
+            "function": function_name,
+            "best": min(values),
+            "worst": max(values),
+            "mean": mean(values),
+            "median": median(values),
+            "std_sample": stdev(values) if len(values) > 1 else 0.0,
+            "mean_absolute_error": mean(errors),
+            "success_count": sum(int(row["success"]) for row in rows),
+            "success_rate": mean(int(row["success"]) for row in rows),
+            "runs": len(rows),
+            "mean_runtime_seconds": mean(times),
+            "mean_nfe": mean(int(row["nfe"]) for row in rows),
+        })
+
+    config = {
+        "dimension": dimension,
+        "runs": runs,
+        "max_evals": max_evals,
+        "population_size": population_size,
+        "base_seed": base_seed,
+        "success_tolerance_absolute": success_tolerance,
+        "algorithms": algorithm_names,
+        "benchmarks": benchmark_names,
+        "seed_policy": "same seed sequence for each algorithm on each benchmark",
+        "platform_version": "0.2.0",
+    }
+    _write_csv(destination / "runs.csv", run_rows)
+    _write_csv(destination / "convergence.csv", convergence_rows)
+    _write_csv(destination / "summary.csv", summary_rows)
+    (destination / "experiment_config.json").write_text(
+        json.dumps(config, indent=2), encoding="utf-8"
+    )
+
+    return {
+        "output_dir": str(destination.resolve()),
+        "total_runs": len(run_rows),
+        "total_convergence_records": len(convergence_rows),
+        "summary": summary_rows,
+        "files": ["runs.csv", "convergence.csv", "summary.csv", "experiment_config.json"],
+    }

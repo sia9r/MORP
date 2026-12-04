@@ -1,12 +1,12 @@
 <div align="center">
-  <img src="assets/readme-hero.svg"
-       alt="MORP — پلتفرم پژوهشی بهینه‌سازی فراابتکاری"
-       width="100%">
+  <img src="assets/readme-hero.svg"
+       alt="MORP — پلتفرم پژوهشی بهینه‌سازی فراابتکاری"
+       width="100%">
 </div>
 
 <p align="center">
-  <strong>زبان:</strong>
-  <a href="README.md">English</a> · فارسی
+  <strong>زبان:</strong>
+  <a href="README.md">English</a> · فارسی
 </p>
 
 <h1 align="center"><code>MORP</code></h1>
@@ -14,19 +14,19 @@
 <h3 align="center">پلتفرم پژوهشی بهینه‌سازی فراابتکاری</h3>
 
 <p align="center">
-  <strong>طراحی الگوریتم. اجرای آزمایش. بررسی رفتار جست‌وجو.
-  ارزیابی شواهد. بازتولید نتایج.</strong>
+  <strong>طراحی الگوریتم. اجرای آزمایش. بررسی رفتار جست‌وجو.
+  ارزیابی شواهد. بازتولید نتایج.</strong>
 </p>
 
 <p align="center">
-  <a href="https://github.com/sia9r/MORP/actions/workflows/ci.yml">
-    <img alt="CI" src="https://github.com/sia9r/MORP/actions/workflows/ci.yml/badge.svg">
-  </a>
-  <img alt="Python 3.10+" src="https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white">
-  <img alt="License Apache 2.0" src="https://img.shields.io/badge/License-Apache--2.0-2ea44f.svg">
-  <img alt="Interface Local Web App" src="https://img.shields.io/badge/Interface-Local%20Web%20App-7c3aed">
-  <img alt="Research Software" src="https://img.shields.io/badge/Focus-Reproducible%20Research-0f766e">
-  <img alt="Development status" src="https://img.shields.io/badge/Status-Early%20Development-orange">
+  <a href="https://github.com/sia9r/MORP/actions/workflows/ci.yml">
+    <img alt="CI" src="https://github.com/sia9r/MORP/actions/workflows/ci.yml/badge.svg">
+  </a>
+  <img alt="Python 3.10+" src="https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white">
+  <img alt="License Apache 2.0" src="https://img.shields.io/badge/License-Apache--2.0-2ea44f.svg">
+  <img alt="Interface Local Web App" src="https://img.shields.io/badge/Interface-Local%20Web%20App-7c3aed">
+  <img alt="Research Software" src="https://img.shields.io/badge/Focus-Reproducible%20Research-0f766e">
+  <img alt="Development status" src="https://img.shields.io/badge/Status-Early%20Development-orange">
 </p>
 
 ---
@@ -51,24 +51,25 @@
 
 ## وضعیت پروژه — پیش از استفاده از نتایج این بخش را بخوانید
 
-**این مخزن در حال حاضر یک زیرساخت اولیه توسعه (Early Development Scaffold) با نسخه `v0.1.0` است و هنوز یک پلتفرم کامل بهینه‌سازی محسوب نمی‌شود.** این نسخه معماری اولیه نرم‌افزار و یک مسیر اجرایی محدود در هسته علمی و رابط وب محلی را فراهم می‌کند. موارد موجود در نقشه راه، برنامه توسعه آینده‌اند و نباید به‌عنوان قابلیت‌های پیاده‌سازی‌شده فعلی تلقی شوند.
+**این مخزن در حال حاضر یک زیرساخت اولیه توسعه (Early Development Scaffold) با نسخه `v0.2.0` است و هنوز یک پلتفرم کامل بهینه‌سازی محسوب نمی‌شود.** این نسخه هسته بهینه‌سازی آزموده‌شده، سه روش اولیه بهینه‌سازی پیوسته و موتور اجرای آزمایش گروهی قابل بازتولید را اضافه می‌کند. موارد موجود در نقشه راه، برنامه توسعه آینده‌اند و نباید به‌عنوان قابلیت‌های پیاده‌سازی‌شده فعلی تلقی شوند.
 
-| حوزه | قابلیت موجود در `v0.1.0` | مواردی که هنوز پیاده‌سازی نشده‌اند |
+| حوزه | قابلیت موجود در `v0.2.0` | مواردی که هنوز پیاده‌سازی نشده‌اند |
 |---|---|---|
-| هسته علمی | انتزاع مسئله بهینه‌سازی پیوسته، اطلاعات کران‌ها و مدل نتیجه | سامانه عمومی برای متغیرهای ترکیبی و مسائل چندهدفه |
-| الگوریتم‌ها | Random Search برای آزمون اولیه مسیر اجرای نرم‌افزار | مجموعه‌ای پژوهشی از الگوریتم‌های فراابتکاری رقابتی |
+| هسته علمی | مدل مسئله پیوسته، کران‌های اسکالر یا مختصاتی، اعتبارسنجی خروجی تابع هدف، شمارنده دقیق NFE و مدل نتیجه استاندارد | سامانه عمومی برای متغیرهای ترکیبی و مسائل چندهدفه |
+| الگوریتم‌ها | Random Search برای آزمون اولیه، پیاده‌سازی پایه PSO و DE/rand/1/bin | کاتالوگ گسترده الگوریتم‌های پژوهشی و راستی‌آزمایی مستقل پیاده‌سازی‌ها |
 | بنچمارک‌های کلاسیک | Sphere، Rosenbrock، Rastrigin، Ackley و Griewank | کاتالوگ توسعه‌یافته با اعتبارسنجی مستقل |
 | مجموعه‌های CEC | زیرساخت اولیه Adapter و مستندات | اتصال کامل و اعتبارسنجی عددی ارائه‌دهندگان CEC |
 | مسائل مهندسی | رابط مسئله و کاتالوگ مسائل برنامه‌ریزی‌شده | مسائل مهندسی اجرایی با معادلات راستی‌آزمایی‌شده |
-| آزمایش‌ها | پوشش اجرای تکی؛ ثبت Seed و NFE در نتیجه الگوریتم فعلی | اجرای گروهی، تاریخچه مبتنی بر پایگاه داده و آرشیو تغییرناپذیر اجراها |
+| آزمایش‌ها | اجرای چند الگوریتم، چند تابع و چند Seed؛ خروجی CSV برای اجراها، همگرایی و خلاصه؛ پیکربندی JSON | تاریخچه مبتنی بر پایگاه داده، اجرای موازی، لغو اجرا و آرشیو تغییرناپذیر |
 | آمار | توابع کمکی Wilcoxon زوجی، Friedman، اصلاح Holm و اندازه اثر rank-biserial زوجی | گردش‌کار آماری کامل، آزمون‌های پس‌آزمون بیشتر، عیب‌یابی و گزارش‌دهی |
-| تحلیل | ردگیری پایه همگرایی برای Random Search | تحلیل تنوع، Ablation، حساسیت و رفتار جمعیت |
-| رابط وب | داشبورد اولیه React متصل به Endpointهای پایه API | محیط پژوهشی تعاملی و کامل |
-| خروجی‌ها | زیرساخت وابستگی‌ها برای توسعه گزارش‌دهی | خط لوله معتبر خروجی CSV/XLSX/PDF برای مقاله |
+| تحلیل | ردگیری بهترین مقدار تاکنون برای روش‌های اولیه | تحلیل تنوع، Ablation، حساسیت و رفتار جمعیت |
+| رابط وب | داشبورد اولیه React و Endpointهای API، شامل اجرای آزمایش | محیط پژوهشی تعاملی با کنترل زنده آزمایش‌ها |
+| خروجی‌ها | خروجی CSV و JSON آزمایش‌ها | خط لوله معتبر خروجی XLSX/PDF برای مقاله |
 
 ### این وضعیت در عمل چه معنایی دارد؟
 
 - **Random Search صرفاً برای آزمون مسیر اجرای نرم‌افزار است و یک خط مبنای علمی رقابتی محسوب نمی‌شود.** از آن برای ادعای برتری یک الگوریتم استفاده نکنید.
+- PSO و DE پیاده‌سازی‌های پایه و شفاف هستند و آزمون‌های واحد و بازتولیدپذیری دارند؛ اما پیش از استفاده برای ادعاهای علمی در سطح مقاله، به راستی‌آزمایی مستقل و طراحی پروتکل دقیق نیاز دارند.
 - پنج تابع کلاسیک از طریق رجیستری Python قابل اجرا هستند.
 - کاتالوگ CEC در این نسخه **از نظر عددی تأیید نشده** و هنوز برای مقایسه علمی آماده نیست.
 - موارد موجود در `engineering/catalog.json` با وضعیت **planned** مشخص شده‌اند و پیاده‌سازی اجرایی مسائل مهندسی نیستند.
@@ -144,17 +145,17 @@
 
 ```mermaid
 flowchart TB
-    U["پژوهشگر"] --> UI["رابط وب React / TypeScript"]
-    UI --> API["FastAPI API"]
-    API --> CORE["هسته علمی"]
-    CORE --> PROB["مسئله و ارزیابی"]
-    CORE --> ALG["رابط الگوریتم"]
-    CORE --> BEN["رجیستری بنچمارک"]
-    CORE --> ENG["رابط مسائل مهندسی"]
-    CORE --> EXP["اجرای آزمایش"]
-    CORE --> STAT["توابع کمکی آماری"]
-    EXP --> RES["نتیجه بهینه‌سازی"]
-    RES --> ANA["تحلیل و گزارش‌دهی آینده"]
+    U["پژوهشگر"] --> UI["رابط وب React / TypeScript"]
+    UI --> API["FastAPI API"]
+    API --> CORE["هسته علمی"]
+    CORE --> PROB["مسئله و ارزیابی"]
+    CORE --> ALG["رابط الگوریتم"]
+    CORE --> BEN["رجیستری بنچمارک"]
+    CORE --> ENG["رابط مسائل مهندسی"]
+    CORE --> EXP["اجرای آزمایش"]
+    CORE --> STAT["توابع کمکی آماری"]
+    EXP --> RES["نتیجه بهینه‌سازی"]
+    RES --> ANA["تحلیل و گزارش‌دهی آینده"]
 ```
 
 ### ساختار مخزن
@@ -162,26 +163,26 @@ flowchart TB
 ```text
 MORP/
 ├── apps/
-│   └── web/                  # رابط React + TypeScript + Vite
-├── assets/                   # تصاویر و دارایی‌های بصری مخزن
-├── configs/                  # هویت و تنظیمات پروژه
-├── docs/                     # معماری و پروتکل‌های پژوهشی
-├── docs-site/                # صفحه ایستای GitHub Pages
-├── scripts/                  # ابزارهای نگهداری پروژه
+│   └── web/                  # رابط React + TypeScript + Vite
+├── assets/                   # تصاویر و دارایی‌های بصری مخزن
+├── configs/                  # هویت و تنظیمات پروژه
+├── docs/                     # معماری و پروتکل‌های پژوهشی
+├── docs-site/                # صفحه ایستای GitHub Pages
+├── scripts/                  # ابزارهای نگهداری پروژه
 ├── src/
-│   └── metaheuristic_lab/
-│       ├── algorithms/       # رابط بهینه‌ساز و روش آزمون اولیه
-│       ├── benchmarks/       # توابع کلاسیک و رجیستری
-│       ├── core/             # انتزاع مسئله و نتیجه
-│       ├── engineering/      # رابط و کاتالوگ مسائل مهندسی
-│       ├── experiments/      # پوشش اجرای تکی
-│       ├── reporting/        # نقطه توسعه گزارش‌دهی
-│       ├── research/         # نقطه توسعه گردش‌کار پژوهشی
-│       ├── statistics/       # توابع اولیه آماری ناپارامتری
-│       ├── storage/          # نقطه توسعه ذخیره‌سازی
-│       └── visualization/    # نقطه توسعه مصورسازی
-├── tests/                    # آزمون‌های Python
-├── .github/workflows/        # CI و استقرار GitHub Pages
+│   └── metaheuristic_lab/
+│       ├── algorithms/       # قرارداد بهینه‌ساز، رجیستری، Random Search، PSO و DE
+│       ├── benchmarks/       # توابع کلاسیک و رجیستری
+│       ├── core/             # مسئله، ارزیاب تابع هدف، بودجه NFE و مدل نتیجه
+│       ├── engineering/      # رابط و کاتالوگ مسائل مهندسی
+│       ├── experiments/      # اجرای تکی و موتور آزمایش گروهی قابل بازتولید
+│       ├── reporting/        # نقطه توسعه گزارش‌دهی
+│       ├── research/         # نقطه توسعه گردش‌کار پژوهشی
+│       ├── statistics/       # توابع اولیه آماری ناپارامتری
+│       ├── storage/          # نقطه توسعه ذخیره‌سازی
+│       └── visualization/    # نقطه توسعه مصورسازی
+├── tests/                    # آزمون‌های Python
+├── .github/workflows/        # CI و استقرار GitHub Pages
 ├── CITATION.cff
 ├── CONTRIBUTING.md
 ├── LICENSE
@@ -206,8 +207,8 @@ MORP/
 
 ### ویندوز — اجرا با یک فرمان
 
-۱. مخزن را دانلود یا Clone کنید.  
-۲. پوشه پروژه را باز کنید.  
+۱. مخزن را دانلود یا Clone کنید.  
+۲. پوشه پروژه را باز کنید.  
 ۳. روی فایل `start.bat` دوبار کلیک کنید.
 
 در صورت نیاز، اسکریپت یک محیط مجازی محلی ایجاد می‌کند، وابستگی‌های Python و Frontend را نصب می‌کند، API و سرور توسعه Frontend را اجرا می‌کند و رابط وب محلی را باز می‌کند.
@@ -278,26 +279,26 @@ npm run dev
 
 ## اجرای هسته علمی فعلی با Python
 
-پس از نصب پروژه در حالت Editable، مثال زیر آزمون اولیه Random Search را روی تابع Sphere اجرا می‌کند:
+پس از نصب پروژه در حالت Editable، مثال زیر الگوریتم Differential Evolution را روی تابع Sphere اجرا می‌کند. الگوریتم‌های PSO و Random Search نیز از همین قرارداد استفاده می‌کنند:
 
 ```python
-from metaheuristic_lab.algorithms.random_search import RandomSearch
+from metaheuristic_lab.algorithms.differential_evolution import DifferentialEvolution
 from metaheuristic_lab.benchmarks.registry import get_benchmark_registry
 
 dimension = 30
 problem = get_benchmark_registry(dimension)["Sphere"]
 
-result = RandomSearch().optimize(
-    problem,
-    seed=42,
-    max_evals=5_000,
+result = DifferentialEvolution(population_size=30).optimize(
+    problem,
+    seed=42,
+    max_evals=5_000,
 )
 
-print(f"Problem:  {result.problem}")
+print(f"Problem:  {result.problem}")
 print(f"Algorithm: {result.algorithm}")
-print(f"Best:     {result.best_fitness:.8g}")
-print(f"NFE:      {result.nfe}")
-print(f"Runtime:  {result.runtime_seconds:.4f} s")
+print(f"Best:     {result.best_fitness:.8g}")
+print(f"NFE:      {result.nfe}")
+print(f"Runtime:  {result.runtime_seconds:.4f} s")
 ```
 
 این مثال مسیر اجرای فعلی را بررسی می‌کند. این مثال **پروتکل آزمایشی توصیه‌شده برای مقایسه بهینه‌سازهای پیشرفته و روزآمد نیست.**
@@ -325,15 +326,15 @@ Schema درخواست‌ها به‌صورت تعاملی در صفحه OpenAPI 
 
 ```mermaid
 flowchart LR
-    H["فرضیه پژوهش"] --> P["پروتکل از پیش تعیین‌شده"]
-    P --> A["الگوریتم و نسخه"]
-    P --> B["بنچمارک / مسئله"]
-    A --> E["آزمایش‌های کنترل‌شده"]
-    B --> E
-    E --> R["داده خام تغییرناپذیر اجرا"]
-    R --> D["عیب‌یابی و تحلیل آماری"]
-    D --> F["نمودار، جدول و گزارش"]
-    F --> C["بسته بازتولیدپذیری"]
+    H["فرضیه پژوهش"] --> P["پروتکل از پیش تعیین‌شده"]
+    P --> A["الگوریتم و نسخه"]
+    P --> B["بنچمارک / مسئله"]
+    A --> E["آزمایش‌های کنترل‌شده"]
+    B --> E
+    E --> R["داده خام تغییرناپذیر اجرا"]
+    R --> D["عیب‌یابی و تحلیل آماری"]
+    D --> F["نمودار، جدول و گزارش"]
+    F --> C["بسته بازتولیدپذیری"]
 ```
 
 ### پروتکل آزمایش
@@ -373,15 +374,15 @@ flowchart LR
 
 پیش از آنکه یک ارائه‌دهنده CEC با وضعیت **validated** مشخص شود، موارد زیر باید بررسی شوند:
 
-۱. شناسه‌های رسمی توابع، از جمله شناسه‌های حذف‌شده یا ردشده  
-۲. نگاشت بردارهای انتقال (Shift Vectors)  
-۳. نگاشت ماتریس‌های دوران (Rotation Matrices)  
-۴. داده‌های Shuffle یا جایگشت، در صورت کاربرد  
-۵. مقادیر Bias و قرارداد تعریف بهینه  
-۶. کران‌های جست‌وجو و ابعاد پشتیبانی‌شده  
-۷. سلامت فایل‌های داده و ساختار مورد انتظار آن‌ها  
-۸. خروجی‌های مرجع از یک پیاده‌سازی معتبر و مرجع  
-۹. نسخه ارائه‌دهنده، مجوز و شرایط بازتوزیع  
+۱. شناسه‌های رسمی توابع، از جمله شناسه‌های حذف‌شده یا ردشده  
+۲. نگاشت بردارهای انتقال (Shift Vectors)  
+۳. نگاشت ماتریس‌های دوران (Rotation Matrices)  
+۴. داده‌های Shuffle یا جایگشت، در صورت کاربرد  
+۵. مقادیر Bias و قرارداد تعریف بهینه  
+۶. کران‌های جست‌وجو و ابعاد پشتیبانی‌شده  
+۷. سلامت فایل‌های داده و ساختار مورد انتظار آن‌ها  
+۸. خروجی‌های مرجع از یک پیاده‌سازی معتبر و مرجع  
+۹. نسخه ارائه‌دهنده، مجوز و شرایط بازتوزیع  
 
 Import موفق، تولید مقدار متناهی از تابع یا بررسی فراداده صرفاً یک آزمون اولیه (Smoke Test) است و اعتبارسنجی عددی محسوب نمی‌شود.
 
@@ -491,9 +492,9 @@ npm run build
 
 ```bash
 python scripts/update_identity.py \
-  --name "MORP" \
-  --author "Your preferred publication name" \
-  --github-username "sia9r"
+  --name "MORP" \
+  --author "Your preferred publication name" \
+  --github-username "sia9r"
 ```
 
 پیش از ایجاد یک نسخه قابل استناد، نام علمی یا نام نویسنده موردنظر خود را در آرگومان `--author` وارد کنید. شناسه GitHub برای شناسایی نگه‌دارنده پروژه مناسب است، اما لزوماً نباید همان نامی باشد که در مقالات علمی استفاده می‌شود.
@@ -510,9 +511,9 @@ git diff
 
 برای فعال‌سازی:
 
-۱. مخزن را روی GitHub قرار دهید.  
-۲. به **Settings → Pages** بروید.  
-۳. منبع Build و Deployment را روی **GitHub Actions** تنظیم کنید.  
+۱. مخزن را روی GitHub قرار دهید.  
+۲. به **Settings → Pages** بروید.  
+۳. منبع Build و Deployment را روی **GitHub Actions** تنظیم کنید.  
 ۴. تغییری به شاخه `main` یا `master` ارسال کنید یا Workflow را به‌صورت دستی اجرا کنید.
 
 محتوای فعلی Pages یک صفحه معرفی ساده پروژه است و هنوز وب‌سایت کامل مستندات فنی نیست.
@@ -527,10 +528,10 @@ git diff
 
 هنگام انتشار پژوهش:
 
-۱. به این نرم‌افزار و نسخه/Commit دقیق استفاده‌شده استناد کنید.  
-۲. مقالات اصلی الگوریتم‌های مورد مقایسه را استناد دهید.  
-۳. مقالات مرجع مجموعه‌بنچمارک‌ها و ارائه‌دهندگان داده را استناد دهید.  
-۴. منابع اصلی فرمول‌بندی مسائل مهندسی را ذکر کنید.  
+۱. به این نرم‌افزار و نسخه/Commit دقیق استفاده‌شده استناد کنید.  
+۲. مقالات اصلی الگوریتم‌های مورد مقایسه را استناد دهید.  
+۳. مقالات مرجع مجموعه‌بنچمارک‌ها و ارائه‌دهندگان داده را استناد دهید.  
+۴. منابع اصلی فرمول‌بندی مسائل مهندسی را ذکر کنید.  
 ۵. هرگونه انحراف در پیاده‌سازی و تنظیمات آزمایش را توضیح دهید.
 
 فایل [`CITATION.cff`](CITATION.cff) را ببینید.
@@ -573,4 +574,3 @@ git diff
 <sub>© 2026 sia9r · Apache-2.0 · مرحله توسعه اولیه</sub>
 
 </div>
-

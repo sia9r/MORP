@@ -1,7 +1,7 @@
 import {useEffect,useState} from "react"; import {Activity,Atom,BrainCircuit,Boxes,FlaskConical,Sigma,Settings2,BookOpen, Github} from "lucide-react";
 type Bench={name:string;family:string;lower_bound:number;upper_bound:number;optimum:number};
 export default function App(){
- const [meta,setMeta]=useState({name:"MORP",author:"sia9r",version:"0.1.0"});
+ const [meta,setMeta]=useState({name:"MORP",author:"sia9r",version:"0.2.0"});
  const [bench,setBench]=useState<Bench[]>([]); const [status,setStatus]=useState("Connecting");
  useEffect(()=>{fetch("/api/v1/meta").then(r=>r.json()).then(setMeta).catch(()=>setStatus("API offline"));
  fetch("/api/v1/health").then(r=>r.json()).then(()=>setStatus("API connected")).catch(()=>setStatus("API offline"));
