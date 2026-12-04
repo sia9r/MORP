@@ -8,6 +8,7 @@ from metaheuristic_lab.algorithms.base import OptimizationAlgorithm, ProgressCal
 from metaheuristic_lab.core.evaluation import ObjectiveEvaluator
 from metaheuristic_lab.core.problem import ContinuousProblem
 from metaheuristic_lab.core.result import OptimizationResult
+from metaheuristic_lab.core.diversity import normalized_population_diversity
 
 
 class DifferentialEvolution(OptimizationAlgorithm):
@@ -50,7 +51,7 @@ class DifferentialEvolution(OptimizationAlgorithm):
         fitness = np.empty(count, dtype=float)
         best_x: np.ndarray | None = None
         best_f = float("inf")
-        trace: list[dict[str, float | int]] = []
+        trace: list[dict[str, float | int | None]] = []
         interval = max(1, max_evals // 100)
         start = perf_counter()
 
@@ -58,8 +59,11 @@ class DifferentialEvolution(OptimizationAlgorithm):
             fitness[i] = evaluator.evaluate(population[i])
             if fitness[i] < best_f:
                 best_f, best_x = float(fitness[i]), population[i].copy()
-            if evaluator.nfe == 1 or evaluator.nfe % interval == 0 or not evaluator.remaining:
-                trace.append({"nfe": evaluator.nfe, "best_so_far": float(best_f)})
+        trace.append({
+            "nfe": evaluator.nfe,
+            "best_so_far": float(best_f),
+            "population_diversity": normalized_population_diversity(population, lo, hi),
+        })
 
         while evaluator.remaining:
             for i in range(count):
@@ -81,7 +85,11 @@ class DifferentialEvolution(OptimizationAlgorithm):
                     best_f, best_x = float(fitness[i]), population[i].copy()
 
                 if evaluator.nfe % interval == 0 or not evaluator.remaining:
-                    point = {"nfe": evaluator.nfe, "best_so_far": float(best_f)}
+                    point = {
+                        "nfe": evaluator.nfe,
+                        "best_so_far": float(best_f),
+                        "population_diversity": normalized_population_diversity(population, lo, hi),
+                    }
                     trace.append(point)
                     if progress_callback:
                         progress_callback({**point, "max_evals": max_evals})

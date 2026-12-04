@@ -12,7 +12,7 @@ class OptimizationResult:
     best_fitness: float
     nfe: int
     runtime_seconds: float
-    convergence: list[dict[str, float | int]]
+    convergence: list[dict[str, float | int | None]]
     seed: int
     algorithm: str
     problem: str

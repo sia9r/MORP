@@ -30,7 +30,7 @@ class RandomSearch(OptimizationAlgorithm):
         lo, hi = problem.bounds()
         best_x: np.ndarray | None = None
         best_f = float("inf")
-        trace: list[dict[str, float | int]] = []
+        trace: list[dict[str, float | int | None]] = []
         interval = max(1, max_evals // 100)
         start = perf_counter()
 
@@ -41,7 +41,11 @@ class RandomSearch(OptimizationAlgorithm):
                 best_x, best_f = x.copy(), fitness
 
             if evaluator.nfe == 1 or evaluator.nfe % interval == 0 or not evaluator.remaining:
-                point = {"nfe": evaluator.nfe, "best_so_far": float(best_f)}
+                point = {
+                    "nfe": evaluator.nfe,
+                    "best_so_far": float(best_f),
+                    "population_diversity": None,
+                }
                 trace.append(point)
                 if progress_callback:
                     progress_callback({**point, "max_evals": max_evals})

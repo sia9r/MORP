@@ -8,6 +8,7 @@ from metaheuristic_lab.algorithms.base import OptimizationAlgorithm, ProgressCal
 from metaheuristic_lab.core.evaluation import ObjectiveEvaluator
 from metaheuristic_lab.core.problem import ContinuousProblem
 from metaheuristic_lab.core.result import OptimizationResult
+from metaheuristic_lab.core.diversity import normalized_population_diversity
 
 
 class ParticleSwarmOptimization(OptimizationAlgorithm):
@@ -56,7 +57,7 @@ class ParticleSwarmOptimization(OptimizationAlgorithm):
         personal_fitness = np.full(count, np.inf)
         global_position: np.ndarray | None = None
         global_fitness = float("inf")
-        trace: list[dict[str, float | int]] = []
+        trace: list[dict[str, float | int | None]] = []
         interval = max(1, max_evals // 100)
         start = perf_counter()
 
@@ -65,8 +66,11 @@ class ParticleSwarmOptimization(OptimizationAlgorithm):
             personal_fitness[i] = value
             if value < global_fitness:
                 global_fitness, global_position = value, positions[i].copy()
-            if evaluator.nfe == 1 or evaluator.nfe % interval == 0 or not evaluator.remaining:
-                trace.append({"nfe": evaluator.nfe, "best_so_far": float(global_fitness)})
+        trace.append({
+            "nfe": evaluator.nfe,
+            "best_so_far": float(global_fitness),
+            "population_diversity": normalized_population_diversity(positions, lo, hi),
+        })
 
         while evaluator.remaining:
             assert global_position is not None
@@ -94,7 +98,11 @@ class ParticleSwarmOptimization(OptimizationAlgorithm):
                     global_position = positions[i].copy()
 
                 if evaluator.nfe % interval == 0 or not evaluator.remaining:
-                    point = {"nfe": evaluator.nfe, "best_so_far": float(global_fitness)}
+                    point = {
+                        "nfe": evaluator.nfe,
+                        "best_so_far": float(global_fitness),
+                        "population_diversity": normalized_population_diversity(positions, lo, hi),
+                    }
                     trace.append(point)
                     if progress_callback:
                         progress_callback({**point, "max_evals": max_evals})

@@ -2,13 +2,10 @@ from __future__ import annotations
 
 import csv
 import json
-import re
 from collections import defaultdict
 from pathlib import Path
 from statistics import mean, median, stdev
 from typing import Callable, Any
-
-import numpy as np
 
 from metaheuristic_lab.algorithms.registry import get_algorithm_registry
 from metaheuristic_lab.benchmarks.registry import get_benchmark_registry
@@ -37,6 +34,7 @@ def run_experiment_suite(
     success_tolerance: float = 1e-8,
     progress_callback: Callable[[dict[str, Any]], None] | None = None,
     algorithm_configurations: dict[str, dict[str, Any]] | None = None,
+    experiment_metadata: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Execute a reproducible algorithm × benchmark × seed experiment matrix.
 
@@ -157,6 +155,7 @@ def run_experiment_suite(
                         "seed": seed,
                         "nfe": point["nfe"],
                         "best_so_far": point["best_so_far"],
+                        "population_diversity": point.get("population_diversity"),
                     })
 
                 completed += 1
@@ -212,19 +211,28 @@ def run_experiment_suite(
         "algorithm_configurations": algorithm_configurations,
         "benchmarks": benchmark_names,
         "seed_policy": "same seed sequence for each algorithm on each benchmark",
-        "platform_version": "0.5.0",
+        "platform_version": "0.6.0",
+        "experiment_metadata": experiment_metadata or {},
     }
     _write_csv(destination / "runs.csv", run_rows)
     _write_csv(destination / "convergence.csv", convergence_rows)
     _write_csv(destination / "summary.csv", summary_rows)
     (destination / "experiment_config.json").write_text(
-        json.dumps(config, indent=2), encoding="utf-8"
+        json.dumps(config, indent=2, ensure_ascii=False), encoding="utf-8"
     )
+
+    output_files = ["runs.csv", "convergence.csv", "summary.csv", "experiment_config.json"]
+    if (experiment_metadata or {}).get("study_type") == "pso_component_ablation":
+        design = dict(experiment_metadata)
+        (destination / "ablation_design.json").write_text(
+            json.dumps(design, indent=2, ensure_ascii=False), encoding="utf-8"
+        )
+        output_files.append("ablation_design.json")
 
     return {
         "output_dir": str(destination.resolve()),
         "total_runs": len(run_rows),
         "total_convergence_records": len(convergence_rows),
         "summary": summary_rows,
-        "files": ["runs.csv", "convergence.csv", "summary.csv", "experiment_config.json"],
+        "files": output_files,
     }

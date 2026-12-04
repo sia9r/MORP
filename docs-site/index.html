@@ -26,7 +26,7 @@
   <h1>MORP<span class="gradient">.</span></h1>
   <p class="subtitle">Metaheuristic Optimization Research Platform</p>
   <p class="lead">A modular, local-first workspace for designing optimization algorithms, building controlled experiments, inspecting search behavior, and producing reproducible scientific evidence.</p>
-  <span class="status">EARLY DEVELOPMENT · v0.5.0 — ALGORITHM EXPLORER</span>
+  <span class="status">EARLY DEVELOPMENT · v0.6.0 — EXPERIMENT ANALYTICS</span>
   <div class="actions">
     <a class="btn primary" href="https://github.com/sia9r/MORP">Explore the repository ↗</a>
     <a class="btn" href="https://github.com/sia9r/MORP/blob/main/README.md">Read the documentation ↗</a>
@@ -42,10 +42,10 @@
     <article class="card"><div class="num">03 / ENGINEERING</div><h3>Engineering optimization</h3><p>Constrained design problems with explicit variable bounds, units, feasibility checks, and source provenance.</p></article>
     <article class="card"><div class="num">04 / EXPERIMENTS</div><h3>Experiment management</h3><p>Independent runs, controlled evaluation budgets, random seeds, convergence histories, and raw-result preservation.</p></article>
     <article class="card"><div class="num">05 / STATISTICS</div><h3>Statistical analysis</h3><p>Appropriate paired and blocked comparisons, non-parametric tests, multiple-testing corrections, and effect sizes.</p></article>
-    <article class="card"><div class="num">06 / REPORTING</div><h3>Research diagnostics</h3><p>Convergence, diversity, ablation, sensitivity, publication figures, and reproducibility-focused reports.</p></article>
+    <article class="card"><div class="num">06 / REPORTING</div><h3>Research diagnostics</h3><p>Convergence and diversity diagnostics, scoped PSO ablation, rank summaries, paired tests and reproducibility-focused Markdown/JSON reports.</p></article>
   </div>
 
-  <div class="callout"><strong>Scientific integrity first.</strong> MORP is currently an early development platform. The local v0.5.0 release adds mathematical algorithm descriptions, a safe numerical parameter-profile designer for PSO and DE, and a single Python launcher for Windows, macOS and Linux. Saved profiles can be selected in the Experiment Studio and are recorded with experiment outputs. The Function Explorer and Experiment Studio remain available. CEC integrations and engineering problems are not represented as implemented or validated until their definitions, data provenance, and numerical behavior have been checked.</div>
+  <div class="callout"><strong>Scientific integrity first.</strong> MORP is currently an early development platform. The local v0.6.0 release adds aligned experiment analytics, normalized population-diversity traces for PSO/DE, seed-matched Wilcoxon comparisons with within-benchmark Holm correction, Friedman tests on common seed blocks, and a controlled four-variant PSO component-ablation workflow. Analysis artifacts are generated from archived run data. The ablation workflow is specific to the current global-best PSO implementation; CEC integrations and engineering problems are not represented as implemented or validated until their definitions, data provenance, and numerical behavior have been checked. The cross-platform Python launcher from v0.5.0 remains available.</div>
 
   <h2>Built for researchers and developers</h2>
   <p class="copy">Whether you are studying a new population-based optimizer, comparing Differential Evolution variants, validating a CEC implementation, or evaluating a constrained engineering design, the long-term goal is one extensible environment with transparent experimental records.</p>

@@ -4,6 +4,7 @@ import {
   CheckCircle2, ChevronRight, CircleDot, Clock3, Download, FlaskConical,
   Github, LayoutDashboard, Play, RefreshCw, Settings2, Sigma, SlidersHorizontal,
   Sparkles, Target, Zap, Save, Copy, Trash2, Search, BookOpen, Code2,
+  GitCompare, LineChart, Trophy, FileText, Layers,
 } from "lucide-react";
 
 type AlgorithmParameter = {
@@ -39,7 +40,8 @@ type SummaryRow = {
   mean_runtime_seconds: number; mean_nfe: number;
 };
 type Job = {
-  job_id: string; experiment_name: string; status: "queued" | "running" | "completed" | "failed";
+  job_id: string; experiment_name: string; study_type?: string;
+  status: "queued" | "running" | "completed" | "failed";
   progress_percent: number; completed_runs: number; total_runs: number;
   current_algorithm: string | null; current_function: string | null; current_run: number | null;
   current_seed: number | null; current_nfe: number; max_evals: number;
@@ -48,7 +50,41 @@ type Job = {
 };
 type Meta = { name: string; author: string; version: string };
 
-type View = "Overview" | "Experiments" | "Algorithms" | "Benchmarks" | "Statistics";
+type AnalyticsPoint = {
+  nfe: number; mean_best: number; median_best: number; q25_best: number; q75_best: number;
+  mean_diversity: number | null; q25_diversity: number | null; q75_diversity: number | null;
+  diversity_runs: number;
+};
+type AnalyticsCurve = {
+  benchmark: string; algorithm_id: string; algorithm: string; runs: number;
+  diversity_available: boolean; points: AnalyticsPoint[];
+};
+type AnalyticsSummaryRow = {
+  algorithm_id: string; algorithm: string; benchmark: string; runs: number;
+  best_fitness: number; worst_fitness: number; mean_fitness: number; median_fitness: number;
+  std_fitness: number; success_count: number; success_rate: number;
+  mean_runtime_seconds: number; benchmark_rank: number;
+};
+type AnalyticsPayload = {
+  experiment_name: string; study_type: string;
+  protocol: { algorithm_count: number; benchmark_count: number; runs: number; dimension: number;
+    max_evals: number; seed_policy: string };
+  algorithms: { id: string; name: string }[];
+  benchmarks: string[];
+  summary: AnalyticsSummaryRow[];
+  overall_ranking: { algorithm_id: string; algorithm: string; average_rank: number;
+    benchmarks_ranked: number; rank: number }[];
+  friedman: { benchmark: string; algorithms: string[]; n_treatments: number; n_blocks: number;
+    statistic: number | null; p_value: number | null; note: string | null }[];
+  pairwise: { benchmark: string; algorithm_a: string; algorithm_b: string; n: number;
+    mean_difference_a_minus_b: number; median_difference_a_minus_b: number;
+    statistic: number | null; p_value: number | null; p_value_holm: number | null;
+    rank_biserial: number | null }[];
+  curves: AnalyticsCurve[];
+  diversity_definition: string;
+  warnings: string[];
+};
+type View = "Overview" | "Experiments" | "Algorithms" | "Benchmarks" | "Statistics" | "Analytics" | "Ablation";
 const API = "/api/v1";
 
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
@@ -169,8 +205,79 @@ function FunctionPlot({
   );
 }
 
+
+function MetricLineChart({
+  title, subtitle, series, yLabel,
+}: {
+  title: string;
+  subtitle: string;
+  yLabel: string;
+  series: { label: string; values: { x: number; y: number; lower?: number | null; upper?: number | null }[] }[];
+}) {
+  const width = 760;
+  const height = 270;
+  const left = 64;
+  const right = 18;
+  const top = 18;
+  const bottom = 42;
+  const values = series.flatMap(item => item.values.map(point => point.y)).filter(Number.isFinite);
+  const xValues = series.flatMap(item => item.values.map(point => point.x)).filter(Number.isFinite);
+  if (!values.length || !xValues.length) {
+    return <div className="analytics-chart panel"><h3>{title}</h3><p>{subtitle}</p><div className="plot-empty">No data available for this chart.</div></div>;
+  }
+  let minY = Math.min(...values);
+  let maxY = Math.max(...values);
+  if (minY === maxY) { minY -= 0.05; maxY += 0.05; }
+  const minX = Math.min(...xValues);
+  const maxX = Math.max(...xValues);
+  const plotWidth = width - left - right;
+  const plotHeight = height - top - bottom;
+  const xScale = (value: number) => left + ((value - minX) / Math.max(1, maxX - minX)) * plotWidth;
+  const yScale = (value: number) => top + (1 - (value - minY) / (maxY - minY)) * plotHeight;
+  const colors = ["#68d9c8", "#f0b46f", "#b89be8", "#79a9ef", "#e38e9b", "#9bc77c"];
+  const yTicks = Array.from({ length: 5 }, (_, index) => minY + ((maxY - minY) * index) / 4);
+  return (
+    <div className="analytics-chart panel">
+      <div className="analytics-chart-heading"><div><h3>{title}</h3><p>{subtitle}</p></div><span>{yLabel}</span></div>
+      <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={title}>
+        {yTicks.map((tick, index) => {
+          const y = yScale(tick);
+          return <g key={index}>
+            <line x1={left} y1={y} x2={width-right} y2={y} stroke="#24394b" strokeDasharray="3 5"/>
+            <text x={left-9} y={y+4} fill="#8199aa" fontSize="10" textAnchor="end">{fmt(tick, 3)}</text>
+          </g>;
+        })}
+        <line x1={left} y1={top} x2={left} y2={height-bottom} stroke="#607d90"/>
+        <line x1={left} y1={height-bottom} x2={width-right} y2={height-bottom} stroke="#607d90"/>
+        <text x={left} y={height-12} fill="#8199aa" fontSize="10">NFE {fmt(minX,0)}</text>
+        <text x={width-right} y={height-12} fill="#8199aa" fontSize="10" textAnchor="end">{fmt(maxX,0)}</text>
+        {series.map((item, index) => {
+          const points = item.values.map(point => `${xScale(point.x)},${yScale(point.y)}`).join(" ");
+          const upper = item.values.filter(point => point.upper != null);
+          const lower = item.values.filter(point => point.lower != null);
+          const bandPoints = upper.length === item.values.length && lower.length === item.values.length
+            ? [
+                ...item.values.map(point => `${xScale(point.x)},${yScale(point.upper as number)}`),
+                ...[...item.values].reverse().map(point => `${xScale(point.x)},${yScale(point.lower as number)}`),
+              ].join(" ")
+            : "";
+          return <g key={item.label}>
+            {bandPoints && <polygon points={bandPoints} fill={colors[index % colors.length]} opacity=".13"/>}
+            <polyline points={points} fill="none"
+              stroke={colors[index % colors.length]} strokeWidth="2.3"
+              strokeLinecap="round" strokeLinejoin="round"/>
+          </g>;
+        })}
+      </svg>
+      <div className="analytics-chart-legend">
+        {series.map((item,index) => <span key={item.label}><i style={{background:colors[index % colors.length]}}/>{item.label}</span>)}
+      </div>
+    </div>
+  );
+}
+
 export default function App() {
-  const [meta, setMeta] = useState<Meta>({ name: "MORP", author: "project_author", version: "0.5.0" });
+  const [meta, setMeta] = useState<Meta>({ name: "MORP", author: "project_author", version: "0.6.0" });
   const [status, setStatus] = useState("Connecting");
   const [view, setView] = useState<View>("Overview");
   const [algorithms, setAlgorithms] = useState<Algorithm[]>([]);
@@ -202,6 +309,27 @@ export default function App() {
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileMessage, setProfileMessage] = useState("");
   const [profileError, setProfileError] = useState("");
+  const [analyticsJobs, setAnalyticsJobs] = useState<Job[]>([]);
+  const [analyticsArchiveLoaded, setAnalyticsArchiveLoaded] = useState(false);
+  const [selectedAnalyticsJobId, setSelectedAnalyticsJobId] = useState("");
+  const [analyticsData, setAnalyticsData] = useState<AnalyticsPayload | null>(null);
+  const [analyticsBenchmark, setAnalyticsBenchmark] = useState("");
+  const [analyticsLoading, setAnalyticsLoading] = useState(false);
+  const [analyticsError, setAnalyticsError] = useState("");
+  const [ablationName, setAblationName] = useState("pso_component_ablation");
+  const [ablationBenchmarks, setAblationBenchmarks] = useState<string[]>([]);
+  const [ablationProfileId, setAblationProfileId] = useState("");
+  const [ablationRuns, setAblationRuns] = useState(5);
+  const [ablationDimension, setAblationDimension] = useState(30);
+  const [ablationMaxEvals, setAblationMaxEvals] = useState(15000);
+  const [ablationPopulationSize, setAblationPopulationSize] = useState(30);
+  const [ablationSeed, setAblationSeed] = useState(2026);
+  const [ablationInertiaStart, setAblationInertiaStart] = useState(0.9);
+  const [ablationInertiaEnd, setAblationInertiaEnd] = useState(0.4);
+  const [ablationCognitive, setAblationCognitive] = useState(2.0);
+  const [ablationSocial, setAblationSocial] = useState(2.0);
+  const [ablationStarting, setAblationStarting] = useState(false);
+  const [ablationError, setAblationError] = useState("");
 
   const selectedRunCount = selectedAlgorithms.length * selectedBenchmarks.length * runs;
   const isActive = job?.status === "queued" || job?.status === "running";
@@ -221,6 +349,7 @@ export default function App() {
       setSelectedAlgorithms(a.map(x => x.id));
       if (a.length > 0) setSelectedAlgorithmId(a.find(x => x.id === "PSO")?.id || a[0].id);
       setSelectedBenchmarks(b.map(x => x.name));
+      setAblationBenchmarks(b.map(x => x.name));
       if (b.length > 0) setExplorerName(b[0].name);
       if (recentJobs.length > 0) setJob(recentJobs[0]);
     }).catch((e: Error) => {
@@ -236,6 +365,40 @@ export default function App() {
       .catch(() => undefined);
     return () => { alive = false; };
   }, [dimension]);
+
+  useEffect(() => {
+    if (view !== "Analytics") return;
+    let alive = true;
+    setAnalyticsArchiveLoaded(false);
+    api<Job[]>("/experiments/jobs?limit=100")
+      .then(items => {
+        if (!alive) return;
+        const completed = items.filter(item => item.status === "completed");
+        setAnalyticsJobs(completed);
+        if (!selectedAnalyticsJobId || !completed.some(item => item.job_id === selectedAnalyticsJobId)) {
+          setSelectedAnalyticsJobId(completed[0]?.job_id || "");
+        }
+      })
+      .catch((e: Error) => { if (alive) setAnalyticsError(e.message); })
+      .finally(() => { if (alive) setAnalyticsArchiveLoaded(true); });
+    return () => { alive = false; };
+  }, [view]);
+
+  useEffect(() => {
+    if (view !== "Analytics" || !selectedAnalyticsJobId) return;
+    let alive = true;
+    setAnalyticsLoading(true);
+    setAnalyticsError("");
+    api<AnalyticsPayload>(`/analytics/jobs/${selectedAnalyticsJobId}`)
+      .then(data => {
+        if (!alive) return;
+        setAnalyticsData(data);
+        setAnalyticsBenchmark(current => data.benchmarks.includes(current) ? current : (data.benchmarks[0] || ""));
+      })
+      .catch((e: Error) => { if (alive) setAnalyticsError(e.message); })
+      .finally(() => { if (alive) setAnalyticsLoading(false); });
+    return () => { alive = false; };
+  }, [view, selectedAnalyticsJobId]);
 
   useEffect(() => {
     if (!job?.job_id || !isActive) return;
@@ -290,6 +453,7 @@ export default function App() {
   const nav = [
     ["Overview", LayoutDashboard], ["Experiments", FlaskConical],
     ["Algorithms", BrainCircuit], ["Benchmarks", Boxes], ["Statistics", Sigma],
+    ["Analytics", LineChart], ["Ablation", GitCompare],
   ] as const;
 
   const toggle = (value: string, selected: string[], setter: (v: string[]) => void) => {
@@ -312,6 +476,66 @@ export default function App() {
     } catch (e) {
       setError(e instanceof Error ? e.message : "Experiment could not be started");
     } finally { setStarting(false); }
+  };
+
+  const refreshAnalyticsArchive = async () => {
+    setAnalyticsError("");
+    setAnalyticsLoading(true);
+    try {
+      const items = await api<Job[]>("/experiments/jobs?limit=100");
+      const completed = items.filter(item => item.status === "completed");
+      setAnalyticsJobs(completed);
+      setAnalyticsArchiveLoaded(true);
+      const target = completed.find(item => item.job_id === selectedAnalyticsJobId) || completed[0];
+      if (!target) {
+        setAnalyticsData(null);
+        setSelectedAnalyticsJobId("");
+        return;
+      }
+      setSelectedAnalyticsJobId(target.job_id);
+      const data = await api<AnalyticsPayload>(`/analytics/jobs/${target.job_id}`);
+      setAnalyticsData(data);
+      setAnalyticsBenchmark(current => data.benchmarks.includes(current) ? current : (data.benchmarks[0] || ""));
+    } catch (e) {
+      setAnalyticsError(e instanceof Error ? e.message : "Could not refresh the analytics archive");
+    } finally {
+      setAnalyticsLoading(false);
+    }
+  };
+
+  const startAblation = async () => {
+    setAblationError("");
+    setAblationStarting(true);
+    try {
+      const created = await api<Job>("/experiments/ablation", {
+        method: "POST",
+        body: JSON.stringify({
+          experiment_name: ablationName,
+          benchmarks: ablationBenchmarks,
+          dimension: ablationDimension,
+          runs: ablationRuns,
+          max_evals: ablationMaxEvals,
+          population_size: ablationPopulationSize,
+          seed: ablationSeed,
+          profile_id: ablationProfileId || null,
+          inertia_start: ablationInertiaStart,
+          inertia_end: ablationInertiaEnd,
+          cognitive: ablationCognitive,
+          social: ablationSocial,
+        }),
+      });
+      setJob(created);
+    } catch (e) {
+      setAblationError(e instanceof Error ? e.message : "Ablation study could not be started");
+    } finally {
+      setAblationStarting(false);
+    }
+  };
+
+  const openJobAnalytics = (jobId: string) => {
+    setSelectedAnalyticsJobId(jobId);
+    setAnalyticsData(null);
+    setView("Analytics");
   };
 
   const persistAlgorithmProfile = async (mode: "create" | "update") => {
@@ -410,6 +634,27 @@ export default function App() {
         .some(value => value.toLowerCase().includes(query)),
     );
   }, [benchmarks, explorerSearch]);
+  const selectedAblationProfile = algorithms.find(item => item.id === ablationProfileId);
+  const ablationParameterValue = (key: string, fallback: number) =>
+    selectedAblationProfile?.parameters.find(parameter => parameter.key === key)?.value ?? fallback;
+  const analyticsCurvesForBenchmark = useMemo(
+    () => (analyticsData?.curves || []).filter(curve => curve.benchmark === analyticsBenchmark),
+    [analyticsData, analyticsBenchmark],
+  );
+  const convergenceSeries = analyticsCurvesForBenchmark.map(curve => ({
+    label: curve.algorithm,
+    values: curve.points.map(point => ({
+      x: point.nfe, y: point.mean_best, lower: point.q25_best, upper: point.q75_best,
+    })),
+  }));
+  const diversitySeries = analyticsCurvesForBenchmark.filter(curve => curve.diversity_available).map(curve => ({
+    label: curve.algorithm,
+    values: curve.points.filter(point => point.mean_diversity !== null)
+      .map(point => ({
+        x: point.nfe, y: point.mean_diversity as number,
+        lower: point.q25_diversity, upper: point.q75_diversity,
+      })),
+  }));
 
   return (
     <div className="app-shell">
@@ -436,12 +681,12 @@ export default function App() {
         </header>
 
         {view === "Overview" && <section className="page-content">
-          <div className="eyebrow">SCIENTIFIC COMPUTING ENVIRONMENT / V0.5.0</div>
+          <div className="eyebrow">SCIENTIFIC COMPUTING ENVIRONMENT / V0.6.0</div>
           <div className="page-title-row"><div><h1>{meta.name} <span>Research Platform</span></h1><p className="lead">Design algorithms. Build controlled experiments. Inspect search behavior. Evaluate evidence.</p></div><button className="primary-button" onClick={() => setView("Experiments")}><Play size={16}/> Open Experiment Studio</button></div>
-          <div className="hero-panel"><div className="hero-copy"><span className="hero-tag"><Zap size={13}/> ALGORITHM DESIGNER IS LIVE</span><h2>From algorithm idea<br/>to <em>reproducible evidence.</em></h2><p>Inspect algorithm update rules, save validated parameter profiles, then configure reproducible algorithm × benchmark × seed experiments and export raw results.</p><button className="hero-link" onClick={() => setView("Experiments")}>Configure an experiment <ChevronRight size={16}/></button></div><div className="hero-visual"><div className="orbit orbit-a"/><div className="orbit orbit-b"/><div className="orbit-core"><Atom size={54}/></div><span className="orbit-node node-a"/><span className="orbit-node node-b"/><span className="orbit-node node-c"/></div></div>
+          <div className="hero-panel"><div className="hero-copy"><span className="hero-tag"><Zap size={13}/> EXPERIMENT ANALYTICS IS LIVE</span><h2>From algorithm idea<br/>to <em>reproducible evidence.</em></h2><p>Run controlled experiments, compare convergence and population spread, inspect paired statistical tests, and perform PSO component ablations.</p><button className="hero-link" onClick={() => setView("Experiments")}>Configure an experiment <ChevronRight size={16}/></button></div><div className="hero-visual"><div className="orbit orbit-a"/><div className="orbit orbit-b"/><div className="orbit-core"><Atom size={54}/></div><span className="orbit-node node-a"/><span className="orbit-node node-b"/><span className="orbit-node node-c"/></div></div>
           <div className="section-heading"><div><small>PLATFORM SNAPSHOT</small><h3>Research modules</h3></div><span>Modular · Extensible · Reproducible</span></div>
           <div className="module-grid">
-            {[[BrainCircuit,"Algorithm Explorer & Designer","Inspect update rules and create editable parameter profiles"],[Boxes,"Benchmark Catalog","Five executable classical functions in this build"],[FlaskConical,"Experiment Studio","Multi-run execution with live NFE progress"],[Sigma,"Statistical Lab","Paired Wilcoxon and Friedman helpers in the API"],[BarChart3,"Result Archives","Raw runs, convergence traces and summary exports"],[Settings2,"Engineering Lab","Catalog scaffold; executable engineering cases are not yet enabled"]].map(([Icon,title,desc]) => {
+            {[[BrainCircuit,"Algorithm Explorer & Designer","Inspect update rules and create editable parameter profiles"],[Boxes,"Benchmark Catalog","Five executable classical functions in this build"],[FlaskConical,"Experiment Studio","Multi-run execution with live NFE progress"],[LineChart,"Experiment Analytics","Aligned convergence, population diversity and rank analysis"],[GitCompare,"Ablation Studio","Controlled PSO component-removal experiments"],[Sigma,"Statistical Lab","Paired Wilcoxon, Holm correction and Friedman analysis"]].map(([Icon,title,desc]) => {
               const I = Icon as typeof Activity;
               return <article className="module-card" key={String(title)}><div className="module-icon"><I size={19}/></div><h4>{String(title)}</h4><p>{String(desc)}</p><span>MODULE</span></article>;
             })}
@@ -779,7 +1024,189 @@ export default function App() {
             This release includes five executable classical functions. CEC 2005, CEC 2017, CEC 2019 and other external suites are not presented as selectable executable benchmarks until their definitions, data files, mappings and reference values are independently validated.
           </div>
         </section>}
-        {view === "Statistics" && <section className="page-content"><div className="eyebrow">ANALYSIS / NON-PARAMETRIC METHODS</div><h1>Statistical <span>Lab</span></h1><p className="lead">Statistical helpers available in the current API.</p><div className="catalog-grid"><article className="catalog-card"><div className="module-icon"><Sigma size={19}/></div><h3>Paired Wilcoxon</h3><p>Available through <code>POST /api/v1/statistics/wilcoxon</code>. Requires paired samples of equal length.</p></article><article className="catalog-card"><div className="module-icon"><BarChart3 size={19}/></div><h3>Friedman test</h3><p>Available through <code>POST /api/v1/statistics/friedman</code>. Requires three or more related treatments across blocks.</p></article></div><div className="honesty-note"><CheckCircle2 size={17}/> Statistical tests are not automatically applied to every experiment. Choose the test according to the experimental design, then report effect sizes and multiplicity adjustments where appropriate.</div></section>}
+
+        {view === "Analytics" && <section className="page-content">
+          <div className="eyebrow">RESEARCH EVIDENCE / EXPERIMENT ANALYTICS</div>
+          <div className="page-title-row">
+            <div><h1>Experiment <span>Analytics</span></h1>
+              <p className="lead">Compare aligned convergence, population spread, descriptive ranks and paired statistical evidence from archived runs.</p></div>
+            <button className="ghost-button" onClick={refreshAnalyticsArchive}><RefreshCw size={14}/> Refresh archive</button>
+          </div>
+          <div className="analytics-toolbar panel">
+            <label>Completed experiment
+              <select value={selectedAnalyticsJobId} onChange={e => {
+                setSelectedAnalyticsJobId(e.target.value);
+                setAnalyticsData(null);
+              }}>
+                <option value="">Select a completed experiment…</option>
+                {analyticsJobs.map(item => <option key={item.job_id} value={item.job_id}>
+                  {item.experiment_name} · {item.study_type || "standard"} · {item.job_id}
+                </option>)}
+              </select>
+            </label>
+            {analyticsData && <label>Benchmark
+              <select value={analyticsBenchmark} onChange={e => setAnalyticsBenchmark(e.target.value)}>
+                {analyticsData.benchmarks.map(name => <option key={name} value={name}>{name}</option>)}
+              </select>
+            </label>}
+          </div>
+          {!analyticsArchiveLoaded && <div className="panel analytics-empty"><RefreshCw size={20} className="spin"/> Loading completed experiment archive…</div>}
+          {analyticsLoading && <div className="panel analytics-empty"><RefreshCw size={20} className="spin"/> Building aligned analysis from archived run data…</div>}
+          {analyticsError && <div className="error-banner">{analyticsError}</div>}
+          {analyticsArchiveLoaded && !analyticsLoading && analyticsJobs.length === 0 && <div className="panel analytics-empty">
+            <Database size={25}/><b>No completed experiments found</b>
+            <p>Run an experiment or an ablation study first. Completed runs are retained in the local results archive.</p>
+            <button className="primary-button" onClick={() => setView("Experiments")}>Open Experiment Studio</button>
+          </div>}
+          {!analyticsLoading && analyticsData && <>
+            <div className="analytics-kpi-grid">
+              <article className="analytics-kpi"><small>ALGORITHMS</small><b>{analyticsData.protocol.algorithm_count}</b><span>registered methods / profiles</span></article>
+              <article className="analytics-kpi"><small>BENCHMARKS</small><b>{analyticsData.protocol.benchmark_count}</b><span>objective functions</span></article>
+              <article className="analytics-kpi"><small>RUNS PER CELL</small><b>{analyticsData.protocol.runs}</b><span>nominal independent seeds</span></article>
+              <article className="analytics-kpi"><small>NFE BUDGET</small><b>{fmt(analyticsData.protocol.max_evals,0)}</b><span>objective evaluations per run</span></article>
+            </div>
+            <div className="analytics-section-heading">
+              <div><small>CONVERGENCE BEHAVIOUR</small><h2>{analyticsBenchmark} · Best-so-far</h2></div>
+              <span>Mean across independent runs</span>
+            </div>
+            <MetricLineChart title="Convergence comparison"
+              subtitle="Mean best-so-far at a common NFE grid; shaded band shows the interquartile range (25th–75th percentile). Lower is better."
+              yLabel="Mean best fitness" series={convergenceSeries}/>
+            <MetricLineChart title="Population diversity"
+              subtitle="Normalized mean distance from the population centroid. Random Search is excluded because it has no persistent population."
+              yLabel="Normalized spread" series={diversitySeries}/>
+            <div className="panel analytics-table-panel">
+              <div className="section-heading results-heading"><div><small>DESCRIPTIVE PERFORMANCE</small><h3>Per-benchmark summary</h3></div><span>{analyticsData.experiment_name}</span></div>
+              <div className="table-wrap"><table><thead><tr><th>ALGORITHM</th><th>BENCHMARK</th><th>MEAN FITNESS</th><th>MEDIAN</th><th>SD</th><th>SUCCESS</th><th>RANK</th></tr></thead>
+                <tbody>{analyticsData.summary.filter(row => row.benchmark === analyticsBenchmark).map((row,index) =>
+                  <tr key={`${row.algorithm_id}-${row.benchmark}-${index}`}><td><b>{row.algorithm}</b></td><td>{row.benchmark}</td>
+                    <td className="mono">{fmt(row.mean_fitness,7)}</td><td className="mono">{fmt(row.median_fitness,7)}</td>
+                    <td className="mono">{fmt(row.std_fitness,5)}</td><td>{row.success_count}/{row.runs} ({fmt(row.success_rate*100,1)}%)</td>
+                    <td><span className="rank-chip">{fmt(row.benchmark_rank,2)}</span></td></tr>
+                )}</tbody></table></div>
+            </div>
+            <div className="analytics-two-column">
+              <div className="panel analytics-table-panel">
+                <div className="section-heading results-heading"><div><small>ACROSS-BENCHMARK SUMMARY</small><h3>Average ranks</h3></div><Trophy size={18}/></div>
+                <div className="table-wrap"><table><thead><tr><th>RANK</th><th>ALGORITHM</th><th>AVG. RANK</th><th>BENCHMARKS</th></tr></thead>
+                  <tbody>{analyticsData.overall_ranking.map(row => <tr key={row.algorithm_id}><td>{row.rank}</td><td><b>{row.algorithm}</b></td><td className="mono">{fmt(row.average_rank,3)}</td><td>{row.benchmarks_ranked}</td></tr>)}</tbody></table></div>
+                <p className="table-note">Each benchmark contributes one rank based on mean final fitness. Lower average rank is better; this is descriptive, not an inferential test.</p>
+              </div>
+              <div className="panel analytics-table-panel">
+                <div className="section-heading results-heading"><div><small>OMNIBUS TEST</small><h3>Friedman results</h3></div><Sigma size={18}/></div>
+                <div className="table-wrap"><table><thead><tr><th>BENCHMARK</th><th>BLOCKS</th><th>χ²</th><th>p-VALUE</th></tr></thead>
+                  <tbody>{analyticsData.friedman.length > 0
+                    ? analyticsData.friedman.map(row => <tr key={row.benchmark}><td><b>{row.benchmark}</b></td><td>{row.n_blocks}</td><td className="mono">{fmt(row.statistic,4)}</td><td className="mono">{fmt(row.p_value,5)}</td></tr>)
+                    : <tr><td colSpan={4}>No eligible Friedman test (requires 3+ algorithms and at least 2 common seeds).</td></tr>}</tbody></table></div>
+                <p className="table-note">Friedman uses only seeds common to every algorithm in each benchmark.</p>
+              </div>
+            </div>
+            <div className="panel analytics-table-panel">
+              <div className="section-heading results-heading"><div><small>PAIRED POST-HOC TESTS</small><h3>Wilcoxon + Holm correction</h3></div><GitCompare size={18}/></div>
+              <div className="table-wrap"><table><thead><tr><th>BENCHMARK</th><th>ALGORITHM A</th><th>ALGORITHM B</th><th>N</th><th>p-VALUE</th><th>HOLM p</th><th>RANK-BISERIAL</th></tr></thead>
+                <tbody>{analyticsData.pairwise.filter(row => row.benchmark === analyticsBenchmark).length > 0
+                  ? analyticsData.pairwise.filter(row => row.benchmark === analyticsBenchmark).map((row,index) =>
+                    <tr key={`${row.algorithm_a}-${row.algorithm_b}-${index}`}><td>{row.benchmark}</td><td>{row.algorithm_a}</td><td>{row.algorithm_b}</td>
+                      <td>{row.n}</td><td className="mono">{fmt(row.p_value,5)}</td><td className="mono">{fmt(row.p_value_holm,5)}</td>
+                      <td className="mono">{fmt(row.rank_biserial,4)}</td></tr>
+                  )
+                  : <tr><td colSpan={7}>No eligible paired comparisons (requires at least 2 common seeds per pair).</td></tr>}</tbody></table></div>
+              <p className="table-note">Difference = A − B. Positive rank-biserial values indicate A had higher (worse) objective values for minimization. Holm correction is applied within each benchmark.</p>
+            </div>
+            <div className="analytics-download-row">
+              <a href={`${API}/experiments/jobs/${selectedAnalyticsJobId}/files/analytics.json`}><Download size={14}/> analytics.json</a>
+              <a href={`${API}/experiments/jobs/${selectedAnalyticsJobId}/files/analysis_report.md`}><FileText size={14}/> analysis_report.md</a>
+              <a href={`${API}/experiments/jobs/${selectedAnalyticsJobId}/files/runs.csv`}><Download size={14}/> runs.csv</a>
+              <a href={`${API}/experiments/jobs/${selectedAnalyticsJobId}/files/convergence.csv`}><Download size={14}/> convergence.csv</a>
+            </div>
+            <div className="honesty-note"><CheckCircle2 size={17}/><span>{analyticsData.diversity_definition} Statistical significance does not establish practical importance; inspect the raw runs and protocol before making research claims.</span></div>
+            {analyticsData.warnings.length > 0 && <div className="analytics-warning"><b>Analysis limitations</b><ul>{analyticsData.warnings.map((warning,index) => <li key={index}>{warning}</li>)}</ul></div>}
+          </>}
+        </section>}
+
+        {view === "Ablation" && <section className="page-content">
+          <div className="eyebrow">CONTROLLED EXPERIMENTS / COMPONENT CONTRIBUTION</div>
+          <div className="page-title-row">
+            <div><h1>PSO Component <span>Ablation</span></h1>
+              <p className="lead">Measure the effect of removing one PSO component at a time under a shared seed and evaluation protocol.</p></div>
+            <span className="algorithm-status">FOUR CONTROLLED VARIANTS</span>
+          </div>
+          <div className="ablation-intro panel">
+            <div className="ablation-intro-icon"><GitCompare size={22}/></div>
+            <div><b>One component changes per ablation variant</b>
+              <p>Baseline PSO is compared with no inertia, no personal-best attraction, and no global-best attraction. Other base parameters, benchmarks, budgets and seed sequences are held constant.</p></div>
+          </div>
+          <div className="ablation-layout">
+            <div className="panel ablation-form">
+              <div className="panel-heading"><div><span className="step">01</span><div><h3>Ablation protocol</h3><p>Use at least two independent runs for paired statistical analysis.</p></div></div><SlidersHorizontal size={18}/></div>
+              <div className="form-grid">
+                <label>Experiment name<input value={ablationName} onChange={e => setAblationName(e.target.value)} maxLength={64}/></label>
+                <label>Dimension (D)<input type="number" min={2} max={10000} value={ablationDimension} onChange={e => setAblationDimension(Math.max(2,Number(e.target.value)))}/></label>
+                <label>Independent runs<input type="number" min={2} max={1000} value={ablationRuns} onChange={e => setAblationRuns(Math.max(2,Number(e.target.value)))}/></label>
+                <label>Max objective evaluations<input type="number" min={2} max={10000000} value={ablationMaxEvals} onChange={e => setAblationMaxEvals(Math.max(2,Number(e.target.value)))}/></label>
+                <label>Population size<input type="number" min={2} max={10000} disabled={!!ablationProfileId}
+                  value={ablationParameterValue("population_size",ablationPopulationSize)}
+                  onChange={e => setAblationPopulationSize(Math.max(2,Number(e.target.value)))}/></label>
+                <label>Base random seed<input type="number" value={ablationSeed} onChange={e => setAblationSeed(Number(e.target.value))}/></label>
+                <label className="ablation-profile-field">Base PSO profile
+                  <select value={ablationProfileId} onChange={e => setAblationProfileId(e.target.value)}>
+                    <option value="">Use values below</option>
+                    {algorithms.filter(item => item.is_custom && item.base_algorithm === "PSO").map(item =>
+                      <option key={item.id} value={item.id}>{item.name}</option>
+                    )}
+                  </select>
+                </label>
+              </div>
+              <div className={`ablation-parameter-grid ${ablationProfileId ? "disabled" : ""}`}>
+                <label>Initial inertia (ω₀)<input type="number" min={0} max={1.5} step={0.05} disabled={!!ablationProfileId} value={ablationParameterValue("inertia_start",ablationInertiaStart)} onChange={e => setAblationInertiaStart(Number(e.target.value))}/></label>
+                <label>Final inertia (ω₁)<input type="number" min={0} max={1.5} step={0.05} disabled={!!ablationProfileId} value={ablationParameterValue("inertia_end",ablationInertiaEnd)} onChange={e => setAblationInertiaEnd(Number(e.target.value))}/></label>
+                <label>Cognitive coefficient (c₁)<input type="number" min={0} max={10} step={0.1} disabled={!!ablationProfileId} value={ablationParameterValue("cognitive",ablationCognitive)} onChange={e => setAblationCognitive(Number(e.target.value))}/></label>
+                <label>Social coefficient (c₂)<input type="number" min={0} max={10} step={0.1} disabled={!!ablationProfileId} value={ablationParameterValue("social",ablationSocial)} onChange={e => setAblationSocial(Number(e.target.value))}/></label>
+              </div>
+              <div className="panel-heading ablation-benchmark-heading"><div><span className="step">02</span><div><h3>Choose benchmarks</h3><p>The same selected functions are used for every variant.</p></div></div>
+                <div className="selection-actions"><button onClick={() => setAblationBenchmarks(benchmarks.map(item => item.name))}>Select all</button><button onClick={() => setAblationBenchmarks([])}>Clear</button></div></div>
+              <div className="choice-grid benchmark-grid">
+                {benchmarks.map(item => <label key={item.name} className={`choice-card benchmark-choice ${ablationBenchmarks.includes(item.name) ? "checked" : ""}`}>
+                  <input type="checkbox" checked={ablationBenchmarks.includes(item.name)} onChange={() => toggle(item.name,ablationBenchmarks,setAblationBenchmarks)}/>
+                  <span className="custom-check"><Check size={12}/></span><span className="choice-copy"><b>{item.name}</b><small>{item.family}</small>
+                    <em>Bounds [{fmt(item.lower_bound,2)}, {fmt(item.upper_bound,2)}]</em></span><Target size={17} className="choice-symbol"/>
+                </label>)}
+              </div>
+              {ablationError && <div className="error-banner">{ablationError}</div>}
+              <div className="launch-row"><div><b>{4 * ablationBenchmarks.length * ablationRuns} total runs</b><small>4 PSO variants × {ablationBenchmarks.length} benchmarks × {ablationRuns} seeds</small></div>
+                <button className="primary-button launch-button" disabled={ablationStarting || !!isActive || !ablationBenchmarks.length || !ablationName.trim() || ablationParameterValue("inertia_end",ablationInertiaEnd) > ablationParameterValue("inertia_start",ablationInertiaStart) || ablationMaxEvals <= ablationParameterValue("population_size",ablationPopulationSize)}
+                  onClick={startAblation}>{ablationStarting ? <RefreshCw size={16} className="spin"/> : <Play size={16}/>} {ablationStarting ? "Starting…" : isActive ? "Another job is running" : "Run ablation study"}</button></div>
+            </div>
+            <aside className="ablation-side">
+              <div className="panel ablation-variants">
+                <small>ABLATION DESIGN</small><h3>Four PSO variants</h3>
+                <div className="ablation-variant"><span>01</span><div><b>PSO — Baseline</b><small>All components enabled</small></div><span className="status-pill completed">CONTROL</span></div>
+                <div className="ablation-variant"><span>02</span><div><b>PSO — No inertia</b><small>ω₀ = 0 and ω₁ = 0</small></div></div>
+                <div className="ablation-variant"><span>03</span><div><b>PSO — No cognitive</b><small>c₁ = 0; removes personal-best attraction</small></div></div>
+                <div className="ablation-variant"><span>04</span><div><b>PSO — No social</b><small>c₂ = 0; removes global-best attraction</small></div></div>
+                <p>Each variant is a controlled parameterization of the same implemented global-best PSO, not a separate optimizer family.</p>
+              </div>
+              {job?.study_type === "pso_component_ablation" && <div className="panel live-panel">
+                <div className="live-panel-top"><div><small>ABLATION EXECUTION</small><h3>{job.experiment_name}</h3></div><span className={`status-pill ${job.status}`}>{job.status}</span></div>
+                <div className="progress-number">{fmt(job.progress_percent,1)}<small>%</small></div>
+                <div className="progress-track"><div className="progress-fill" style={{width:`${Math.min(100,job.progress_percent)}%`}}/></div>
+                <div className="progress-caption"><span>{job.completed_runs} / {job.total_runs} runs</span><b>{job.status}</b></div>
+                <div className="metric-row"><span>Current variant</span><b>{job.current_algorithm || "—"}</b></div>
+                <div className="metric-row"><span>Benchmark</span><b>{job.current_function || "—"}</b></div>
+                <div className="metric-row"><span>Current NFE</span><b>{fmt(job.current_nfe,0)} / {fmt(job.max_evals,0)}</b></div>
+                {job.status === "failed" && <div className="error-banner compact">{job.error}</div>}
+                {job.status === "completed" && <>
+                  <div className="success-banner"><CheckCircle2 size={15}/> Ablation study completed.</div>
+                  <button className="primary-button" onClick={() => openJobAnalytics(job.job_id)}>Analyze ablation results <ChevronRight size={14}/></button>
+                  <div className="download-list">{job.files.map(file => <a key={file} href={`${API}/experiments/jobs/${job.job_id}/files/${file}`}><Download size={14}/>{file}</a>)}</div>
+                </>}
+              </div>}
+            </aside>
+          </div>
+          <div className="honesty-note"><CheckCircle2 size={17}/><span>This release implements component ablation for the current global-best PSO only. It does not claim generic ablation support for every algorithm. Component effects are conditional on the tested problem set, parameter values, seeds and evaluation budget.</span></div>
+        </section>}
+
+        {view === "Statistics" && <section className="page-content"><div className="eyebrow">ANALYSIS / NON-PARAMETRIC METHODS</div><h1>Statistical <span>Lab</span></h1><p className="lead">Non-parametric tests and multiple-comparison procedures for paired optimization experiments.</p><div className="catalog-grid"><article className="catalog-card"><div className="module-icon"><Sigma size={19}/></div><h3>Paired Wilcoxon</h3><p>Paired samples are matched by seed within each benchmark. The analysis reports a signed rank-biserial effect size.</p></article><article className="catalog-card"><div className="module-icon"><BarChart3 size={19}/></div><h3>Friedman test</h3><p>Three or more related algorithms are compared across common seed blocks within each benchmark.</p></article><article className="catalog-card"><div className="module-icon"><Layers size={19}/></div><h3>Holm correction</h3><p>Family-wise multiplicity adjustment is applied to pairwise Wilcoxon p-values within each benchmark.</p></article></div><div className="honesty-note"><CheckCircle2 size={17}/> Statistical tests are run only when the archived experiment contains sufficient paired data. Friedman uses seeds common to every treatment. Tests are not pooled across benchmarks with different objective scales.</div></section>}
 
         <footer className="footer"><span>© 2026 {meta.author} · MORP v{meta.version}</span><span>LOCAL INSTANCE · RESEARCH SOFTWARE</span></footer>
       </main>

@@ -39,15 +39,17 @@
 
 ---
 
-## Current release: v0.5.0 — Algorithm Explorer, Designer & Cross-platform Launcher
+## Current release: v0.6.0 — Experiment Analytics & PSO Ablation Studio
 
-The current release adds an Algorithm Explorer with mathematical update equations, explanatory update rules, pseudocode and computational-work notes for the three currently implemented methods: Random Search, global-best PSO and DE/rand/1/bin. The Parameter Designer lets researchers edit exposed PSO/DE hyperparameters and save named numerical profiles locally. Those profiles can be selected in Experiment Studio; the selected settings are snapshotted into experiment outputs.
+The current release adds an Experiment Analytics workspace that reads archived run-level data and produces aligned mean/median convergence curves, interquartile summaries, normalized population-diversity curves for population-based methods, per-benchmark descriptive ranks, and overall average ranks. For each benchmark, paired Wilcoxon tests are matched by seed and their p-values are Holm-adjusted within that benchmark. Friedman omnibus tests use only seeds common to every compared algorithm.
 
-MORP now has one Python launcher for Windows, macOS and Linux: `python -m metaheuristic_lab` (or `morp` after editable installation). The launcher starts the local FastAPI and Vite services and does not rely on OS-specific `.bat` or `.sh` scripts. Python 3.10+ and Node.js 20+ remain runtime requirements.
+MORP also adds a controlled PSO component-ablation job: baseline global-best PSO, no inertia/velocity-memory term, no personal-best (cognitive) attraction, and no global-best (social) attraction. The same seed sequence, benchmarks, dimension, evaluation budget and base parameters are used across variants, with one component disabled per ablation variant. Each study archives its design and parameter snapshot.
 
-Current executable algorithms remain Random Search, PSO and DE/rand/1/bin; custom entries are parameter profiles of PSO or DE, not new algorithm implementations. The executable benchmark catalog remains Sphere, Rosenbrock, Rastrigin, Ackley and Griewank. CEC and engineering suites remain unvalidated/unavailable as executable suites in this release.
+The analytics service can generate `analytics.json` and a concise `analysis_report.md` from completed experiment outputs. Population diversity is explicitly unavailable for Random Search because it does not maintain a persistent population. The ablation workflow is currently specific to the implemented global-best PSO; it is not generic ablation support for every optimizer.
 
-See [`docs/ALGORITHM_EXPLORER_V0.5.md`](docs/ALGORITHM_EXPLORER_V0.5.md) for algorithm formulations and profile behavior, and [`docs/CROSS_PLATFORM_LAUNCHER.md`](docs/CROSS_PLATFORM_LAUNCHER.md) for setup and launch instructions.
+The cross-platform Python launcher from v0.5.0 remains the standard entry point: `python -m metaheuristic_lab` (or `morp` after editable installation). Python 3.10+ and Node.js 20+ remain runtime requirements.
+
+See [`docs/EXPERIMENT_ANALYTICS_ABLATION_V0.6.md`](docs/EXPERIMENT_ANALYTICS_ABLATION_V0.6.md) for metric definitions, statistical pairing rules, ablation scope and interpretation limits.
 
 ## The idea
 
@@ -69,21 +71,22 @@ It is intended for researchers and developers working in:
 
 ## Project status — read this before using results
 
-**This repository is an early development platform (v0.5.0), not yet a complete optimization research suite.** The current release adds algorithm metadata, a safe numerical parameter-profile designer and a cross-platform Python launcher to the existing research workflow. The roadmap below still describes intended work, not functionality that is already available.
+**This repository is an early development platform (v0.6.0), not yet a complete optimization research suite.** The current release adds reproducible experiment analytics and a scoped PSO component-ablation workflow. The roadmap below still describes intended work, not functionality that is already available.
 
-| Area | Available in v0.5.0 | Not yet delivered |
+| Area | Available in v0.6.0 | Not yet delivered |
 |---|---|---|
 | Scientific core | Continuous problem model, scalar/per-coordinate bounds, finite objective validation, exact NFE evaluator, normalized result model | General mixed-variable and multi-objective problem system |
 | Algorithms | Random Search smoke-test, global-best PSO and DE/rand/1/bin; mathematical metadata; editable local PSO/DE parameter profiles | Broad research-grade algorithm catalog, arbitrary user-coded algorithm plugins and independent implementation verification |
 | Classical benchmarks | Sphere, Rosenbrock, Rastrigin, Ackley, Griewank with equations, properties and dimension-aware 2D slices | Expanded and independently cross-checked catalog |
 | CEC suites | Adapter/documentation scaffold only | Integrated, numerically validated CEC providers |
 | Engineering | Problem interface and planned-problem catalog | Executable, equation-verified engineering cases |
-| Experiments | Multi-algorithm × multi-benchmark × multi-seed runner; background jobs; NFE-level progress polling; runs, convergence and summary CSV; JSON configuration and completed-job manifest | Database-backed history, parallel scheduling, cooperative cancellation and WebSocket streaming |
-| Statistics | Paired Wilcoxon, Friedman, Holm adjustment helper, paired rank-biserial effect size | Full statistical workflow, broader post-hoc procedures, diagnostics and reporting |
-| Analysis | Best-so-far convergence traces for the initial methods | Diversity, ablation, sensitivity and population-level analysis |
-| Web interface | React Experiment Studio, Function Explorer and Algorithm Explorer/Designer with safe parameter profiles | Advanced visual analytics, ablation workflow, report builder and broader interactive research workbench |
+| Experiments | Multi-algorithm × multi-benchmark × multi-seed runner; background jobs; NFE progress; run, convergence and summary CSV; JSON protocol snapshots | Database-backed history, parallel scheduling, cooperative cancellation and WebSocket streaming |
+| Statistics | Paired Wilcoxon, Friedman, Holm adjustment, paired rank-biserial effect size; seed-matched tests in Analytics | Cross-benchmark inferential procedures, broader post-hoc methods and full diagnostic reporting |
+| Analysis | Aligned convergence summaries; normalized population diversity for PSO/DE; per-benchmark and average ranks; paired Wilcoxon + within-benchmark Holm; Friedman on common seeds; Markdown/JSON analysis artifacts | Sensitivity analysis, population-level diagnostics beyond scalar diversity, publication figure export and broader benchmark-level inference |
+| Ablation | Four-variant global-best PSO component ablation with a saved design and controlled seed protocol | Generic ablation framework for all algorithms and automated causal claims |
+| Web interface | Experiment Studio, Function Explorer, Algorithm Explorer/Designer, Analytics and PSO Ablation workspace | Full research report builder, advanced interactive diagnostics and broader experiment orchestration |
 | Cross-platform runtime | One Python launcher for Windows, macOS and Linux; Python 3.10+ and Node.js 20+ required | Packaged standalone desktop installers and managed remote deployment |
-| Exports | CSV and JSON experiment outputs | Validated XLSX/PDF publication pipeline |
+| Exports | Runs, convergence/diversity, summary and configuration CSV/JSON; ablation design; on-demand analytics JSON and Markdown report | Validated publication-ready XLSX/PDF pipeline |
 
 ### What this means in practice
 
@@ -95,7 +98,9 @@ It is intended for researchers and developers working in:
 - The Function Explorer provides equation text, metadata, a 2D heatmap and an isometric 3D surface projection for the five classical functions. It is not a full-dimensional visualization.
 - The Algorithm Designer saves validated numerical parameter profiles for the existing PSO and DE implementations. It does not execute arbitrary user-supplied Python and does not create a new optimizer implementation by itself.
 - The Python launcher is cross-platform, but the application is still a local browser-based web app and requires Python 3.10+ and Node.js 20+.
-- Statistical helpers are building blocks. Correct test selection still depends on the experimental design and the relationship between observations.
+- Analytics matches runs by seed within each benchmark. Reusing the same seed is an explicit pairing policy in this runner, but researchers must still justify that pairing for their scientific question.
+- Population diversity is mean normalized Euclidean distance to the population centroid, divided by sqrt(D). It is a spread diagnostic, not a solution-quality metric; it is unavailable for Random Search.
+- The current Ablation Studio removes one of three PSO components at a time. Results are conditional on this PSO implementation and the chosen benchmark/protocol, not universal causal effects.
 
 This explicit status boundary is intentional: the project should earn its scientific claims through validation rather than imply completeness prematurely.
 
@@ -140,22 +145,35 @@ The current implementation includes:
 - **Holm adjustment** for a supplied family of p-values
 - **Paired rank-biserial effect size** in the Wilcoxon helper
 
-These functions do not decide whether a dataset is paired or independent. That decision must come from the experimental protocol. In particular, runs on one benchmark are not automatically independent benchmark blocks, and reusing the same integer seed does not by itself establish a valid pairing design.
+The Analytics workflow applies these methods benchmark-by-benchmark: paired Wilcoxon samples are matched by seed; Holm correction is applied to the pairwise family within each benchmark; Friedman uses only seeds common to every algorithm in that benchmark. These tests do not justify pooling heterogeneous objective scales.
 
-See [`docs/RESEARCH_PROTOCOL.md`](docs/RESEARCH_PROTOCOL.md) before interpreting comparisons.
+See [`docs/RESEARCH_PROTOCOL.md`](docs/RESEARCH_PROTOCOL.md) and [`docs/EXPERIMENT_ANALYTICS_ABLATION_V0.6.md`](docs/EXPERIMENT_ANALYTICS_ABLATION_V0.6.md) before interpreting comparisons.
 
-### 4. Local web application and API
+### 4. Experiment analytics and ablation
+
+The v0.6 analysis workflow includes:
+
+- Convergence curves aligned on a common NFE grid, summarized across runs by mean, median and interquartile range
+- Population-diversity traces for PSO and DE, normalized to the decision-space bounds
+- Per-benchmark mean-fitness ranks and an overall descriptive average rank
+- Paired Wilcoxon signed-rank tests matched by seed, rank-biserial effect size and within-benchmark Holm correction
+- Friedman omnibus tests using common seed blocks across all algorithms
+- On-demand `analytics.json` and `analysis_report.md` artifacts
+- PSO-only component ablation: baseline, no inertia, no cognitive term and no social term
+
+The ablation design disables one named PSO component per variant while holding the remaining base parameters and seed protocol fixed. It is not a generic ablation engine for arbitrary algorithms.
+
+### 5. Local web application and API
 
 The local application includes:
 
 - FastAPI backend and React + TypeScript + Vite frontend
-- Algorithm and classical benchmark catalog views
+- Algorithm, benchmark, experiment, analytics and PSO-ablation workspaces
 - Multi-select Experiment Studio with dimension, run count, NFE, population, seed and tolerance controls
-- Background experiment jobs with NFE-level progress polling
-- Run summary view and downloads for `runs.csv`, `convergence.csv`, `summary.csv` and `experiment_config.json`
-- Basic Wilcoxon and Friedman API endpoints
-- Engineering catalog endpoint
-- Interactive API documentation at `/docs`
+- Background experiment and ablation jobs with NFE-level progress polling
+- Downloads for raw runs, convergence/diversity, summary, protocol configuration and ablation design
+- On-demand analytics JSON and Markdown report artifacts
+- API documentation at `/docs`
 
 The web application is designed to run locally in a browser. It is not currently a hosted cloud service and does not require a cloud account to execute the local starter.
 
@@ -177,7 +195,7 @@ flowchart TB
     CORE --> EXP["Experiment Runner"]
     CORE --> STAT["Statistical Helpers"]
     EXP --> RES["Optimization Result"]
-    RES --> ANA["Future Analysis & Reporting"]
+    RES --> ANA["Experiment Analytics & Ablation"] --> RPT["Analysis JSON / Markdown"]
 ```
 
 ### Repository layout
@@ -195,12 +213,12 @@ MORP/
 │   └── metaheuristic_lab/
 │       ├── algorithms/       # Optimizer contract, registry, Random Search, PSO and DE
 │       ├── benchmarks/       # Classical functions and registry
-│       ├── core/             # Problem, objective evaluator, NFE budget and result models
+│       ├── core/             # Problem, objective evaluator, NFE budget, diversity and result models
 │       ├── engineering/      # Engineering problem interface and catalog
 │       ├── experiments/      # Single-run and reproducible batch experiment runner
 │       ├── reporting/        # Reporting extension point
 │       ├── research/         # Research workflow extension point
-│       ├── statistics/      # Initial non-parametric helpers
+│       ├── statistics/      # Non-parametric tests and experiment analytics
 │       ├── storage/          # Storage extension point
 │       └── visualization/    # Visualization extension point
 ├── tests/                    # Python tests
@@ -337,6 +355,9 @@ This example verifies the current execution path. It is **not** a recommended ex
 | `POST` | `/api/v1/benchmarks/{name}/evaluate` | Evaluate a point on a benchmark |
 | `POST` | `/api/v1/statistics/wilcoxon` | Run the paired Wilcoxon helper |
 | `POST` | `/api/v1/statistics/friedman` | Run the Friedman helper |
+| `POST` | `/api/v1/statistics/holm` | Apply Holm p-value adjustment |
+| `POST` | `/api/v1/experiments/ablation` | Start a controlled four-variant PSO component-ablation job |
+| `GET` | `/api/v1/analytics/jobs/{job_id}` | Generate aligned curves, ranks, paired tests and analysis artifacts for a completed job |
 | `GET` | `/api/v1/engineering/catalog` | Read the planned engineering catalog |
 
 Interactive request schemas are available through the FastAPI OpenAPI page at `/docs`.

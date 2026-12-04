@@ -25,6 +25,9 @@ class ExperimentJobManager:
         "summary.csv",
         "experiment_config.json",
         "job_status.json",
+        "ablation_design.json",
+        "analytics.json",
+        "analysis_report.md",
     }
 
     def __init__(self, project_root: str | Path) -> None:
@@ -64,6 +67,7 @@ class ExperimentJobManager:
         state: dict[str, Any] = {
             "job_id": job_id,
             "experiment_name": experiment_name,
+            "study_type": str(config.get("study_type", "standard")),
             "status": "queued",
             "progress_percent": 0.0,
             "completed_runs": 0,
@@ -140,6 +144,7 @@ class ExperimentJobManager:
                 success_tolerance=float(config.get("success_tolerance", 1e-8)),
                 progress_callback=on_progress,
                 algorithm_configurations=dict(config.get("algorithm_configurations", {})),
+                experiment_metadata=dict(config.get("experiment_metadata", {})),
             )
             with self._lock:
                 state = self._jobs[job_id]

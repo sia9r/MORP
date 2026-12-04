@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.6.0 — Experiment Analytics & PSO Component Ablation
+
+- Added normalized population-diversity traces for PSO and DE; Random Search explicitly reports diversity as not applicable.
+- Added a documented diversity definition based on mean normalized Euclidean distance to the population centroid.
+- Added aligned mean/median convergence curves with interquartile summaries across independent runs.
+- Added per-benchmark descriptive ranks and overall average ranks.
+- Added paired Wilcoxon comparisons matched by seed, rank-biserial effect sizes, and within-benchmark Holm correction.
+- Added Friedman omnibus tests using seeds common to every algorithm in a benchmark.
+- Added on-demand `analytics.json` and `analysis_report.md` artifacts for completed experiments.
+- Added a PSO component-ablation job with baseline, no-inertia, no-cognitive and no-social variants.
+- Added explicit ablation design snapshots and a web-based Analytics and Ablation workspace.
+- Added a standalone Holm-adjustment API endpoint and tests for analytics, diversity and ablation workflows.
+- The ablation module is intentionally scoped to the current global-best PSO implementation; generic algorithm ablation is not claimed.
+
 ## 0.5.0 — Algorithm Explorer, Designer & Cross-platform Launcher
 
 - Added algorithm metadata for Random Search, canonical global-best PSO and DE/rand/1/bin.

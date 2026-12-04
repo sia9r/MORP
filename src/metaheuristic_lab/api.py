@@ -11,15 +11,16 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from metaheuristic_lab.algorithms.registry import get_algorithm_registry
-from metaheuristic_lab.algorithms.catalog import ALGORITHM_CATALOG, algorithm_record
+from metaheuristic_lab.algorithms.catalog import ALGORITHM_CATALOG, algorithm_record, normalize_parameters
 from metaheuristic_lab.algorithms.profiles import AlgorithmProfileStore
 from metaheuristic_lab.benchmarks.registry import get_benchmark_registry
 from metaheuristic_lab.experiments.batch import run_experiment_suite
 from metaheuristic_lab.experiments.jobs import ExperimentJobManager
-from metaheuristic_lab.statistics.nonparametric import wilcoxon_paired, friedman_test
+from metaheuristic_lab.statistics.nonparametric import wilcoxon_paired, friedman_test, holm_adjust
+from metaheuristic_lab.statistics.analytics import analyze_experiment_directory
 
 ROOT = Path(__file__).resolve().parents[2]
-app = FastAPI(title="MORP API", version="0.5.0")
+app = FastAPI(title="MORP API", version="0.6.0")
 job_manager = ExperimentJobManager(ROOT)
 profile_store = AlgorithmProfileStore(ROOT)
 app.add_middleware(
@@ -44,6 +45,10 @@ class FriedmanRequest(BaseModel):
     samples: list[list[float]]
 
 
+class PValuesRequest(BaseModel):
+    p_values: list[float] = Field(min_length=1)
+
+
 class ExperimentRequest(BaseModel):
     algorithms: list[str] = Field(min_length=1)
     benchmarks: list[str] = Field(min_length=1)
@@ -66,6 +71,23 @@ class AlgorithmProfileRequest(BaseModel):
 class AlgorithmProfileUpdateRequest(BaseModel):
     name: str = Field(min_length=2, max_length=48)
     parameters: dict[str, int | float]
+
+
+
+class AblationRequest(BaseModel):
+    experiment_name: str = Field(default="pso_ablation", min_length=1, max_length=64)
+    benchmarks: list[str] = Field(min_length=1)
+    dimension: int = Field(default=30, ge=2, le=10000)
+    runs: int = Field(default=10, ge=2, le=1000)
+    max_evals: int = Field(default=15000, ge=2, le=10_000_000)
+    population_size: int = Field(default=30, ge=2, le=10000)
+    seed: int = 2026
+    success_tolerance: float = Field(default=1e-8, ge=0)
+    inertia_start: float = Field(default=0.9, ge=0, le=1.5)
+    inertia_end: float = Field(default=0.4, ge=0, le=1.5)
+    cognitive: float = Field(default=2.0, ge=0, le=10)
+    social: float = Field(default=2.0, ge=0, le=10)
+    profile_id: str | None = None
 
 
 @app.get("/api/v1/health")
@@ -275,6 +297,126 @@ def run_experiment(req: ExperimentRequest):
         raise HTTPException(422, str(exc)) from exc
 
 
+@app.post("/api/v1/experiments/ablation", status_code=202)
+def create_pso_ablation_job(req: AblationRequest):
+    if not re.fullmatch(r"[A-Za-z0-9_-]+", req.experiment_name):
+        raise HTTPException(422, "experiment_name may contain only letters, numbers, '_' and '-'")
+    if len(set(req.benchmarks)) != len(req.benchmarks):
+        raise HTTPException(422, "benchmark selections must be unique")
+    if req.inertia_end > req.inertia_start:
+        raise HTTPException(422, "inertia_end must be <= inertia_start")
+
+    known_benchmarks = set(get_benchmark_registry(req.dimension))
+    unknown = sorted(set(req.benchmarks) - known_benchmarks)
+    if unknown:
+        raise HTTPException(422, f"unknown benchmarks: {', '.join(unknown)}")
+
+    if req.profile_id:
+        selected = profile_store.configurations([req.profile_id]).get(req.profile_id)
+        if selected is None or selected["base_algorithm"] != "PSO":
+            raise HTTPException(422, "profile_id must identify an existing PSO parameter profile")
+        base_parameters = dict(selected["parameters"])
+        source_profile_name = str(selected["name"])
+    else:
+        try:
+            base_parameters = normalize_parameters("PSO", {
+                "population_size": req.population_size,
+                "inertia_start": req.inertia_start,
+                "inertia_end": req.inertia_end,
+                "cognitive": req.cognitive,
+                "social": req.social,
+            })
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        source_profile_name = "Built-in PSO defaults / request parameters"
+
+    if req.max_evals <= int(base_parameters["population_size"]):
+        raise HTTPException(
+            422,
+            "max_evals must exceed the effective population size so the study includes an update step",
+        )
+
+    variants = [
+        {
+            "id": "pso_ablation_baseline",
+            "name": "PSO — Baseline",
+            "removed_components": [],
+            "overrides": {},
+        },
+        {
+            "id": "pso_ablation_no_inertia",
+            "name": "PSO — No inertia",
+            "removed_components": ["inertia / velocity-memory term"],
+            "overrides": {"inertia_start": 0.0, "inertia_end": 0.0},
+        },
+        {
+            "id": "pso_ablation_no_cognitive",
+            "name": "PSO — No cognitive term",
+            "removed_components": ["personal-best attraction"],
+            "overrides": {"cognitive": 0.0},
+        },
+        {
+            "id": "pso_ablation_no_social",
+            "name": "PSO — No social term",
+            "removed_components": ["global-best attraction"],
+            "overrides": {"social": 0.0},
+        },
+    ]
+    algorithm_configurations = {}
+    algorithm_ids = []
+    for variant in variants:
+        algorithm_id = variant["id"]
+        parameters = {**base_parameters, **variant["overrides"]}
+        algorithm_ids.append(algorithm_id)
+        algorithm_configurations[algorithm_id] = {
+            "name": variant["name"],
+            "base_algorithm": "PSO",
+            "parameters": parameters,
+        }
+
+    design = {
+        "study_type": "pso_component_ablation",
+        "title": "PSO component ablation study",
+        "base_algorithm": "Global-best PSO",
+        "source_profile_id": req.profile_id,
+        "source_profile_name": source_profile_name,
+        "base_parameters": base_parameters,
+        "variants": variants,
+        "controlled_protocol": {
+            "dimension": req.dimension,
+            "runs": req.runs,
+            "max_evals": req.max_evals,
+            "population_size": base_parameters["population_size"],
+            "base_seed": req.seed,
+            "same_seed_sequence_for_every_variant_and_benchmark": True,
+            "one_component_removed_per_variant": True,
+        },
+        "interpretation": (
+            "Each ablation variant disables one named PSO component while keeping the other "
+            "base parameters unchanged. Results estimate component contribution under this "
+            "specific implementation and protocol; they do not establish universal causality."
+        ),
+    }
+    config = {
+        "experiment_name": req.experiment_name,
+        "algorithms": algorithm_ids,
+        "benchmarks": req.benchmarks,
+        "dimension": req.dimension,
+        "runs": req.runs,
+        "max_evals": req.max_evals,
+        "population_size": int(base_parameters["population_size"]),
+        "seed": req.seed,
+        "success_tolerance": req.success_tolerance,
+        "algorithm_configurations": algorithm_configurations,
+        "experiment_metadata": design,
+        "study_type": "pso_component_ablation",
+    }
+    try:
+        return job_manager.start(config)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
 @app.post("/api/v1/experiments/jobs", status_code=202)
 def create_experiment_job(req: ExperimentRequest):
     algorithm_configurations = _validate_experiment_request(req)
@@ -303,6 +445,22 @@ def get_experiment_job(job_id: str):
     return state
 
 
+@app.get("/api/v1/analytics/jobs/{job_id}")
+def get_experiment_analytics(job_id: str):
+    state = job_manager.get(job_id)
+    if state is None:
+        raise HTTPException(404, "Experiment job not found")
+    if state.get("status") != "completed":
+        raise HTTPException(409, "Analytics are available after the experiment completes")
+    output_dir = Path(state["output_dir"]).resolve()
+    if not output_dir.is_relative_to(job_manager.results_root.resolve()):
+        raise HTTPException(400, "Experiment output path is outside the results archive")
+    try:
+        return analyze_experiment_directory(output_dir)
+    except (ValueError, OSError, json.JSONDecodeError) as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
 @app.get("/api/v1/experiments/jobs/{job_id}/files/{filename}")
 def download_experiment_file(job_id: str, filename: str):
     path = job_manager.file_path(job_id, filename)
@@ -323,6 +481,15 @@ def stats_wilcoxon(req: PairRequest):
 def stats_friedman(req: FriedmanRequest):
     try:
         return friedman_test(*req.samples)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@app.post("/api/v1/statistics/holm")
+def stats_holm(req: PValuesRequest):
+    try:
+        adjusted = holm_adjust(req.p_values)
+        return {"raw_p_values": req.p_values, "adjusted_p_values": adjusted, "method": "Holm"}
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
 
