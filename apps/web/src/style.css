@@ -265,3 +265,12 @@
 .provenance-download[aria-disabled="true"]{opacity:.35;pointer-events:none}
 @media(max-width:900px){.provenance-detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:650px){.provenance-kpi-grid{grid-template-columns:1fr}.provenance-intro{padding:12px}.provenance-detail-panel{padding:12px}.provenance-detail-grid{grid-template-columns:1fr 1fr}.provenance-table-panel{padding:8px}}
+
+
+/* MORP v0.8.0 — Research Report Studio */
+.report-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-width:240px}
+.report-actions .ghost-button{padding:7px 9px;font-size:10px}
+.report-actions .provenance-download{display:inline-flex;align-items:center;gap:5px;border:1px solid #2a4056;border-radius:6px;padding:7px 9px;color:#9bc9c5;text-decoration:none;font-size:10px;white-space:nowrap}
+.report-actions .provenance-download:hover{border-color:#5aa99f;color:#e3faf6}
+.report-actions button:disabled{opacity:.55;cursor:wait}
+@media(max-width:900px){.report-actions{min-width:180px}.report-actions .ghost-button,.report-actions .provenance-download{font-size:9px;padding:6px 7px}}

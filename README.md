@@ -45,11 +45,18 @@ MORP-File-ID: MORP-FILE-9BD82326960A7C3B
 
 ---
 
-## Current release: v0.7.0 — Provenance & Ownership Core
+## Current release: v0.8.0 — ProofMark & Research Report Studio
 
-The current release adds a Provenance Center and cryptographic integrity manifests for project snapshots and experiment outputs. Each new experiment stores SHA-256 file digests and a path-bound Merkle root; a verifier reports changed, missing and unexpected artifacts. SPDX metadata and deterministic MORP-File-ID markers cover comment-capable files, with REUSE DEP5 and manifest-derived IDs for formats such as JSON. Optional Ed25519 signatures can authenticate a manifest when the public key is independently trusted. These features support attribution and integrity checks; they do not prevent copying or make a manifest tamper-proof by itself. See [`docs/PROVENANCE_AND_OWNERSHIP.md`](docs/PROVENANCE_AND_OWNERSHIP.md).
+v0.8.0 adds a working Research Report Studio. Completed experiments whose source provenance manifest verifies can be converted into print-ready PDF reports with a visible diagonal watermark, report-ID footer, QR proof payload and PDF metadata. Each report includes `report.proof.json` with the source experiment Merkle root and the final PDF SHA-256, plus a separate report-folder provenance manifest. Optional Ed25519 signing is supported through the command line. PNG/JPEG charts can receive a subtle visible ProofMark and a non-rendered metadata marker. These marks can be removed; retain a trusted proof package or signed manifest for integrity checks.
 
-The current release also adds an Experiment Analytics workspace that reads archived run-level data and produces aligned mean/median convergence curves, interquartile summaries, normalized population-diversity curves for population-based methods, per-benchmark descriptive ranks, and overall average ranks. For each benchmark, paired Wilcoxon tests are matched by seed and their p-values are Holm-adjusted within that benchmark. Friedman omnibus tests use only seeds common to every compared algorithm.
+Open **Reports** in the web interface to generate, download and verify reports. See [`docs/PROOFMARK_REPORT_STUDIO_V0.8.md`](docs/PROOFMARK_REPORT_STUDIO_V0.8.md) for the API, CLI, verification semantics and limitations.
+
+
+### Previous release: v0.7.0 — Provenance & Ownership Core
+
+The v0.7.0 release adds a Provenance Center and cryptographic integrity manifests for project snapshots and experiment outputs. Each new experiment stores SHA-256 file digests and a path-bound Merkle root; a verifier reports changed, missing and unexpected artifacts. SPDX metadata and deterministic MORP-File-ID markers cover comment-capable files, with REUSE DEP5 and manifest-derived IDs for formats such as JSON. Optional Ed25519 signatures can authenticate a manifest when the public key is independently trusted. These features support attribution and integrity checks; they do not prevent copying or make a manifest tamper-proof by itself. See [`docs/PROVENANCE_AND_OWNERSHIP.md`](docs/PROVENANCE_AND_OWNERSHIP.md).
+
+The v0.7.0 release also adds an Experiment Analytics workspace that reads archived run-level data and produces aligned mean/median convergence curves, interquartile summaries, normalized population-diversity curves for population-based methods, per-benchmark descriptive ranks, and overall average ranks. For each benchmark, paired Wilcoxon tests are matched by seed and their p-values are Holm-adjusted within that benchmark. Friedman omnibus tests use only seeds common to every compared algorithm.
 
 MORP also adds a controlled PSO component-ablation job: baseline global-best PSO, no inertia/velocity-memory term, no personal-best (cognitive) attraction, and no global-best (social) attraction. The same seed sequence, benchmarks, dimension, evaluation budget and base parameters are used across variants, with one component disabled per ablation variant. Each study archives its design and parameter snapshot.
 
@@ -79,20 +86,21 @@ It is intended for researchers and developers working in:
 
 ## Project status — read this before using results
 
-**This repository is an early development platform (v0.7.0), not yet a complete optimization research suite.** The current release adds provenance manifests, file attribution metadata, a Provenance Center, reproducible experiment analytics and a scoped PSO component-ablation workflow. The roadmap below still describes intended work, not functionality that is already available.
+**This repository is an early development platform (v0.8.0), not yet a complete optimization research suite.** The current release adds a ProofMark report workflow with watermarked PDF output, QR proof payloads, report SHA-256 sidecars and report-package manifests. It retains v0.7.0 provenance, reproducible experiment analytics and the scoped PSO component-ablation workflow. The roadmap below still describes intended work, not functionality that is already available.
 
-| Area | Available in v0.7.0 | Not yet delivered |
+| Area | Available in v0.8.0 | Not yet delivered |
 |---|---|---|
 | Scientific core | Continuous problem model, scalar/per-coordinate bounds, finite objective validation, exact NFE evaluator, normalized result model | General mixed-variable and multi-objective problem system |
 | Algorithms | Random Search smoke-test, global-best PSO and DE/rand/1/bin; mathematical metadata; editable local PSO/DE parameter profiles | Broad research-grade algorithm catalog, arbitrary user-coded algorithm plugins and independent implementation verification |
 | Classical benchmarks | Sphere, Rosenbrock, Rastrigin, Ackley, Griewank with equations, properties and dimension-aware 2D slices | Expanded and independently cross-checked catalog |
 | CEC suites | Adapter/documentation scaffold only | Integrated, numerically validated CEC providers |
 | Engineering | Problem interface and planned-problem catalog | Executable, equation-verified engineering cases |
-| Provenance & ownership | SPDX file attribution; SHA-256 file digests; path-bound Merkle manifests for source snapshots and new experiment outputs; verification of changed/missing/unexpected files; optional Ed25519 signatures; Provenance Center | Hosted transparency-log integration, automated release attestations and signed PDF output |
+| Provenance & ownership | SPDX file attribution; SHA-256 file digests; path-bound Merkle manifests; verification of changed/missing/unexpected files; optional Ed25519 signatures; Provenance Center | Hosted transparency-log integration and automated release attestations |
 | Experiments | Multi-algorithm × multi-benchmark × multi-seed runner; background jobs; NFE progress; run, convergence and summary CSV; JSON protocol snapshots | Database-backed history, parallel scheduling, cooperative cancellation and WebSocket streaming |
 | Statistics | Paired Wilcoxon, Friedman, Holm adjustment, paired rank-biserial effect size; seed-matched tests in Analytics | Cross-benchmark inferential procedures, broader post-hoc methods and full diagnostic reporting |
 | Analysis | Aligned convergence summaries; normalized population diversity for PSO/DE; per-benchmark and average ranks; paired Wilcoxon + within-benchmark Holm; Friedman on common seeds; Markdown/JSON analysis artifacts | Sensitivity analysis, population-level diagnostics beyond scalar diversity, publication figure export and broader benchmark-level inference |
 | Ablation | Four-variant global-best PSO component ablation with a saved design and controlled seed protocol | Generic ablation framework for all algorithms and automated causal claims |
+| Research reports | PDF report from integrity-verified experiment archives; visible page watermark; report ID; QR proof payload; PDF SHA-256 sidecar; report-folder manifest; PNG/JPEG ProofMark utility | PAdES signatures, C2PA credentials, PDF/A archival conformance and hosted verification service |
 | Web interface | Experiment Studio, Function Explorer, Algorithm Explorer/Designer, Analytics, PSO Ablation and Provenance Center | Full research report builder, advanced interactive diagnostics and broader experiment orchestration |
 | Cross-platform runtime | One Python launcher for Windows, macOS and Linux; Python 3.10+ and Node.js 20+ required | Packaged standalone desktop installers and managed remote deployment |
 | Exports | Runs, convergence/diversity, summary and configuration CSV/JSON; ablation design; analytics JSON/Markdown; experiment provenance manifests | Validated publication-ready XLSX/PDF pipeline |

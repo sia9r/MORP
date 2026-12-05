@@ -24,9 +24,10 @@ from metaheuristic_lab.experiments.jobs import ExperimentJobManager
 from metaheuristic_lab.statistics.nonparametric import wilcoxon_paired, friedman_test, holm_adjust
 from metaheuristic_lab.statistics.analytics import analyze_experiment_directory
 from metaheuristic_lab.provenance import build_manifest, verify_manifest
+from metaheuristic_lab.reporting.proofmark import generate_research_report, verify_research_report
 
 ROOT = Path(__file__).resolve().parents[2]
-app = FastAPI(title="MORP API", version="0.7.0")
+app = FastAPI(title="MORP API", version="0.8.0")
 job_manager = ExperimentJobManager(ROOT)
 profile_store = AlgorithmProfileStore(ROOT)
 app.add_middleware(
@@ -498,6 +499,100 @@ def download_experiment_file(job_id: str, filename: str):
     if path is None:
         raise HTTPException(404, "Experiment output file not found or job is not complete")
     return FileResponse(path, filename=filename)
+
+
+@app.get("/api/v1/reports/jobs")
+def list_report_jobs(limit: int = Query(default=50, ge=1, le=100)):
+    """List completed experiment jobs and their available ProofMark report status."""
+    rows = []
+    for state in job_manager.list(limit):
+        if state.get("status") != "completed":
+            continue
+        job_id = str(state.get("job_id", ""))
+        if not re.fullmatch(r"[A-Fa-f0-9]{12}", job_id):
+            continue
+        report_dir = ROOT / "results_reports" / job_id
+        proof_path = report_dir / "report.proof.json"
+        report_available = proof_path.is_file()
+        report_id = None
+        pdf_sha256 = None
+        integrity_valid = None
+        if report_available:
+            try:
+                proof = json.loads(proof_path.read_text(encoding="utf-8"))
+                report_id = proof.get("report_id")
+                pdf_sha256 = proof.get("report", {}).get("pdf_sha256")
+                integrity_valid = verify_research_report(report_dir).get("integrity_valid")
+            except (OSError, json.JSONDecodeError):
+                integrity_valid = False
+        rows.append({
+            "job": state,
+            "report_available": report_available,
+            "report_id": report_id,
+            "pdf_sha256": pdf_sha256,
+            "integrity_valid": integrity_valid,
+        })
+    return rows
+
+
+@app.post("/api/v1/reports/jobs/{job_id}/generate")
+def generate_job_research_report(job_id: str):
+    """Generate a ProofMark PDF package from a completed, integrity-checked experiment."""
+    if not re.fullmatch(r"[A-Fa-f0-9]{12}", job_id):
+        raise HTTPException(422, "invalid experiment job identifier")
+    state = job_manager.get(job_id)
+    if state is None:
+        raise HTTPException(404, "Experiment job not found")
+    if state.get("status") != "completed":
+        raise HTTPException(409, "A research report can only be generated after completion")
+    experiment_dir = Path(state["output_dir"]).resolve()
+    if not experiment_dir.is_relative_to(job_manager.results_root.resolve()):
+        raise HTTPException(400, "Experiment output path is outside the results archive")
+    report_dir = ROOT / "results_reports" / job_id
+    try:
+        return generate_research_report(
+            experiment_dir,
+            report_dir,
+            project_root=ROOT,
+        )
+    except (ValueError, OSError, json.JSONDecodeError, RuntimeError) as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@app.get("/api/v1/reports/jobs/{job_id}/verify")
+def verify_job_research_report(job_id: str):
+    if not re.fullmatch(r"[A-Fa-f0-9]{12}", job_id):
+        raise HTTPException(422, "invalid experiment job identifier")
+    state = job_manager.get(job_id)
+    if state is None:
+        raise HTTPException(404, "Experiment job not found")
+    report_dir = ROOT / "results_reports" / job_id
+    result = verify_research_report(report_dir)
+    if result.get("status") == "proof_missing":
+        raise HTTPException(404, "Research report has not been generated")
+    return result
+
+
+@app.get("/api/v1/reports/jobs/{job_id}/files/{filename}")
+def download_job_research_report_file(job_id: str, filename: str):
+    if not re.fullmatch(r"[A-Fa-f0-9]{12}", job_id):
+        raise HTTPException(422, "invalid experiment job identifier")
+    if filename not in {
+        "report.pdf",
+        "report.proof.json",
+        "report.qr.png",
+        "provenance.json",
+        "provenance.sig.json",
+    }:
+        raise HTTPException(404, "Report file not found")
+    state = job_manager.get(job_id)
+    if state is None or state.get("status") != "completed":
+        raise HTTPException(404, "Completed experiment not found")
+    path = (ROOT / "results_reports" / job_id / filename).resolve()
+    if not path.is_relative_to((ROOT / "results_reports").resolve()) or not path.is_file():
+        raise HTTPException(404, "Report file not found")
+    media_type = "application/pdf" if filename.endswith(".pdf") else None
+    return FileResponse(path, filename=filename, media_type=media_type)
 
 
 @app.post("/api/v1/statistics/wilcoxon")

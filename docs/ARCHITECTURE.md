@@ -19,3 +19,11 @@ polling endpoints. The batch runner emits run-started, optimizer-progress and ru
 events. The completed run archive is written to CSV/JSON, with a final `job_status.json`
 manifest. Active state is in memory; completed and failed manifests are loaded on API restart.
 This is a local single-process execution model, not a distributed queue or parallel scheduler.
+
+
+## v0.8.0 Research Report Studio
+
+The reporting package converts completed, provenance-verified experiment folders into PDF
+reports and detached proof packages. Report packages are stored separately under
+`results_reports/<job_id>/` so report generation does not mutate the source experiment folder.
+The web API exposes report listing, generation, verification and allow-listed file downloads.

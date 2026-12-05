@@ -217,7 +217,7 @@ def run_experiment_suite(
         "algorithm_configurations": algorithm_configurations,
         "benchmarks": benchmark_names,
         "seed_policy": "same seed sequence for each algorithm on each benchmark",
-        "platform_version": "0.7.0",
+        "platform_version": "0.8.0",
         "experiment_metadata": experiment_metadata or {},
     }
     _write_csv(destination / "runs.csv", run_rows)

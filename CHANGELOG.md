@@ -6,6 +6,20 @@ MORP-File-ID: MORP-FILE-890AED548D8D944A
 
 # Changelog
 
+## 0.8.0 — ProofMark & Research Report Studio
+
+- Added an operational report-generation module that converts completed, integrity-verified experiment archives into print-ready PDF reports.
+- Added visible diagonal PDF watermarking, report-ID footers, PDF metadata and an embedded QR proof payload.
+- Added `report.proof.json` with source experiment Merkle root, source manifest digest, final PDF SHA-256 and QR digest.
+- Added a detached provenance manifest for each report package, with optional Ed25519 signing.
+- Added report verification for PDF, QR and report-folder integrity.
+- Added PNG/JPEG ProofMark utility with visible overlay and non-rendered metadata marker.
+- Added `morp-report` CLI and report-generation, verification and download API endpoints.
+- Added a Research Report Studio view to the local web interface.
+- Added report-generation, tamper-detection and image-marking tests.
+- Documented watermark limitations; PAdES, C2PA, PDF/A and hosted verification are not claimed in this release.
+
+
 ## 0.7.0 — Provenance & Ownership Core
 
 - Added SPDX copyright and Apache-2.0 identifiers plus deterministic MORP-File-ID markers to comment-capable project files, with REUSE DEP5 fallback coverage for non-commentable formats.

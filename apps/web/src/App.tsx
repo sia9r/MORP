@@ -80,6 +80,35 @@ type ProvenanceVerification = {
 };
 type ProjectProvenance = { status: string; integrity_scope: string; manifest: ProvenanceManifest };
 type ProvenanceJobRow = { job: Job; verification: ProvenanceVerification };
+type ReportJobRow = {
+  job: Job;
+  report_available: boolean;
+  report_id: string | null;
+  pdf_sha256: string | null;
+  integrity_valid: boolean | null;
+};
+type ReportVerification = {
+  status: string;
+  integrity_valid: boolean;
+  report_id: string | null;
+  pdf_valid: boolean;
+  qr_valid: boolean;
+  source_merkle_root?: string | null;
+  report_merkle_root?: string | null;
+  signature_present?: boolean;
+  signature_valid?: boolean | null;
+  identity_trusted?: boolean | null;
+  message?: string;
+};
+type ReportGeneration = {
+  report_id: string;
+  files: string[];
+  pdf_sha256: string;
+  source_merkle_root: string;
+  report_merkle_root: string;
+  signed: boolean;
+};
+
 
 type AnalyticsPoint = {
   nfe: number; mean_best: number; median_best: number; q25_best: number; q75_best: number;
@@ -115,7 +144,7 @@ type AnalyticsPayload = {
   diversity_definition: string;
   warnings: string[];
 };
-type View = "Overview" | "Experiments" | "Algorithms" | "Benchmarks" | "Statistics" | "Analytics" | "Ablation" | "Provenance";
+type View = "Overview" | "Experiments" | "Algorithms" | "Benchmarks" | "Statistics" | "Analytics" | "Ablation" | "Reports" | "Provenance";
 const API = "/api/v1";
 
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
@@ -308,7 +337,7 @@ function MetricLineChart({
 }
 
 export default function App() {
-  const [meta, setMeta] = useState<Meta>({ name: "MORP", author: "sia9r", version: "0.7.0" });
+  const [meta, setMeta] = useState<Meta>({ name: "MORP", author: "sia9r", version: "0.8.0" });
   const [status, setStatus] = useState("Connecting");
   const [view, setView] = useState<View>("Overview");
   const [algorithms, setAlgorithms] = useState<Algorithm[]>([]);
@@ -352,6 +381,13 @@ export default function App() {
   const [provenanceLoading, setProvenanceLoading] = useState(false);
   const [provenanceError, setProvenanceError] = useState("");
   const [provenanceRefresh, setProvenanceRefresh] = useState(0);
+  const [reportRows, setReportRows] = useState<ReportJobRow[]>([]);
+  const [reportsLoading, setReportsLoading] = useState(false);
+  const [reportBusyId, setReportBusyId] = useState("");
+  const [reportError, setReportError] = useState("");
+  const [reportNotice, setReportNotice] = useState("");
+  const [reportVerification, setReportVerification] = useState<Record<string, ReportVerification>>({});
+
   const [ablationName, setAblationName] = useState("pso_component_ablation");
   const [ablationBenchmarks, setAblationBenchmarks] = useState<string[]>([]);
   const [ablationProfileId, setAblationProfileId] = useState("");
@@ -435,6 +471,24 @@ export default function App() {
       .finally(() => { if (alive) setAnalyticsLoading(false); });
     return () => { alive = false; };
   }, [view, selectedAnalyticsJobId]);
+
+  useEffect(() => {
+    if (view !== "Reports") return;
+    let alive = true;
+    setReportsLoading(true);
+    setReportError("");
+    api<ReportJobRow[]>("/reports/jobs?limit=50")
+      .then(rows => {
+        if (alive) setReportRows(rows);
+      })
+      .catch((error: Error) => {
+        if (alive) setReportError(error.message || "Could not load report archive");
+      })
+      .finally(() => {
+        if (alive) setReportsLoading(false);
+      });
+    return () => { alive = false; };
+  }, [view]);
 
   useEffect(() => {
     if (view !== "Provenance") return;
@@ -534,7 +588,7 @@ export default function App() {
   const nav = [
     ["Overview", LayoutDashboard], ["Experiments", FlaskConical],
     ["Algorithms", BrainCircuit], ["Benchmarks", Boxes], ["Statistics", Sigma],
-    ["Analytics", LineChart], ["Ablation", GitCompare], ["Provenance", ShieldCheck],
+    ["Analytics", LineChart], ["Ablation", GitCompare], ["Reports", FileText], ["Provenance", ShieldCheck],
   ] as const;
 
   const toggle = (value: string, selected: string[], setter: (v: string[]) => void) => {
@@ -557,6 +611,47 @@ export default function App() {
     } catch (e) {
       setError(e instanceof Error ? e.message : "Experiment could not be started");
     } finally { setStarting(false); }
+  };
+
+  const generateResearchReport = async (jobId: string) => {
+    setReportBusyId(jobId);
+    setReportError("");
+    setReportNotice("");
+    try {
+      const result = await api<ReportGeneration>(`/reports/jobs/${jobId}/generate`, {
+        method: "POST",
+      });
+      setReportRows(current => current.map(row => row.job.job_id === jobId
+        ? {
+            ...row,
+            report_available: true,
+            report_id: result.report_id,
+            pdf_sha256: result.pdf_sha256,
+            integrity_valid: true,
+          }
+        : row));
+      setReportNotice(`Generated ${result.report_id}. The PDF and proof package are ready.`);
+    } catch (error) {
+      setReportError(error instanceof Error ? error.message : "Report generation failed");
+    } finally {
+      setReportBusyId("");
+    }
+  };
+
+  const verifyResearchReport = async (jobId: string) => {
+    setReportBusyId(jobId);
+    setReportError("");
+    try {
+      const result = await api<ReportVerification>(`/reports/jobs/${jobId}/verify`);
+      setReportVerification(current => ({ ...current, [jobId]: result }));
+      setReportRows(current => current.map(row => row.job.job_id === jobId
+        ? { ...row, integrity_valid: result.integrity_valid }
+        : row));
+    } catch (error) {
+      setReportError(error instanceof Error ? error.message : "Report verification failed");
+    } finally {
+      setReportBusyId("");
+    }
   };
 
   const refreshAnalyticsArchive = async () => {
@@ -762,7 +857,7 @@ export default function App() {
         </header>
 
         {view === "Overview" && <section className="page-content">
-          <div className="eyebrow">SCIENTIFIC COMPUTING ENVIRONMENT / V0.7.0</div>
+          <div className="eyebrow">SCIENTIFIC COMPUTING ENVIRONMENT / V0.8.0</div>
           <div className="page-title-row"><div><h1>{meta.name} <span>Research Platform</span></h1><p className="lead">Design algorithms. Build controlled experiments. Inspect search behavior. Evaluate evidence.</p></div><button className="primary-button" onClick={() => setView("Experiments")}><Play size={16}/> Open Experiment Studio</button></div>
           <div className="hero-panel"><div className="hero-copy"><span className="hero-tag"><Zap size={13}/> EXPERIMENT ANALYTICS IS LIVE</span><h2>From algorithm idea<br/>to <em>reproducible evidence.</em></h2><p>Run controlled experiments, compare convergence and population spread, inspect paired statistical tests, and perform PSO component ablations.</p><button className="hero-link" onClick={() => setView("Experiments")}>Configure an experiment <ChevronRight size={16}/></button></div><div className="hero-visual"><div className="orbit orbit-a"/><div className="orbit orbit-b"/><div className="orbit-core"><Atom size={54}/></div><span className="orbit-node node-a"/><span className="orbit-node node-b"/><span className="orbit-node node-c"/></div></div>
           <div className="section-heading"><div><small>PLATFORM SNAPSHOT</small><h3>Research modules</h3></div><span>Modular · Extensible · Reproducible</span></div>
@@ -1285,6 +1380,70 @@ export default function App() {
             </aside>
           </div>
           <div className="honesty-note"><CheckCircle2 size={17}/><span>This release implements component ablation for the current global-best PSO only. It does not claim generic ablation support for every algorithm. Component effects are conditional on the tested problem set, parameter values, seeds and evaluation budget.</span></div>
+        </section>}
+
+        {view === "Reports" && <section className="page-content">
+          <div className="eyebrow">PUBLICATION / PROOFMARK / REPORT INTEGRITY</div>
+          <div className="page-title-row">
+            <div>
+              <h1>Research <span>Report Studio</span></h1>
+              <p className="lead">Generate a print-ready, visibly watermarked PDF from a completed experiment whose source manifest passes integrity verification.</p>
+            </div>
+            <button className="ghost-button" onClick={() => setView("Provenance")}><ShieldCheck size={15}/> Open Provenance Center</button>
+          </div>
+          <div className="provenance-intro panel">
+            <div className="provenance-intro-icon"><FileText size={23}/></div>
+            <div>
+              <b>One report, a verifiable evidence package</b>
+              <p>Each report includes a diagonal page watermark, report ID footer, QR proof payload, PDF SHA-256 sidecar and a separate report-folder manifest. The source experiment must pass its existing provenance check before report generation.</p>
+            </div>
+          </div>
+          {reportError && <div className="error-banner">{reportError}</div>}
+          {reportNotice && <div className="honesty-note"><CheckCircle2 size={16}/><span>{reportNotice}</span></div>}
+          {reportsLoading && <div className="panel provenance-loading"><RefreshCw size={17} className="spin"/> Loading completed experiment archive…</div>}
+          <div className="section-heading provenance-section-heading">
+            <div><small>COMPLETED EXPERIMENTS</small><h3>Report archive</h3></div>
+            <span>{reportRows.length} experiments available</span>
+          </div>
+          <div className="panel provenance-table-panel">
+            {reportRows.length === 0 && !reportsLoading
+              ? <div className="analytics-empty"><FileText size={26}/><b>No completed experiments available</b><p>Complete an experiment first. Its archived results can then be turned into a ProofMark report.</p><button className="primary-button" onClick={() => setView("Experiments")}>Open Experiment Studio</button></div>
+              : <div className="table-wrap"><table>
+                  <thead><tr><th>EXPERIMENT</th><th>TYPE</th><th>STATUS</th><th>REPORT ID</th><th>ARTIFACTS / ACTIONS</th></tr></thead>
+                  <tbody>{reportRows.map(row => {
+                    const jobId = row.job.job_id;
+                    const verification = reportVerification[jobId];
+                    const busy = reportBusyId === jobId;
+                    return <tr key={jobId}>
+                      <td><b>{row.job.experiment_name}</b><small className="provenance-job-id">{jobId}</small></td>
+                      <td>{row.job.study_type || "standard"}</td>
+                      <td>
+                        <span className={`provenance-state ${verification ? (verification.integrity_valid ? "verified" : "failed") : row.integrity_valid === false ? "failed" : row.report_available ? "legacy" : "neutral"}`}>
+                          {verification ? (verification.integrity_valid ? "INTEGRITY VERIFIED" : "INTEGRITY FAILED") : row.report_available ? "REPORT AVAILABLE" : "READY"}
+                        </span>
+                        {verification && <small className="provenance-issue">{verification.status}</small>}
+                      </td>
+                      <td className="mono">{row.report_id || "Not generated"}</td>
+                      <td>
+                        <div className="report-actions">
+                          <button className="ghost-button" disabled={busy} onClick={() => generateResearchReport(jobId)}>
+                            {busy && !verification ? <RefreshCw size={13} className="spin"/> : <FileText size={13}/>}
+                            {row.report_available ? "Regenerate" : "Generate PDF"}
+                          </button>
+                          {row.report_available && <>
+                            <a className="provenance-download" href={`${API}/reports/jobs/${jobId}/files/report.pdf`}><Download size={13}/> PDF</a>
+                            <a className="provenance-download" href={`${API}/reports/jobs/${jobId}/files/report.proof.json`}><FileCheck2 size={13}/> Proof</a>
+                            <a className="provenance-download" href={`${API}/reports/jobs/${jobId}/files/report.qr.png`}><Download size={13}/> QR</a>
+                            <button className="ghost-button" disabled={busy} onClick={() => verifyResearchReport(jobId)}><ShieldCheck size={13}/> Verify</button>
+                          </>}
+                        </div>
+                        {row.pdf_sha256 && <small className="provenance-job-id">PDF SHA-256: {row.pdf_sha256.slice(0, 18)}…</small>}
+                      </td>
+                    </tr>;
+                  })}</tbody>
+                </table></div>}
+          </div>
+          <div className="honesty-note"><AlertTriangle size={16}/><span>Visible watermarks and embedded metadata are attribution aids, not unremovable anti-copying controls. The report proof and manifest detect changes only when compared with a trusted retained copy; a hash alone does not establish legal ownership. Optional Ed25519 signing is available through the command line.</span></div>
         </section>}
 
         {view === "Provenance" && <section className="page-content">

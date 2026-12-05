@@ -27,6 +27,7 @@ DEFAULT_EXCLUDED_DIRS = {
     "venv",
     "node_modules",
     "results",
+    "results_reports",
     "dist",
     "build",
     "__pycache__",
