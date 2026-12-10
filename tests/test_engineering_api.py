@@ -82,5 +82,5 @@ def test_engineering_catalog_endpoint_is_v014():
     response = client.get("/api/v1/engineering/catalog")
     assert response.status_code == 200
     payload = response.json()
-    assert payload["release"] == "0.16.0"
+    assert payload["release"] == "0.17.0"
     assert len(payload["problems"]) == 13

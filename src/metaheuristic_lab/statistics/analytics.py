@@ -68,7 +68,7 @@ def _build_report(payload: dict[str, Any]) -> str:
         f"- Algorithms: {payload['protocol']['algorithm_count']}",
         f"- Benchmarks: {payload['protocol']['benchmark_count']}",
         f"- Runs per algorithm/benchmark (nominal): {payload['protocol']['runs']}",
-        f"- Dimension: {payload['protocol']['dimension']}",
+        f"- Dimensions: {', '.join(str(value) for value in payload['protocol'].get('dimensions', [payload['protocol']['dimension']]))}",
         f"- Objective-evaluation budget: {payload['protocol']['max_evals']}",
         f"- Seed policy: {payload['protocol']['seed_policy']}",
         "",
@@ -193,15 +193,24 @@ def analyze_experiment_directory(directory: str | Path) -> dict[str, Any]:
     experiment_name = root.name
 
     algorithm_names: dict[str, str] = {}
+    observed_dimensions = sorted({
+        int(float(row.get("dimension") or config.get("dimension", 0)))
+        for row in run_rows
+    })
+    multi_dimension = len(observed_dimensions) > 1
     benchmark_names = set()
+    benchmark_dimensions: dict[str, int] = {}
     grouped_runs: dict[tuple[str, str], list[dict[str, Any]]] = {}
     by_benchmark_algorithm_seed: dict[tuple[str, str], dict[int, float]] = {}
 
     for row in run_rows:
         algorithm_id = _algorithm_key(row)
         algorithm_names[algorithm_id] = row.get("algorithm") or algorithm_id
-        benchmark = row.get("function") or "unknown"
+        function_name = row.get("function") or "unknown"
+        dimension_value = int(float(row.get("dimension") or config.get("dimension", 0)))
+        benchmark = f"{function_name} (D={dimension_value})" if multi_dimension else function_name
         benchmark_names.add(benchmark)
+        benchmark_dimensions[benchmark] = dimension_value
         key = (benchmark, algorithm_id)
         grouped_runs.setdefault(key, []).append(row)
         seed = int(float(row.get("seed", row.get("run", "0"))))
@@ -224,6 +233,7 @@ def analyze_experiment_directory(directory: str | Path) -> dict[str, Any]:
                 "algorithm_id": algorithm_id,
                 "algorithm": algorithm_names[algorithm_id],
                 "benchmark": benchmark,
+                "dimension": benchmark_dimensions[benchmark],
                 "runs": len(values),
                 "best_fitness": min(values),
                 "worst_fitness": max(values),
@@ -247,6 +257,7 @@ def analyze_experiment_directory(directory: str | Path) -> dict[str, Any]:
             rank_values[item["algorithm_id"]].append(float(rank))
             benchmark_rank_rows.append({
                 "benchmark": benchmark,
+                "dimension": benchmark_dimensions[benchmark],
                 "algorithm_id": item["algorithm_id"],
                 "algorithm": item["algorithm"],
                 "mean_fitness": item["mean_fitness"],
@@ -354,7 +365,9 @@ def analyze_experiment_directory(directory: str | Path) -> dict[str, Any]:
     grouped_traces: dict[tuple[str, str, str], list[dict[str, Any]]] = {}
     for row in convergence_rows:
         algorithm_id = _algorithm_key(row)
-        benchmark = row.get("function") or "unknown"
+        function_name = row.get("function") or "unknown"
+        dimension_value = int(float(row.get("dimension") or config.get("dimension", 0)))
+        benchmark = f"{function_name} (D={dimension_value})" if multi_dimension else function_name
         run_id = row.get("seed") or row.get("run") or "0"
         grouped_traces.setdefault((benchmark, algorithm_id, run_id), []).append(row)
 
@@ -432,6 +445,7 @@ def analyze_experiment_directory(directory: str | Path) -> dict[str, Any]:
             })
         curves.append({
             "benchmark": benchmark,
+            "dimension": benchmark_dimensions.get(benchmark),
             "algorithm_id": algorithm_id,
             "algorithm": algorithm_names.get(algorithm_id, algorithm_id),
             "runs": len(runs_for_curve),
@@ -463,6 +477,7 @@ def analyze_experiment_directory(directory: str | Path) -> dict[str, Any]:
             "benchmark_count": len(benchmark_names),
             "runs": int(config.get("runs", 0)),
             "dimension": int(config.get("dimension", 0)),
+            "dimensions": observed_dimensions or list(config.get("dimensions", [config.get("dimension", 0)])),
             "max_evals": max_evals,
             "seed_policy": config.get("seed_policy", "paired seed sequence"),
         },

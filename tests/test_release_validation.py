@@ -136,7 +136,9 @@ def test_release_audit_writes_machine_readable_report_and_integrity_manifest(tmp
     }
     assert (output / "release_audit.json").is_file()
     assert (output / "release_audit.md").is_file()
-    assert verify_manifest(output)["integrity_valid"] is True
+    verified = verify_manifest(output)
+    assert verified["integrity_valid"] is True
+    assert verified["manifest"]["project"]["version"] == "0.17.0"
 
 
 def test_release_audit_rejects_invalid_protocol_parameters():

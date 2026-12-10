@@ -39,6 +39,7 @@ from metaheuristic_lab.benchmarks.opfunu_provider import (
 )
 from metaheuristic_lab.experiments.batch import run_experiment_suite
 from metaheuristic_lab.experiments.jobs import ExperimentJobManager
+from metaheuristic_lab.experiments.planner import build_experiment_plan, normalize_dimensions
 from metaheuristic_lab.statistics.nonparametric import wilcoxon_paired, friedman_test, holm_adjust
 from metaheuristic_lab.statistics.analytics import analyze_experiment_directory
 from metaheuristic_lab.provenance import build_manifest, verify_manifest, write_manifest
@@ -50,7 +51,7 @@ from metaheuristic_lab.engineering.multiobjective import run_nsga2
 from metaheuristic_lab.research.studies import run_research_study
 
 ROOT = Path(__file__).resolve().parents[2]
-app = FastAPI(title="MORP API", version="0.16.0")
+app = FastAPI(title="MORP API", version="0.17.0")
 job_manager = ExperimentJobManager(ROOT)
 profile_store = AlgorithmProfileStore(ROOT)
 app.add_middleware(
@@ -83,6 +84,8 @@ class ExperimentRequest(BaseModel):
     algorithms: list[str] = Field(min_length=1)
     benchmarks: list[str] = Field(min_length=1)
     dimension: int = Field(default=30, ge=2, le=10000)
+    dimensions: list[int] | None = Field(default=None, min_length=1, max_length=20)
+    algorithm_parameters: dict[str, dict[str, int | float | bool | str]] = Field(default_factory=dict)
     runs: int = Field(default=5, ge=1, le=1000)
     max_evals: int = Field(default=15000, ge=1, le=10_000_000)
     population_size: int = Field(default=30, ge=2, le=10000)
@@ -597,6 +600,56 @@ def evaluate(name: str, req: EvalRequest):
         raise HTTPException(422, str(exc)) from exc
 
 
+def _normalize_plugin_parameters(
+    base_algorithm: str,
+    values: dict[str, int | float | bool | str],
+) -> dict[str, int | float | bool | str]:
+    """Validate numeric overrides against a plugin's declared parameter schema."""
+    registry = get_algorithm_registry()
+    schema = list(registry.info(base_algorithm).parameters)
+    if not schema and values:
+        raise ValueError(f"algorithm {base_algorithm!r} does not expose a parameter schema")
+    specs = {str(item["key"]): item for item in schema}
+    unknown = sorted(set(values) - set(specs))
+    if unknown:
+        raise ValueError(f"unsupported parameters for {base_algorithm}: {', '.join(unknown)}")
+    normalized: dict[str, int | float | bool | str] = {}
+    for key, spec in specs.items():
+        raw = values.get(key, spec.get("default"))
+        if raw is None:
+            if spec.get("required", True):
+                raise ValueError(f"missing required parameter {key!r} for {base_algorithm}")
+            continue
+        kind = str(spec.get("type", "number"))
+        if kind == "boolean":
+            if not isinstance(raw, bool):
+                raise ValueError(f"{key} must be a boolean")
+            normalized[key] = raw
+        elif kind == "string":
+            if not isinstance(raw, str):
+                raise ValueError(f"{key} must be a string")
+            normalized[key] = raw
+        elif kind == "select":
+            if raw not in spec.get("options", []):
+                raise ValueError(f"{key} must be one of the declared options")
+            normalized[key] = raw
+        else:
+            if isinstance(raw, bool) or not isinstance(raw, (int, float)):
+                raise ValueError(f"{key} must be numeric")
+            value = float(raw)
+            if "min" in spec and value < float(spec["min"]):
+                raise ValueError(f"{key} must be >= {spec['min']}")
+            if "max" in spec and value > float(spec["max"]):
+                raise ValueError(f"{key} must be <= {spec['max']}")
+            if kind == "integer":
+                if not value.is_integer():
+                    raise ValueError(f"{key} must be an integer")
+                normalized[key] = int(value)
+            else:
+                normalized[key] = value
+    return normalized
+
+
 def _validate_experiment_request(
     req: ExperimentRequest,
 ) -> dict[str, dict[str, object]]:
@@ -604,6 +657,10 @@ def _validate_experiment_request(
         raise HTTPException(422, "algorithm selections must be unique")
     if len(set(req.benchmarks)) != len(req.benchmarks):
         raise HTTPException(422, "benchmark selections must be unique")
+    try:
+        normalize_dimensions(req.dimension, req.dimensions)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
 
     algorithm_registry = get_algorithm_registry()
     profiles = {item["id"]: item for item in profile_store.list()}
@@ -611,16 +668,34 @@ def _validate_experiment_request(
     unknown_algorithms = sorted(set(req.algorithms) - known_ids)
     if unknown_algorithms:
         raise HTTPException(422, f"unknown algorithms: {', '.join(unknown_algorithms)}")
-
-    known_benchmarks = set(get_benchmark_registry(req.dimension))
-    unknown_benchmarks = sorted(set(req.benchmarks) - known_benchmarks)
-    if unknown_benchmarks:
-        raise HTTPException(422, f"unknown benchmarks: {', '.join(unknown_benchmarks)}")
+    unknown_parameter_targets = sorted(set(req.algorithm_parameters) - set(req.algorithms))
+    if unknown_parameter_targets:
+        raise HTTPException(
+            422,
+            "algorithm_parameters contains unselected algorithms: "
+            + ", ".join(unknown_parameter_targets),
+        )
 
     configurations = profile_store.configurations(req.algorithms)
     for algorithm_id in req.algorithms:
         profile = configurations.get(algorithm_id)
         base_algorithm = str(profile["base_algorithm"]) if profile else algorithm_id
+        overrides = dict(req.algorithm_parameters.get(algorithm_id, {}))
+        if overrides:
+            try:
+                base_values = dict(profile.get("parameters", {})) if profile else {}
+                if base_algorithm in ALGORITHM_CATALOG:
+                    normalized = normalize_parameters(base_algorithm, {**base_values, **overrides})
+                else:
+                    normalized = _normalize_plugin_parameters(base_algorithm, {**base_values, **overrides})
+            except ValueError as exc:
+                raise HTTPException(422, str(exc)) from exc
+            info = algorithm_registry.info(base_algorithm)
+            configurations[algorithm_id] = {
+                "name": str(profile["name"]) if profile else info.display_name,
+                "base_algorithm": base_algorithm,
+                "parameters": normalized,
+            }
         factory = algorithm_registry.factory(base_algorithm)
         minimum = int(getattr(factory, "minimum_population_size", 1))
         try:
@@ -629,15 +704,34 @@ def _validate_experiment_request(
             signature = {}
         if "population_size" in signature:
             effective_size = int(
-                (profile or {}).get("parameters", {}).get("population_size", req.population_size)
+                (configurations.get(algorithm_id) or {}).get("parameters", {}).get(
+                    "population_size", req.population_size
+                )
             )
             if effective_size < minimum:
-                raise HTTPException(
-                    422, f"{base_algorithm} requires population_size >= {minimum}"
-                )
+                raise HTTPException(422, f"{base_algorithm} requires population_size >= {minimum}")
             if req.max_evals < minimum:
                 raise HTTPException(422, f"{base_algorithm} requires max_evals >= {minimum}")
     return configurations
+
+
+def _experiment_plan_for_request(
+    req: ExperimentRequest,
+    algorithm_configurations: dict[str, dict[str, object]],
+) -> dict[str, Any]:
+    try:
+        return build_experiment_plan(
+            algorithm_names=req.algorithms,
+            benchmark_names=req.benchmarks,
+            dimension=req.dimension,
+            dimensions=req.dimensions,
+            runs=req.runs,
+            max_evals=req.max_evals,
+            population_size=req.population_size,
+            algorithm_configurations=algorithm_configurations,
+        )
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
 
 
 
@@ -867,9 +961,19 @@ def create_engineering_custom_problem(req: CustomEngineeringProblemRequest):
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
 
+@app.post("/api/v1/experiments/plan")
+def plan_experiment(req: ExperimentRequest):
+    """Validate and preview the complete algorithm × benchmark × dimension matrix."""
+    algorithm_configurations = _validate_experiment_request(req)
+    return _experiment_plan_for_request(req, algorithm_configurations)
+
+
 @app.post("/api/v1/experiments/run")
 def run_experiment(req: ExperimentRequest):
     algorithm_configurations = _validate_experiment_request(req)
+    plan = _experiment_plan_for_request(req, algorithm_configurations)
+    if not plan["is_valid"]:
+        raise HTTPException(422, {"message": "experiment matrix contains incompatible cells", "plan": plan})
     if not re.fullmatch(r"[A-Za-z0-9_-]+", req.experiment_name):
         raise HTTPException(422, "experiment_name may contain only letters, numbers, '_' and '-'")
     destination = ROOT / "results" / req.experiment_name
@@ -877,7 +981,7 @@ def run_experiment(req: ExperimentRequest):
         return run_experiment_suite(
             algorithm_names=req.algorithms,
             benchmark_names=req.benchmarks,
-            dimension=req.dimension,
+            dimension=req.dimensions or req.dimension,
             runs=req.runs,
             max_evals=req.max_evals,
             population_size=req.population_size,
@@ -1015,6 +1119,9 @@ def create_pso_ablation_job(req: AblationRequest):
 @app.post("/api/v1/experiments/jobs", status_code=202)
 def create_experiment_job(req: ExperimentRequest):
     algorithm_configurations = _validate_experiment_request(req)
+    plan = _experiment_plan_for_request(req, algorithm_configurations)
+    if not plan["is_valid"]:
+        raise HTTPException(422, {"message": "experiment matrix contains incompatible cells", "plan": plan})
     if not re.fullmatch(r"[A-Za-z0-9_-]+", req.experiment_name):
         raise HTTPException(422, "experiment_name may contain only letters, numbers, '_' and '-'")
     try:

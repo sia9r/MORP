@@ -6,6 +6,17 @@ MORP-File-ID: MORP-FILE-890AED548D8D944A
 
 # Changelog
 
+## 0.17.0 — Universal Experiment Builder
+
+- Added a server-side experiment planner that expands the selected algorithms, benchmark functions and dimensions into an explicit compatibility-checked matrix before execution.
+- Added multi-dimension execution to the existing deterministic batch runner while retaining the legacy single-dimension request contract.
+- Added dimension-aware run and convergence records, summaries, progress events and analytics grouping so results from different dimensions are never pooled as if they were the same benchmark condition.
+- Added per-algorithm schema-typed parameter overrides (numeric, boolean, string and select) validated against built-in or plugin-declared parameter schemas; saved profiles remain supported and may be overridden per experiment.
+- Added `/api/v1/experiments/plan` for preflight preview and compatibility diagnostics, and made both synchronous and background execution routes reject invalid or over-budget plans before launching work.
+- Added Experiment Studio dimension-set entry, per-algorithm parameter controls, server-validated matrix preview and live dimension monitoring.
+- Added regression coverage for matrix expansion, dimension-aware execution/analytics, parameter validation and planning API behavior.
+- Retained the existing single-objective continuous `ContinuousProblem` execution boundary; multiobjective/discrete CEC Tracks and the separate constrained engineering solver are not silently treated as compatible with this runner.
+
 ## 0.16.0 — CEC & Multi-Benchmark Explorer
 
 - Extended benchmark suite status with dynamically discovered `morp.benchmarks` plugin suites, actual function counts and declared provider/license metadata.

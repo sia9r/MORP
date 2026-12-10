@@ -112,4 +112,6 @@ def test_engineering_audit_writer_emits_verifiable_provenance(tmp_path):
     assert json_path.is_file()
     assert markdown_path.is_file()
     assert manifest_path.is_file()
-    assert verify_manifest(tmp_path)["integrity_valid"] is True
+    verified = verify_manifest(tmp_path)
+    assert verified["integrity_valid"] is True
+    assert verified["manifest"]["project"]["version"] == "0.17.0"

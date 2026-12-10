@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from metaheuristic_lab.engineering.registry import get_engineering_registry
-from metaheuristic_lab.provenance import write_manifest
+from metaheuristic_lab.provenance import read_project_metadata, write_manifest
 
 
 def run_engineering_catalog_audit(*, tolerance: float = 1e-7) -> dict[str, Any]:
@@ -217,10 +217,12 @@ def write_engineering_audit(
     lines.extend(f"- {item}" for item in report["protocol"]["limitations"])
     markdown_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
+    project_root = Path(__file__).resolve().parents[3]
     write_manifest(
         destination,
         artifact_type="engineering_catalog_audit",
         output_path=manifest_path,
+        project_metadata=read_project_metadata(project_root),
         context={
             "status": report["status"],
             "summary": report["summary"],

@@ -154,7 +154,7 @@ def test_api_exposes_shared_tag_catalog_and_registry_overview():
     overview = client.get("/api/v1/registry/overview?dimension=5")
     assert overview.status_code == 200
     payload = overview.json()
-    assert payload["project_version"] == "0.16.0"
+    assert payload["project_version"] == "0.17.0"
     assert payload["counts"]["algorithms"] >= 8
     assert payload["counts"]["benchmarks"] >= 17
     assert payload["counts"]["engineering_problems"] == 13

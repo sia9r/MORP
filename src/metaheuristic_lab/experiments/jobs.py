@@ -69,7 +69,11 @@ class ExperimentJobManager:
         if not re.fullmatch(r"[A-Za-z0-9_-]+", experiment_name):
             raise ValueError("experiment_name may contain only letters, numbers, '_' and '-'")
 
-        total_runs = len(config["algorithms"]) * len(config["benchmarks"]) * int(config["runs"])
+        dimensions = config.get("dimensions") or [config.get("dimension", 30)]
+        total_runs = (
+            len(config["algorithms"]) * len(config["benchmarks"])
+            * len(dimensions) * int(config["runs"])
+        )
         output_dir = self.results_root / f"{experiment_name}_{job_id}"
         state: dict[str, Any] = {
             "job_id": job_id,
@@ -81,6 +85,8 @@ class ExperimentJobManager:
             "total_runs": total_runs,
             "current_algorithm": None,
             "current_function": None,
+            "current_dimension": None,
+            "dimensions": list(dimensions),
             "current_run": None,
             "current_seed": None,
             "current_nfe": 0,
@@ -119,6 +125,7 @@ class ExperimentJobManager:
                     state["runtime_seconds"] = None
                 state["current_algorithm"] = event.get("algorithm", state["current_algorithm"])
                 state["current_function"] = event.get("function", state["current_function"])
+                state["current_dimension"] = event.get("dimension", state["current_dimension"])
                 state["current_run"] = event.get("run", state["current_run"])
                 state["current_seed"] = event.get("seed", state["current_seed"])
                 state["current_nfe"] = int(event.get("nfe", state["current_nfe"]))
@@ -144,7 +151,7 @@ class ExperimentJobManager:
             result = run_experiment_suite(
                 algorithm_names=list(config["algorithms"]),
                 benchmark_names=list(config["benchmarks"]),
-                dimension=int(config["dimension"]),
+                dimension=(list(config.get("dimensions") or [int(config["dimension"])])),
                 runs=int(config["runs"]),
                 max_evals=int(config["max_evals"]),
                 population_size=int(config["population_size"]),

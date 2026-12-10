@@ -14,15 +14,16 @@ import {
 } from "lucide-react";
 
 type AlgorithmParameter = {
-  key: string; label: string; type: "integer" | "number";
-  default: number; value: number; min: number; max: number; step: number;
+  key: string; label: string; type: "integer" | "number" | "boolean" | "string" | "select";
+  default: number | boolean | string; value: number | boolean | string;
+  min?: number; max?: number; step?: number; options?: (string | number)[];
   description: string;
 };
 type Algorithm = {
   id: string; name: string; display_name?: string; base_algorithm: string; family: string;
   description: string; role: string; equation: string; update_rule: string;
   pseudocode: string[]; complexity: string; scientific_note: string;
-  parameters: AlgorithmParameter[]; is_custom: boolean;
+  parameters: AlgorithmParameter[]; is_custom: boolean; source?: string;
 };
 type Benchmark = {
   name: string; family: string; dimension: number;
@@ -44,7 +45,7 @@ type SurfaceData = {
   slice_definition: string;
 };
 type SummaryRow = {
-  algorithm: string; function: string; best: number; worst: number; mean: number;
+  algorithm: string; function: string; dimension?: number; best: number; worst: number; mean: number;
   median: number; std_sample: number; mean_absolute_error: number;
   success_count: number; success_rate: number; runs: number;
   mean_runtime_seconds: number; mean_nfe: number;
@@ -53,7 +54,7 @@ type Job = {
   job_id: string; experiment_name: string; study_type?: string;
   status: "queued" | "running" | "completed" | "failed";
   progress_percent: number; completed_runs: number; total_runs: number;
-  current_algorithm: string | null; current_function: string | null; current_run: number | null;
+  current_algorithm: string | null; current_function: string | null; current_dimension?: number | null; dimensions?: number[]; current_run: number | null;
   current_seed: number | null; current_nfe: number; max_evals: number;
   best_fitness: number | null; runtime_seconds: number | null; output_dir: string;
   files: string[]; summary: SummaryRow[]; error: string | null;
@@ -130,6 +131,19 @@ type ReportGeneration = {
 };
 
 
+type ExperimentPlanCell = {
+  algorithm_id: string; base_algorithm: string; benchmark: string; suite: string | null;
+  dimension: number; runs: number; status: "ready" | "incompatible"; reasons: string[];
+};
+type ExperimentPlan = {
+  schema_version: string; is_valid: boolean; dimensions: number[]; algorithms: string[];
+  benchmarks: string[];
+  counts: { algorithm_count: number; benchmark_count: number; dimension_count: number;
+    matrix_cells: number; ready_cells: number; incompatible_cells: number; runs_per_cell: number;
+    total_runs: number; max_evals_per_run: number; aggregate_nfe_budget: number };
+  matrix: ExperimentPlanCell[]; issues: { algorithm_id?: string; benchmark?: string; dimension?: number; scope?: string; reasons: string[] }[];
+  execution_note: string;
+};
 type AnalyticsPoint = {
   nfe: number; mean_best: number; median_best: number; q25_best: number; q75_best: number;
   mean_diversity: number | null; q25_diversity: number | null; q75_diversity: number | null;
@@ -433,7 +447,7 @@ function MetricLineChart({
 }
 
 export default function App() {
-  const [meta, setMeta] = useState<Meta>({ name: "MORP", author: "sia9r", version: "0.16.0" });
+  const [meta, setMeta] = useState<Meta>({ name: "MORP", author: "sia9r", version: "0.17.0" });
   const [status, setStatus] = useState("Connecting");
   const [view, setView] = useState<View>("Overview");
   const [algorithms, setAlgorithms] = useState<Algorithm[]>([]);
@@ -451,6 +465,10 @@ export default function App() {
   const [selectedAlgorithms, setSelectedAlgorithms] = useState<string[]>([]);
   const [selectedBenchmarks, setSelectedBenchmarks] = useState<string[]>([]);
   const [dimension, setDimension] = useState(30);
+  const [experimentDimensions, setExperimentDimensions] = useState("30");
+  const [experimentParameterDraft, setExperimentParameterDraft] = useState<Record<string, Record<string, number | boolean | string>>>({});
+  const [experimentPlan, setExperimentPlan] = useState<ExperimentPlan | null>(null);
+  const [planLoading, setPlanLoading] = useState(false);
   const [runs, setRuns] = useState(3);
   const [maxEvals, setMaxEvals] = useState(15000);
   const [populationSize, setPopulationSize] = useState(30);
@@ -469,7 +487,7 @@ export default function App() {
   const [surfaceError, setSurfaceError] = useState("");
   const [selectedAlgorithmId, setSelectedAlgorithmId] = useState("PSO");
   const [algorithmSearch, setAlgorithmSearch] = useState("");
-  const [algorithmDraft, setAlgorithmDraft] = useState<Record<string, number>>({});
+  const [algorithmDraft, setAlgorithmDraft] = useState<Record<string, number | boolean | string>>({});
   const [profileName, setProfileName] = useState("PSO Custom Profile");
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileMessage, setProfileMessage] = useState("");
@@ -556,7 +574,15 @@ export default function App() {
   const [ablationStarting, setAblationStarting] = useState(false);
   const [ablationError, setAblationError] = useState("");
 
-  const selectedRunCount = selectedAlgorithms.length * selectedBenchmarks.length * runs;
+  const dimensionTokens = experimentDimensions.split(",").map(value => value.trim());
+  const selectedDimensions = [...new Set(dimensionTokens.filter(Boolean).map(Number))];
+  const dimensionsValid = dimensionTokens.length > 0
+    && dimensionTokens.every(value => /^\d+$/.test(value) && Number(value) >= 2 && Number(value) <= 10000)
+    && selectedDimensions.length === dimensionTokens.length
+    && selectedDimensions.length <= 20;
+  const selectedRunCount = dimensionsValid
+    ? selectedAlgorithms.length * selectedBenchmarks.length * selectedDimensions.length * runs
+    : 0;
   const isActive = job?.status === "queued" || job?.status === "running";
 
   useEffect(() => {
@@ -818,20 +844,64 @@ export default function App() {
   ] as const;
 
   const toggle = (value: string, selected: string[], setter: (v: string[]) => void) => {
+    setExperimentPlan(null);
     setter(selected.includes(value) ? selected.filter(x => x !== value) : [...selected, value]);
+  };
+
+  const buildExperimentPayload = () => {
+    const algorithmParameters: Record<string, Record<string, number | boolean | string>> = {};
+    selectedAlgorithms.forEach(id => {
+      const selected = algorithms.find(item => item.id === id);
+      if (!selected?.parameters?.length) return;
+      const values: Record<string, number | boolean | string> = {};
+      selected.parameters.forEach(parameter => {
+        values[parameter.key] = experimentParameterDraft[id]?.[parameter.key]
+          ?? parameter.value ?? parameter.default;
+      });
+      algorithmParameters[id] = values;
+    });
+    return {
+      algorithms: selectedAlgorithms,
+      benchmarks: selectedBenchmarks,
+      dimension: selectedDimensions[0] || dimension,
+      dimensions: selectedDimensions,
+      algorithm_parameters: algorithmParameters,
+      runs, max_evals: maxEvals, population_size: populationSize,
+      seed, experiment_name: experimentName,
+      success_tolerance: Number(successTolerance),
+    };
+  };
+
+  const previewExperiment = async () => {
+    setError(""); setPlanLoading(true);
+    try {
+      if (!dimensionsValid) throw new Error("Enter up to 20 unique dimensions between 2 and 10000, separated by commas.");
+      const plan = await api<ExperimentPlan>("/experiments/plan", {
+        method: "POST", body: JSON.stringify(buildExperimentPayload()),
+      });
+      setExperimentPlan(plan);
+      if (!plan.is_valid) setError(plan.issues.flatMap(item => item.reasons).slice(0, 3).join(" "));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not validate the experiment matrix");
+      setExperimentPlan(null);
+    } finally { setPlanLoading(false); }
   };
 
   const startExperiment = async () => {
     setError(""); setStarting(true);
     try {
+      if (!dimensionsValid) throw new Error("Enter up to 20 unique dimensions between 2 and 10000, separated by commas.");
+      const payload = buildExperimentPayload();
+      const plan = await api<ExperimentPlan>("/experiments/plan", {
+        method: "POST", body: JSON.stringify(payload),
+      });
+      setExperimentPlan(plan);
+      if (!plan.is_valid) {
+        const detail = plan.issues.flatMap(item => item.reasons).slice(0, 4).join(" ");
+        throw new Error(detail || "The experiment matrix is not compatible.");
+      }
       const created = await api<Job>("/experiments/jobs", {
-        method: "POST",
-        body: JSON.stringify({
-          algorithms: selectedAlgorithms, benchmarks: selectedBenchmarks,
-          dimension, runs, max_evals: maxEvals, population_size: populationSize,
-          seed, experiment_name: experimentName,
-          success_tolerance: Number(successTolerance),
-        }),
+        method: "POST", body: JSON.stringify(payload),
       });
       setJob(created); setView("Experiments");
     } catch (e) {
@@ -1067,15 +1137,18 @@ export default function App() {
     setProfileError("");
     setProfileMessage("");
     try {
+      const numericParameters = Object.fromEntries(
+        Object.entries(algorithmDraft).filter((entry): entry is [string, number] => typeof entry[1] === "number"),
+      );
       const payload = {
         name: profileName,
         base_algorithm: selectedAlgorithm.base_algorithm,
-        parameters: algorithmDraft,
+        parameters: numericParameters,
       };
       const saved = mode === "update" && selectedAlgorithm.is_custom
         ? await api<Algorithm>(`/algorithm-profiles/${selectedAlgorithm.id}`, {
             method: "PUT",
-            body: JSON.stringify({ name: profileName, parameters: algorithmDraft }),
+            body: JSON.stringify({ name: profileName, parameters: numericParameters }),
           })
         : await api<Algorithm>("/algorithm-profiles", {
             method: "POST",
@@ -1168,8 +1241,10 @@ export default function App() {
   const landscapeTagOptions = benchmarkTagDefinitions.filter(item => item.group === "landscape");
   const separabilityTagOptions = benchmarkTagDefinitions.filter(item => item.group === "separability");
   const selectedAblationProfile = algorithms.find(item => item.id === ablationProfileId);
-  const ablationParameterValue = (key: string, fallback: number) =>
-    selectedAblationProfile?.parameters.find(parameter => parameter.key === key)?.value ?? fallback;
+  const ablationParameterValue = (key: string, fallback: number) => {
+    const value = selectedAblationProfile?.parameters.find(parameter => parameter.key === key)?.value;
+    return typeof value === "number" ? value : fallback;
+  };
   const analyticsCurvesForBenchmark = useMemo(
     () => (analyticsData?.curves || []).filter(curve => curve.benchmark === analyticsBenchmark),
     [analyticsData, analyticsBenchmark],
@@ -1214,7 +1289,7 @@ export default function App() {
         </header>
 
         {view === "Overview" && <section className="page-content">
-          <div className="eyebrow">SCIENTIFIC COMPUTING ENVIRONMENT / V0.16.0</div>
+          <div className="eyebrow">SCIENTIFIC COMPUTING ENVIRONMENT / V0.17.0</div>
           <div className="page-title-row"><div><h1>{meta.name} <span>Research Platform</span></h1><p className="lead">Design algorithms. Build controlled experiments. Inspect search behavior. Evaluate evidence.</p></div><button className="primary-button" onClick={() => setView("Experiments")}><Play size={16}/> Open Experiment Studio</button></div>
           <div className="hero-panel"><div className="hero-copy"><span className="hero-tag"><Zap size={13}/> EXPERIMENT ANALYTICS IS LIVE</span><h2>From algorithm idea<br/>to <em>reproducible evidence.</em></h2><p>Run controlled experiments, compare convergence and population spread, inspect paired statistical tests, and perform PSO component ablations.</p><button className="hero-link" onClick={() => setView("Experiments")}>Configure an experiment <ChevronRight size={16}/></button></div><div className="hero-visual"><div className="orbit orbit-a"/><div className="orbit orbit-b"/><div className="orbit-core"><Atom size={54}/></div><span className="orbit-node node-a"/><span className="orbit-node node-b"/><span className="orbit-node node-c"/></div></div>
           <div className="section-heading"><div><small>PLATFORM SNAPSHOT</small><h3>Research modules</h3></div><span>Modular · Extensible · Reproducible</span></div>
@@ -1234,12 +1309,12 @@ export default function App() {
           <div className="studio-grid">
             <div className="studio-main">
               <div className="panel selection-panel">
-                <div className="panel-heading"><div><span className="step">01</span><div><h3>Choose algorithms</h3><p>Select one or more registered optimizers.</p></div></div><div className="selection-actions"><button onClick={() => setSelectedAlgorithms(algorithms.map(x => x.id))}>Select all</button><button onClick={() => setSelectedAlgorithms([])}>Clear</button></div></div>
+                <div className="panel-heading"><div><span className="step">01</span><div><h3>Choose algorithms</h3><p>Select one or more registered optimizers.</p></div></div><div className="selection-actions"><button onClick={() => { setExperimentPlan(null); setSelectedAlgorithms(algorithms.map(x => x.id)); }}>Select all</button><button onClick={() => { setExperimentPlan(null); setSelectedAlgorithms([]); }}>Clear</button></div></div>
                 <div className="choice-grid algorithms-grid">{algorithms.map(a => <label key={a.id} className={`choice-card ${selectedAlgorithms.includes(a.id) ? "checked" : ""}`}><input type="checkbox" checked={selectedAlgorithms.includes(a.id)} onChange={() => toggle(a.id, selectedAlgorithms, setSelectedAlgorithms)}/><span className="custom-check"><Check size={12}/></span><span className="choice-copy"><b>{a.display_name || a.name}</b><small>{a.family} · {a.role}{a.is_custom ? " · CUSTOM PROFILE" : ""}</small><em>{a.description}</em></span><BrainCircuit size={17} className="choice-symbol"/></label>)}</div>
               </div>
 
               <div className="panel selection-panel">
-                <div className="panel-heading"><div><span className="step">02</span><div><h3>Choose benchmarks</h3><p>All functions are instantiated at the selected dimension.</p></div></div><div className="selection-actions"><button onClick={() => setSelectedBenchmarks(benchmarks.map(x => x.name))}>Select all</button><button onClick={() => setSelectedBenchmarks([])}>Clear</button></div></div>
+                <div className="panel-heading"><div><span className="step">02</span><div><h3>Choose benchmarks</h3><p>All functions are instantiated at the selected dimension.</p></div></div><div className="selection-actions"><button onClick={() => { setExperimentPlan(null); setSelectedBenchmarks(benchmarks.map(x => x.name)); }}>Select all</button><button onClick={() => { setExperimentPlan(null); setSelectedBenchmarks([]); }}>Clear</button></div></div>
                 <div className="choice-grid benchmark-grid">{benchmarks.map(b => <label key={b.name} className={`choice-card benchmark-choice ${selectedBenchmarks.includes(b.name) ? "checked" : ""}`}><input type="checkbox" checked={selectedBenchmarks.includes(b.name)} onChange={() => toggle(b.name, selectedBenchmarks, setSelectedBenchmarks)}/><span className="custom-check"><Check size={12}/></span><span className="choice-copy"><b>{b.name}</b><small>{b.family}</small><em>Bounds: [{String(b.lower_bound)}, {String(b.upper_bound)}] · f*: {fmt(b.optimum, 4)}</em></span><Target size={17} className="choice-symbol"/></label>)}</div>
               </div>
 
@@ -1247,17 +1322,54 @@ export default function App() {
                 <div className="panel-heading"><div><span className="step">03</span><div><h3>Experiment protocol</h3><p>Set the computational budget and reproducibility controls.</p></div></div><SlidersHorizontal size={18} className="muted-icon"/></div>
                 <div className="form-grid">
                   <label>Experiment name<input value={experimentName} onChange={e => setExperimentName(e.target.value)} maxLength={64} placeholder="baseline_comparison"/></label>
-                  <label>Dimension (D)<input type="number" min={2} max={10000} value={dimension} onChange={e => setDimension(Math.max(2, Number(e.target.value)))}/></label>
-                  <label>Independent runs<input type="number" min={1} max={1000} value={runs} onChange={e => setRuns(Math.max(1, Number(e.target.value)))}/></label>
-                  <label>Max objective evaluations (NFE)<input type="number" min={1} max={10000000} value={maxEvals} onChange={e => setMaxEvals(Math.max(1, Number(e.target.value)))}/></label>
-                  <label>Population size<input type="number" min={2} max={10000} value={populationSize} onChange={e => setPopulationSize(Math.max(2, Number(e.target.value)))}/></label>
-                  <label>Base random seed<input type="number" value={seed} onChange={e => setSeed(Number(e.target.value))}/></label>
-                  <label>Absolute success tolerance<input value={successTolerance} onChange={e => setSuccessTolerance(e.target.value)} placeholder="1e-8"/></label>
+                  <label>Dimensions (comma-separated)<input value={experimentDimensions} onChange={e => { setExperimentDimensions(e.target.value); setExperimentPlan(null); }} placeholder="10, 30, 50"/></label>
+                  <label>Independent runs<input type="number" min={1} max={1000} value={runs} onChange={e => { setRuns(Math.max(1, Number(e.target.value))); setExperimentPlan(null); }}/></label>
+                  <label>Max objective evaluations (NFE)<input type="number" min={1} max={10000000} value={maxEvals} onChange={e => { setMaxEvals(Math.max(1, Number(e.target.value))); setExperimentPlan(null); }}/></label>
+                  <label>Population size<input type="number" min={2} max={10000} value={populationSize} onChange={e => { setPopulationSize(Math.max(2, Number(e.target.value))); setExperimentPlan(null); }}/></label>
+                  <label>Base random seed<input type="number" value={seed} onChange={e => { setSeed(Number(e.target.value)); setExperimentPlan(null); }}/></label>
+                  <label>Absolute success tolerance<input value={successTolerance} onChange={e => { setSuccessTolerance(e.target.value); setExperimentPlan(null); }} placeholder="1e-8"/></label>
                 </div>
-                <div className="protocol-foot"><CircleDot size={14}/> Same seed sequence is reused across algorithms for each benchmark to support paired experimental designs.</div>
+                <div className="protocol-foot"><CircleDot size={14}/> The same seed sequence is reused for every algorithm within each benchmark and dimension, preserving paired comparisons.</div>
               </div>
 
-              <div className="launch-row"><div><b>{selectedRunCount.toLocaleString()} total runs</b><small>{selectedAlgorithms.length} algorithms × {selectedBenchmarks.length} functions × {runs} runs</small></div><button className="primary-button launch-button" disabled={starting || !!isActive || !selectedRunCount || !experimentName.trim()} onClick={startExperiment}>{starting ? <RefreshCw size={16} className="spin"/> : <Play size={16}/>} {starting ? "Starting…" : isActive ? "Experiment running" : "Launch experiment"}</button></div>
+              {selectedAlgorithms.some(id => (algorithms.find(item => item.id === id)?.parameters.length || 0) > 0) && <div className="panel builder-parameters">
+                <div className="panel-heading"><div><span className="step">04</span><div><h3>Algorithm-specific parameters</h3><p>Each selected implementation receives its own validated parameter set.</p></div></div><SlidersHorizontal size={18} className="muted-icon"/></div>
+                <div className="builder-parameter-list">{selectedAlgorithms.map(id => {
+                  const selected = algorithms.find(item => item.id === id);
+                  if (!selected?.parameters?.length) return null;
+                  return <details className="builder-parameter-item" key={id}>
+                    <summary><b>{selected.display_name || selected.name}</b><span>{selected.parameters.length} parameters · {selected.family}</span></summary>
+                    <div className="form-grid">{selected.parameters.map(parameter => {
+                      const value = experimentParameterDraft[id]?.[parameter.key] ?? parameter.value ?? parameter.default;
+                      const update = (next: number | boolean | string) => {
+                        setExperimentPlan(null);
+                        setExperimentParameterDraft(current => ({
+                          ...current, [id]: { ...(current[id] || {}), [parameter.key]: next },
+                        }));
+                      };
+                      return <label key={`${id}-${parameter.key}`}>{parameter.label}
+                        {parameter.type === "boolean" ? <input type="checkbox" checked={Boolean(value)} onChange={event => update(event.target.checked)}/>
+                          : parameter.type === "select" ? <select value={String(value)} onChange={event => update(parameter.options?.find(option => String(option) === event.target.value) ?? event.target.value)}>
+                            {(parameter.options || []).map(option => <option key={String(option)} value={String(option)}>{String(option)}</option>)}
+                          </select>
+                          : parameter.type === "string" ? <input type="text" value={String(value)} onChange={event => update(event.target.value)}/>
+                          : <input type="number" min={parameter.min} max={parameter.max} step={parameter.step || (parameter.type === "integer" ? 1 : 0.01)}
+                            value={Number(value)} onChange={event => update(event.target.value === "" ? Number(parameter.default) : Number(event.target.value))}/>}
+                        <small>{parameter.description}</small>
+                      </label>;
+                    })}</div>
+                  </details>;
+                })}</div>
+              </div>}
+
+              <div className="launch-row"><div><b>{selectedRunCount.toLocaleString()} total runs</b><small>{selectedAlgorithms.length} algorithms × {selectedBenchmarks.length} functions × {selectedDimensions.length} dimensions × {runs} runs</small></div><div className="launch-actions"><button className="ghost-button" disabled={planLoading || !selectedRunCount} onClick={previewExperiment}>{planLoading ? <RefreshCw size={15} className="spin"/> : <ClipboardCheck size={15}/>} Preview matrix</button><button className="primary-button launch-button" disabled={starting || !!isActive || !selectedRunCount || !experimentName.trim()} onClick={startExperiment}>{starting ? <RefreshCw size={16} className="spin"/> : <Play size={16}/>} {starting ? "Starting…" : isActive ? "Experiment running" : "Launch experiment"}</button></div></div>
+              {experimentPlan && <div className="panel matrix-preview"><div className="section-heading results-heading"><div><small>SERVER-VALIDATED EXPERIMENT DESIGN</small><h3>Experiment matrix</h3></div><span className={experimentPlan.is_valid ? "plan-valid" : "plan-invalid"}>{experimentPlan.is_valid ? "COMPATIBLE" : "NEEDS ATTENTION"}</span></div>
+                <div className="matrix-metrics"><div><b>{experimentPlan.counts.matrix_cells}</b><small>matrix cells</small></div><div><b>{experimentPlan.counts.total_runs.toLocaleString()}</b><small>total runs</small></div><div><b>{experimentPlan.counts.aggregate_nfe_budget.toLocaleString()}</b><small>aggregate NFE budget</small></div><div><b>{experimentPlan.counts.incompatible_cells}</b><small>incompatible cells</small></div></div>
+                <div className="matrix-cell-list">{experimentPlan.matrix.slice(0, 12).map((cell, index) => <div className="matrix-cell" key={`${cell.algorithm_id}-${cell.benchmark}-${cell.dimension}-${index}`}><span className={cell.status === "ready" ? "matrix-ready" : "matrix-incompatible"}>{cell.status}</span><b>{cell.algorithm_id}</b><span>{cell.benchmark}</span><small>D={cell.dimension}</small></div>)}</div>
+                {experimentPlan.matrix.length > 12 && <p className="table-note">Showing 12 of {experimentPlan.matrix.length} matrix cells. The complete matrix is returned by the server-side plan response.</p>}
+                {experimentPlan.issues.length > 0 && <ul className="matrix-issues">{experimentPlan.issues.slice(0, 5).map((issue, index) => <li key={index}>{issue.reasons.join(" ")}</li>)}</ul>}
+                <p className="table-note">{experimentPlan.execution_note}</p>
+              </div>}
               {error && <div className="error-banner">{error}</div>}
             </div>
 
@@ -1272,6 +1384,7 @@ export default function App() {
                   <div className="monitor-divider"/>
                   <div className="metric-row"><span>Algorithm</span><b>{job.current_algorithm || "—"}</b></div>
                   <div className="metric-row"><span>Benchmark</span><b>{job.current_function || "—"}</b></div>
+                  <div className="metric-row"><span>Dimension</span><b>{job.current_dimension ? `D=${job.current_dimension}` : "—"}</b></div>
                   <div className="metric-row"><span>Current run</span><b>{job.current_run ? `${job.current_run} · seed ${job.current_seed}` : "—"}</b></div>
                   <div className="metric-row"><span>Objective calls</span><b className="mono">{fmt(job.current_nfe, 0)} / {fmt(job.max_evals, 0)}</b></div>
                   <div className="metric-row"><span>Current best</span><b className="mono">{fmt(job.best_fitness, 7)}</b></div>
@@ -1285,7 +1398,7 @@ export default function App() {
             </aside>
           </div>
 
-          {job?.status === "completed" && groupedSummary.length > 0 && <div className="panel results-panel"><div className="section-heading results-heading"><div><small>EXPERIMENT OUTPUT</small><h3>Run summary</h3></div><span>{job.experiment_name} · {job.job_id}</span></div><div className="table-wrap"><table><thead><tr><th>ALGORITHM</th><th>FUNCTION</th><th>BEST</th><th>MEAN</th><th>STD</th><th>SUCCESS</th><th>MEAN TIME</th></tr></thead><tbody>{groupedSummary.map((r, i) => <tr key={`${r.algorithm}-${r.function}-${i}`}><td><b>{r.algorithm}</b></td><td>{r.function}</td><td className="mono">{fmt(r.best, 7)}</td><td className="mono">{fmt(r.mean, 7)}</td><td className="mono">{fmt(r.std_sample, 5)}</td><td>{r.success_count}/{r.runs} <small>({fmt(r.success_rate * 100, 1)}%)</small></td><td>{fmt(r.mean_runtime_seconds, 3)} s</td></tr>)}</tbody></table></div><p className="table-note">Descriptive statistics only. Statistical significance testing and multiple-comparison correction are separate analysis steps.</p></div>}
+          {job?.status === "completed" && groupedSummary.length > 0 && <div className="panel results-panel"><div className="section-heading results-heading"><div><small>EXPERIMENT OUTPUT</small><h3>Run summary</h3></div><span>{job.experiment_name} · {job.job_id}</span></div><div className="table-wrap"><table><thead><tr><th>ALGORITHM</th><th>FUNCTION</th><th>DIMENSION</th><th>BEST</th><th>MEAN</th><th>STD</th><th>SUCCESS</th><th>MEAN TIME</th></tr></thead><tbody>{groupedSummary.map((r, i) => <tr key={`${r.algorithm}-${r.function}-${i}`}><td><b>{r.algorithm}</b></td><td>{r.function}</td><td>D={r.dimension ?? "—"}</td><td className="mono">{fmt(r.best, 7)}</td><td className="mono">{fmt(r.mean, 7)}</td><td className="mono">{fmt(r.std_sample, 5)}</td><td>{r.success_count}/{r.runs} <small>({fmt(r.success_rate * 100, 1)}%)</small></td><td>{fmt(r.mean_runtime_seconds, 3)} s</td></tr>)}</tbody></table></div><p className="table-note">Descriptive statistics only. Statistical significance testing and multiple-comparison correction are separate analysis steps.</p></div>}
         </section>}
 
 
@@ -1381,28 +1494,32 @@ export default function App() {
                       maxLength={48} placeholder="e.g. PSO - High Exploration"/>
                   </label>
                   <div className="parameter-grid">
-                    {selectedAlgorithm.parameters.map(parameter => (
-                      <label className="parameter-field" key={parameter.key}>
+                    {selectedAlgorithm.parameters.map(parameter => {
+                      const value = algorithmDraft[parameter.key] ?? parameter.value;
+                      const update = (next: number | boolean | string) => setAlgorithmDraft(current => ({ ...current, [parameter.key]: next }));
+                      return <label className="parameter-field" key={parameter.key}>
                         <span><b>{parameter.label}</b><em>{parameter.key}</em></span>
-                        <input type="number" min={parameter.min} max={parameter.max}
-                          step={parameter.step}
-                          value={algorithmDraft[parameter.key] ?? parameter.value}
-                          onChange={e => setAlgorithmDraft(current => ({
-                            ...current,
-                            [parameter.key]: e.target.value === "" ? parameter.min : Number(e.target.value),
-                          }))}/>
+                        {parameter.type === "boolean" ? <input type="checkbox" checked={Boolean(value)} onChange={e => update(e.target.checked)}/>
+                          : parameter.type === "select" ? <select value={String(value)} onChange={e => update(parameter.options?.find(option => String(option) === e.target.value) ?? e.target.value)}>
+                            {(parameter.options || []).map(option => <option key={String(option)} value={String(option)}>{String(option)}</option>)}
+                          </select>
+                          : parameter.type === "string" ? <input type="text" value={String(value)} onChange={e => update(e.target.value)}/>
+                          : <input type="number" min={parameter.min} max={parameter.max} step={parameter.step}
+                            value={Number(value)} onChange={e => update(e.target.value === "" ? Number(parameter.default) : Number(e.target.value))}/>}
                         <small>{parameter.description}</small>
-                        <span className="parameter-range">Range: {parameter.min} – {parameter.max} · Default: {parameter.default}</span>
-                      </label>
-                    ))}
+                        {(parameter.min != null || parameter.max != null) && <span className="parameter-range">Range: {parameter.min ?? "—"} – {parameter.max ?? "—"} · Default: {String(parameter.default)}</span>}
+                      </label>;
+                    })}
                   </div>
                   <div className="profile-actions">
-                    {selectedAlgorithm.is_custom
+                    {selectedAlgorithm.source?.startsWith("entry-point:") || selectedAlgorithm.parameters.some(parameter => !["integer", "number"].includes(parameter.type))
+                      ? <span className="table-note">This plugin schema is configurable per experiment. Saved profiles currently store numeric built-in settings only.</span>
+                      : selectedAlgorithm.is_custom
                       ? <button className="primary-button" disabled={profileSaving || profileName.trim().length < 2}
                           onClick={() => persistAlgorithmProfile("update")}><Save size={14}/> Update profile</button>
-                      : <button className="primary-button" disabled={profileSaving || profileName.trim().length < 2}
+                      : <button className="primary-button" disabled={profileSaving || profileName.trim().length < 2 || Boolean(selectedAlgorithm.source?.startsWith("entry-point:")) || selectedAlgorithm.parameters.some(parameter => !["integer", "number"].includes(parameter.type))}
                           onClick={() => persistAlgorithmProfile("create")}><Save size={14}/> Save as custom profile</button>}
-                    <button className="ghost-button" disabled={profileSaving || profileName.trim().length < 2}
+                    <button className="ghost-button" disabled={profileSaving || profileName.trim().length < 2 || Boolean(selectedAlgorithm.source?.startsWith("entry-point:")) || selectedAlgorithm.parameters.some(parameter => !["integer", "number"].includes(parameter.type))}
                       onClick={() => persistAlgorithmProfile("create")}><Copy size={14}/> Save a copy</button>
                     {selectedAlgorithm.is_custom && <button className="danger-button" disabled={profileSaving}
                       onClick={deleteAlgorithmProfile}><Trash2 size={14}/> Delete profile</button>}

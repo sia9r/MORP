@@ -18,6 +18,7 @@ from threading import Lock
 from metaheuristic_lab.algorithms.registry import get_algorithm_registry
 from metaheuristic_lab.benchmarks.registry import get_benchmark_registry
 from metaheuristic_lab.provenance import read_project_metadata, write_manifest
+from metaheuristic_lab.experiments.planner import normalize_dimensions
 
 
 def _write_csv(path: Path, rows: list[dict[str, Any]]) -> None:
@@ -34,7 +35,7 @@ def run_experiment_suite(
     *,
     algorithm_names: list[str],
     benchmark_names: list[str],
-    dimension: int = 30,
+    dimension: int | list[int] = 30,
     runs: int = 5,
     max_evals: int = 15000,
     population_size: int = 30,
@@ -53,8 +54,14 @@ def run_experiment_suite(
     """
     if not algorithm_names or not benchmark_names:
         raise ValueError("at least one algorithm and benchmark must be selected")
-    if runs < 1 or max_evals < 1 or dimension < 1 or population_size < 2:
-        raise ValueError("runs, max_evals, dimension and population_size must be positive")
+    if runs < 1 or max_evals < 1 or population_size < 2:
+        raise ValueError("runs, max_evals and population_size must be positive")
+    if isinstance(dimension, int):
+        selected_dimensions = normalize_dimensions(dimension)
+    else:
+        if not dimension:
+            raise ValueError("at least one dimension must be selected")
+        selected_dimensions = normalize_dimensions(int(dimension[0]), dimension)
     registry_for_validation = get_algorithm_registry()
     for selected_id in algorithm_names:
         profile = (algorithm_configurations or {}).get(selected_id)
@@ -81,76 +88,85 @@ def run_experiment_suite(
         raise ValueError("success_tolerance must be non-negative")
     if not 1 <= int(workers) <= 16:
         raise ValueError("workers must be between 1 and 16")
-    planned_runs = len(algorithm_names) * len(benchmark_names) * int(runs)
+    planned_runs = len(algorithm_names) * len(benchmark_names) * len(selected_dimensions) * int(runs)
     if planned_runs > 10000:
         raise ValueError("experiment exceeds the 10,000-run safety limit")
     if planned_runs * int(max_evals) > 100_000_000:
         raise ValueError("experiment exceeds the 100,000,000 aggregate-NFE safety limit")
 
     algorithm_registry = get_algorithm_registry()
-    benchmark_registry = get_benchmark_registry(dimension)
+    benchmark_registries = {
+        value: get_benchmark_registry(value) for value in selected_dimensions
+    }
     algorithm_configurations = algorithm_configurations or {}
     available_algorithms = set(algorithm_registry.names()) | set(algorithm_configurations)
     unknown_algorithms = sorted(set(algorithm_names) - available_algorithms)
-    unknown_benchmarks = sorted(set(benchmark_names) - set(benchmark_registry))
     if unknown_algorithms:
         raise ValueError(f"unknown algorithms: {', '.join(unknown_algorithms)}")
-    if unknown_benchmarks:
-        raise ValueError(f"unknown benchmarks: {', '.join(unknown_benchmarks)}")
+    for selected_dimension, registry in benchmark_registries.items():
+        unknown_benchmarks = sorted(set(benchmark_names) - set(registry))
+        if unknown_benchmarks:
+            raise ValueError(
+                f"unknown benchmarks at D={selected_dimension}: {', '.join(unknown_benchmarks)}"
+            )
 
     destination = Path(output_dir)
     destination.mkdir(parents=True, exist_ok=True)
 
     run_rows: list[dict[str, Any]] = []
     convergence_rows: list[dict[str, Any]] = []
-    total = len(algorithm_names) * len(benchmark_names) * runs
+    total = len(algorithm_names) * len(benchmark_names) * len(selected_dimensions) * runs
     completed_state = {"count": 0}
     progress_lock = Lock()
     tasks: list[dict[str, Any]] = []
     task_index = 0
 
-    for benchmark_name in benchmark_names:
-        problem = benchmark_registry[benchmark_name]
-        for algorithm_name in algorithm_names:
-            profile = algorithm_configurations.get(algorithm_name)
-            if profile:
-                base_algorithm = str(profile["base_algorithm"])
-                algorithm_label = str(profile["name"])
-                kwargs = dict(profile["parameters"])
-            else:
-                base_algorithm = algorithm_name
-                algorithm_label = algorithm_name
-                kwargs = {}
-                try:
-                    factory_parameters = inspect.signature(
-                        algorithm_registry.factory(base_algorithm)
-                    ).parameters
-                except (TypeError, ValueError):
-                    factory_parameters = {}
-                if "population_size" in factory_parameters:
-                    kwargs["population_size"] = population_size
-            if base_algorithm not in algorithm_registry.names():
-                raise ValueError(f"unknown base algorithm for {algorithm_name}: {base_algorithm}")
+    for selected_dimension in selected_dimensions:
+        benchmark_registry = benchmark_registries[selected_dimension]
+        for benchmark_name in benchmark_names:
+            problem = benchmark_registry[benchmark_name]
+            for algorithm_name in algorithm_names:
+                profile = algorithm_configurations.get(algorithm_name)
+                if profile:
+                    base_algorithm = str(profile["base_algorithm"])
+                    algorithm_label = str(profile["name"])
+                    kwargs = dict(profile["parameters"])
+                else:
+                    base_algorithm = algorithm_name
+                    algorithm_label = algorithm_name
+                    kwargs = {}
+                    try:
+                        factory_parameters = inspect.signature(
+                            algorithm_registry.factory(base_algorithm)
+                        ).parameters
+                    except (TypeError, ValueError):
+                        factory_parameters = {}
+                    if "population_size" in factory_parameters:
+                        kwargs["population_size"] = population_size
+                if base_algorithm not in algorithm_registry.names():
+                    raise ValueError(f"unknown base algorithm for {algorithm_name}: {base_algorithm}")
 
-            for run_index in range(runs):
-                tasks.append({
-                    "task_index": task_index,
-                    "problem": problem,
-                    "benchmark_name": benchmark_name,
-                    "algorithm_name": algorithm_name,
-                    "algorithm_label": algorithm_label,
-                    "base_algorithm": base_algorithm,
-                    "kwargs": kwargs,
-                    "run_index": run_index,
-                    "seed": int(base_seed + run_index),
-                })
-                task_index += 1
+                for run_index in range(runs):
+                    tasks.append({
+                        "task_index": task_index,
+                        "problem": problem,
+                        "benchmark_name": benchmark_name,
+                        "dimension": selected_dimension,
+                        "algorithm_name": algorithm_name,
+                        "algorithm_label": algorithm_label,
+                        "base_algorithm": base_algorithm,
+                        "kwargs": kwargs,
+                        "run_index": run_index,
+                        "seed": int(base_seed + run_index),
+                    })
+                    task_index += 1
 
     def execute(task: dict[str, Any]):
         problem = task["problem"]
         algorithm_name = task["algorithm_name"]
         algorithm_label = task["algorithm_label"]
         benchmark_name = task["benchmark_name"]
+        selected_dimension = task["dimension"]
         run_index = task["run_index"]
         seed = task["seed"]
         with progress_lock:
@@ -163,6 +179,7 @@ def run_experiment_suite(
                 "algorithm": algorithm_label,
                 "algorithm_id": algorithm_name,
                 "function": benchmark_name,
+                "dimension": selected_dimension,
                 "run": run_index + 1,
                 "seed": seed,
                 "nfe": 0,
@@ -182,6 +199,7 @@ def run_experiment_suite(
                     "algorithm": algorithm_label,
                     "algorithm_id": algorithm_name,
                     "function": benchmark_name,
+                    "dimension": selected_dimension,
                     "run": run_index + 1,
                     "seed": seed,
                     **point,
@@ -197,6 +215,7 @@ def run_experiment_suite(
             "base_algorithm": task["base_algorithm"],
             "algorithm_parameters": json.dumps(result.metadata, sort_keys=True),
             "function": benchmark_name,
+            "dimension": selected_dimension,
             "run": run_index + 1,
             "seed": seed,
             "best_fitness": result.best_fitness,
@@ -211,6 +230,7 @@ def run_experiment_suite(
             "algorithm": algorithm_label,
             "algorithm_id": algorithm_name,
             "function": benchmark_name,
+            "dimension": selected_dimension,
             "run": run_index + 1,
             "seed": seed,
             "nfe": point["nfe"],
@@ -228,6 +248,7 @@ def run_experiment_suite(
                 "algorithm": algorithm_label,
                 "algorithm_id": algorithm_name,
                 "function": benchmark_name,
+                "dimension": selected_dimension,
                 "run": run_index + 1,
                 "seed": seed,
                 "nfe": result.nfe,
@@ -247,18 +268,19 @@ def run_experiment_suite(
         run_rows.append(run_row)
         convergence_rows.extend(convergence)
 
-    grouped: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
+    grouped: dict[tuple[str, str, int], list[dict[str, Any]]] = defaultdict(list)
     for row in run_rows:
-        grouped[(row["algorithm"], row["function"])].append(row)
+        grouped[(row["algorithm"], row["function"], int(row["dimension"]))].append(row)
 
     summary_rows: list[dict[str, Any]] = []
-    for (algorithm_name, function_name), rows in grouped.items():
+    for (algorithm_name, function_name, selected_dimension), rows in grouped.items():
         values = [float(row["best_fitness"]) for row in rows]
         errors = [float(row["absolute_error"]) for row in rows]
         times = [float(row["runtime_seconds"]) for row in rows]
         summary_rows.append({
             "algorithm": algorithm_name,
             "function": function_name,
+            "dimension": selected_dimension,
             "best": min(values),
             "worst": max(values),
             "mean": mean(values),
@@ -275,7 +297,8 @@ def run_experiment_suite(
     project_root = Path(__file__).resolve().parents[3]
     project_metadata = read_project_metadata(project_root)
     config = {
-        "dimension": dimension,
+        "dimension": selected_dimensions[0],
+        "dimensions": selected_dimensions,
         "runs": runs,
         "max_evals": max_evals,
         "population_size": population_size,
@@ -285,7 +308,7 @@ def run_experiment_suite(
         "algorithms": algorithm_names,
         "algorithm_configurations": algorithm_configurations,
         "benchmarks": benchmark_names,
-        "seed_policy": "same seed sequence for each algorithm on each benchmark",
+        "seed_policy": "same seed sequence for each algorithm, benchmark and dimension",
         "platform_version": str(project_metadata.get("version", "unknown")),
         "experiment_metadata": experiment_metadata or {},
     }
@@ -311,14 +334,15 @@ def run_experiment_suite(
         context={
             "experiment_name": str((experiment_metadata or {}).get("experiment_name", destination.name)),
             "study_type": str((experiment_metadata or {}).get("study_type", "standard")),
-            "dimension": dimension,
+            "dimension": selected_dimensions[0],
+            "dimensions": selected_dimensions,
             "runs": runs,
             "max_evals": max_evals,
             "workers": int(workers),
             "base_seed": base_seed,
             "algorithms": algorithm_names,
             "benchmarks": benchmark_names,
-            "seed_policy": "same seed sequence for each algorithm on each benchmark",
+            "seed_policy": "same seed sequence for each algorithm, benchmark and dimension",
         },
     )
     output_files.append("provenance.json")

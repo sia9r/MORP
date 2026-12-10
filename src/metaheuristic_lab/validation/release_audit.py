@@ -19,7 +19,7 @@ import numpy as np
 
 from metaheuristic_lab.algorithms.registry import get_algorithm_registry
 from metaheuristic_lab.benchmarks.registry import get_benchmark_registry
-from metaheuristic_lab.provenance import write_manifest
+from metaheuristic_lab.provenance import read_project_metadata, write_manifest
 
 
 def _algorithm_kwargs(factory: Any, population_size: int) -> dict[str, Any]:
@@ -360,10 +360,11 @@ def run_release_audit(
             "",
         ]
         (destination / "release_audit.md").write_text("\n".join(lines), encoding="utf-8")
+        project_root = Path(__file__).resolve().parents[3]
         manifest = write_manifest(
             destination,
             artifact_type="release_validation_audit",
-            project_metadata={"name": "MORP", "version": "0.13.0"},
+            project_metadata=read_project_metadata(project_root),
             context={
                 "status": report["status"],
                 "summary": summary,
