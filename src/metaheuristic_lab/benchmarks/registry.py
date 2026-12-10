@@ -11,6 +11,7 @@ from typing import Any
 from metaheuristic_lab.benchmarks.classical import classical_benchmarks
 from metaheuristic_lab.benchmarks.opfunu_provider import (
     SUPPORTED_CEC_YEARS,
+    cec_provider_info,
     load_opfunu_cec_benchmarks,
     opfunu_available,
 )
@@ -112,26 +113,37 @@ def get_benchmark_suite_status(dimension: int = 30) -> list[dict[str, Any]]:
         "provider": "MORP built-in implementations",
         "license_note": "MORP Apache-2.0",
     }]
-    installed = opfunu_available()
+    provider_info = cec_provider_info()
+    installed = bool(provider_info["available"])
     if installed:
         _, diagnostics = load_opfunu_cec_benchmarks(dimension)
         diagnostic_by_name = {item["suite"]: item for item in diagnostics}
+        provider_incompatible = any(
+            item.get("status") == "incompatible" for item in diagnostics
+        )
     else:
         diagnostic_by_name = {}
+        provider_incompatible = False
 
     for year in SUPPORTED_CEC_YEARS:
         name = f"CEC {year}"
         diagnostic = diagnostic_by_name.get(name, {})
-        status = diagnostic.get("status", "not_installed")
+        status = diagnostic.get(
+            "status", "incompatible" if provider_incompatible else "not_installed"
+        )
         rows.append({
             "id": f"cec-{year}",
             "name": name,
             "status": status,
             "is_executable": status == "available",
             "function_count": int(diagnostic.get("function_count", 0)),
+            "discovered_count": int(diagnostic.get("discovered_count", 0)),
+            "skipped_count": int(diagnostic.get("skipped_count", 0)),
             "dimension": dimension,
-            "provider": "Optional OPFUNU adapter" if installed else "Optional external provider",
-            "license_note": "OPFUNU is GPL-3.0 and is not bundled with MORP.",
-            "install_hint": "PyPI OPFUNU 1.0.4 declares Python >=3.7,<3.12; with MORP use Python 3.10 or 3.11, install separately, and review GPL-3.0 terms before redistributing an integrated environment.",
+            "provider": str(provider_info["distribution"]),
+            "provider_version": str(provider_info["version"]),
+            "license_note": "The optional OPFUNU-compatible provider is GPL-3.0 and is not bundled with MORP.",
+            "install_hint": 'Install the optional provider with `pip install "morp[cec]"`; review GPL-3.0 obligations before redistributing an integrated environment.',
+            "validation_level": "provider metadata check; not independent CEC technical-report certification",
         })
     return rows

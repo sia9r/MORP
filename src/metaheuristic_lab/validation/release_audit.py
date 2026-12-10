@@ -363,7 +363,7 @@ def run_release_audit(
         manifest = write_manifest(
             destination,
             artifact_type="release_validation_audit",
-            project_metadata={"name": "MORP", "version": "0.12.0"},
+            project_metadata={"name": "MORP", "version": "0.13.0"},
             context={
                 "status": report["status"],
                 "summary": summary,

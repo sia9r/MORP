@@ -48,8 +48,10 @@ SECRET_PATTERNS = (
 REQUIRED_FILES = (
     "README.md", "README.fa.md", "LICENSE", "NOTICE", "SECURITY.md",
     "CITATION.cff", "pyproject.toml", "CHANGELOG.md",
-    "docs/RELEASE_VALIDATION_V0.12.md",
+    "docs/RELEASE_VALIDATION_V0.13.md",
+    "docs/CEC_AND_ENGINEERING_V0.13.md",
     "docs/RELEASE_AUDIT_PROTOCOL_V0.12.md",
+    "src/metaheuristic_lab/benchmarks/cec_audit.py",
     "src/metaheuristic_lab/validation/release_audit.py",
 )
 

@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "release": "0.10.0",
+  "release": "0.13.0",
   "problems": [
     {
       "id": "pressure_vessel",
@@ -84,7 +84,8 @@
       "variable_count": 4,
       "constraint_count": 4,
       "problem_type": "single_objective",
-      "is_executable": true
+      "is_executable": true,
+      "reference_best": null
     },
     {
       "id": "tension_compression_spring",
@@ -166,7 +167,8 @@
       "variable_count": 3,
       "constraint_count": 5,
       "problem_type": "single_objective",
-      "is_executable": true
+      "is_executable": true,
+      "reference_best": null
     },
     {
       "id": "welded_beam",
@@ -258,7 +260,8 @@
       "variable_count": 4,
       "constraint_count": 5,
       "problem_type": "multiobjective",
-      "is_executable": true
+      "is_executable": true,
+      "reference_best": null
     },
     {
       "id": "three_bar_truss",
@@ -317,7 +320,8 @@
       "variable_count": 2,
       "constraint_count": 3,
       "problem_type": "single_objective",
-      "is_executable": true
+      "is_executable": true,
+      "reference_best": null
     },
     {
       "id": "cantilever_beam",
@@ -389,7 +393,8 @@
       "variable_count": 5,
       "constraint_count": 1,
       "problem_type": "single_objective",
-      "is_executable": true
+      "is_executable": true,
+      "reference_best": null
     },
     {
       "id": "speed_reducer",
@@ -549,7 +554,161 @@
       "variable_count": 7,
       "constraint_count": 11,
       "problem_type": "single_objective",
-      "is_executable": true
+      "is_executable": true,
+      "reference_best": null
+    },
+    {
+      "id": "gear_train_design",
+      "name": "Gear Train Design",
+      "category": "mechanical / transmission design",
+      "summary": "Minimize gear-ratio error using four integer tooth-count variables.",
+      "description": "Classical unconstrained discrete gear-train benchmark. Each variable is an integer number of teeth in [12, 60]; the objective is the squared error from the target ratio 1/6.931.",
+      "reference": "Sandgren (1990), Nonlinear integer and discrete programming in mechanical design optimization, Journal of Mechanical Design, 112(2), 223–229.",
+      "objective_name": "gear_ratio_error",
+      "variables": [
+        {
+          "name": "Td",
+          "lower": 12,
+          "upper": 60,
+          "kind": "integer",
+          "step": null,
+          "unit": "teeth",
+          "description": "Tooth count of gear D"
+        },
+        {
+          "name": "Tb",
+          "lower": 12,
+          "upper": 60,
+          "kind": "integer",
+          "step": null,
+          "unit": "teeth",
+          "description": "Tooth count of gear B"
+        },
+        {
+          "name": "Ta",
+          "lower": 12,
+          "upper": 60,
+          "kind": "integer",
+          "step": null,
+          "unit": "teeth",
+          "description": "Tooth count of gear A"
+        },
+        {
+          "name": "Tf",
+          "lower": 12,
+          "upper": 60,
+          "kind": "integer",
+          "step": null,
+          "unit": "teeth",
+          "description": "Tooth count of gear F"
+        }
+      ],
+      "constraints": [],
+      "objectives": [
+        "gear_ratio_error"
+      ],
+      "variable_count": 4,
+      "constraint_count": 0,
+      "problem_type": "single_objective",
+      "is_executable": true,
+      "reference_best": {
+        "objective": 2.7008571488865134e-12,
+        "design": {
+          "Td": 16,
+          "Tb": 19,
+          "Ta": 43,
+          "Tf": 49
+        },
+        "note": "Exact discrete-domain enumeration over all 49^4 integer designs; objective value is nonzero because the target ratio is not exactly attainable."
+      }
+    },
+    {
+      "id": "tubular_column",
+      "name": "Tubular Column Design",
+      "category": "structural / column design",
+      "summary": "Minimize tubular-column material cost under yield, buckling and dimensional constraints.",
+      "description": "Two-variable constrained benchmark. The declared model uses P=2500 kgf, yield stress=500 kgf/cm², E=0.85×10⁶ kgf/cm² and L=250 cm. The objective is a literature cost proxy, not a currency-denominated manufacturing quote.",
+      "reference": "Published tubular-column design benchmark; see A Comparative Study of Metaheuristic Algorithms for Solving Real-World Engineering Design Problems, Computer Modeling in Engineering & Sciences, 139(1), 2023.",
+      "objective_name": "material_cost_proxy",
+      "variables": [
+        {
+          "name": "d",
+          "lower": 2.0,
+          "upper": 14.0,
+          "kind": "real",
+          "step": null,
+          "unit": "cm",
+          "description": "Mean column diameter"
+        },
+        {
+          "name": "t",
+          "lower": 0.2,
+          "upper": 0.8,
+          "kind": "real",
+          "step": null,
+          "unit": "cm",
+          "description": "Tube wall thickness"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "yield_stress",
+          "sense": "le",
+          "scale": 1.0,
+          "description": "P / (π d t σ_y) - 1 <= 0",
+          "tolerance": 1e-08
+        },
+        {
+          "name": "buckling_stress",
+          "sense": "le",
+          "scale": 1.0,
+          "description": "8 P L² / (π³ E d t (d²+t²)) - 1 <= 0",
+          "tolerance": 1e-08
+        },
+        {
+          "name": "minimum_diameter",
+          "sense": "le",
+          "scale": 1.0,
+          "description": "2 / d - 1 <= 0",
+          "tolerance": 1e-08
+        },
+        {
+          "name": "maximum_diameter",
+          "sense": "le",
+          "scale": 1.0,
+          "description": "d / 14 - 1 <= 0",
+          "tolerance": 1e-08
+        },
+        {
+          "name": "minimum_thickness",
+          "sense": "le",
+          "scale": 1.0,
+          "description": "0.2 / t - 1 <= 0",
+          "tolerance": 1e-08
+        },
+        {
+          "name": "maximum_thickness",
+          "sense": "le",
+          "scale": 1.0,
+          "description": "t / 0.8 - 1 <= 0",
+          "tolerance": 1e-08
+        }
+      ],
+      "objectives": [
+        "material_cost_proxy"
+      ],
+      "variable_count": 2,
+      "constraint_count": 6,
+      "problem_type": "single_objective",
+      "is_executable": true,
+      "reference_best": {
+        "objective": 26.499496891514767,
+        "design": {
+          "d": 5.451156234254511,
+          "t": 0.29196547714369636
+        },
+        "note": "Analytical active-constraint solution for the exact constants and equations declared in this implementation; literature variants may use different constants."
+      }
     }
   ]
 }

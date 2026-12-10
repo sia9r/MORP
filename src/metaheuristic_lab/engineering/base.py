@@ -119,6 +119,9 @@ class EngineeringProblem(ABC):
     constraints: tuple[ConstraintSpec, ...] = ()
     objective_name: str = "objective"
     objective_labels: tuple[str, ...] | None = None
+    reference_best_objective: float | None = None
+    reference_best_design: Mapping[str, float] | None = None
+    reference_best_note: str = ""
 
     @abstractmethod
     def objective(self, x: Mapping[str, float]) -> float:
@@ -202,4 +205,13 @@ class EngineeringProblem(ABC):
             "constraint_count": len(self.constraints),
             "problem_type": "multiobjective" if len(self.objective_labels or (self.objective_name,)) > 1 else "single_objective",
             "is_executable": True,
+            "reference_best": (
+                None
+                if self.reference_best_objective is None
+                else {
+                    "objective": float(self.reference_best_objective),
+                    "design": dict(self.reference_best_design or {}),
+                    "note": self.reference_best_note,
+                }
+            ),
         }

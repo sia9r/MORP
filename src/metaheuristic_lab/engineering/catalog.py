@@ -283,7 +283,111 @@ class SpeedReducer(EngineeringProblem):
         }
 
 
+class GearTrainDesign(EngineeringProblem):
+    id = "gear_train_design"
+    name = "Gear Train Design"
+    category = "mechanical / transmission design"
+    summary = "Minimize gear-ratio error using four integer tooth-count variables."
+    description = (
+        "Classical unconstrained discrete gear-train benchmark. Each variable is an "
+        "integer number of teeth in [12, 60]; the objective is the squared error "
+        "from the target ratio 1/6.931."
+    )
+    reference = (
+        "Sandgren (1990), Nonlinear integer and discrete programming in mechanical "
+        "design optimization, Journal of Mechanical Design, 112(2), 223–229."
+    )
+    objective_name = "gear_ratio_error"
+    variables = tuple(
+        DesignVariable(name, 12, 60, "integer", None, "teeth", description)
+        for name, description in (
+            ("Td", "Tooth count of gear D"),
+            ("Tb", "Tooth count of gear B"),
+            ("Ta", "Tooth count of gear A"),
+            ("Tf", "Tooth count of gear F"),
+        )
+    )
+    reference_best_objective = 2.7008571488865134e-12
+    reference_best_design = {"Td": 16, "Tb": 19, "Ta": 43, "Tf": 49}
+    reference_best_note = (
+        "Exact discrete-domain enumeration over all 49^4 integer designs; "
+        "objective value is nonzero because the target ratio is not exactly attainable."
+    )
+
+    def objective(self, x: Mapping[str, float]) -> float:
+        actual_ratio = (x["Td"] * x["Tb"]) / (x["Ta"] * x["Tf"])
+        return (1.0 / 6.931 - actual_ratio) ** 2
+
+    def constraint_values(self, x: Mapping[str, float]) -> Mapping[str, float]:
+        return {}
+
+
+class TubularColumn(EngineeringProblem):
+    id = "tubular_column"
+    name = "Tubular Column Design"
+    category = "structural / column design"
+    summary = "Minimize tubular-column material cost under yield, buckling and dimensional constraints."
+    description = (
+        "Two-variable constrained benchmark. The declared model uses P=2500 kgf, "
+        "yield stress=500 kgf/cm², E=0.85×10⁶ kgf/cm² and L=250 cm. The objective "
+        "is a literature cost proxy, not a currency-denominated manufacturing quote."
+    )
+    reference = (
+        "Published tubular-column design benchmark; see A Comparative Study of "
+        "Metaheuristic Algorithms for Solving Real-World Engineering Design Problems, "
+        "Computer Modeling in Engineering & Sciences, 139(1), 2023."
+    )
+    objective_name = "material_cost_proxy"
+    variables = (
+        DesignVariable("d", 2.0, 14.0, "real", None, "cm", "Mean column diameter"),
+        DesignVariable("t", 0.2, 0.8, "real", None, "cm", "Tube wall thickness"),
+    )
+    constraints = tuple(
+        ConstraintSpec(name, "le", 1.0, description)
+        for name, description in (
+            ("yield_stress", "P / (π d t σ_y) - 1 <= 0"),
+            ("buckling_stress", "8 P L² / (π³ E d t (d²+t²)) - 1 <= 0"),
+            ("minimum_diameter", "2 / d - 1 <= 0"),
+            ("maximum_diameter", "d / 14 - 1 <= 0"),
+            ("minimum_thickness", "0.2 / t - 1 <= 0"),
+            ("maximum_thickness", "t / 0.8 - 1 <= 0"),
+        )
+    )
+    reference_best_objective = 26.499496891514767
+    reference_best_design = {"d": 5.451156234254511, "t": 0.29196547714369636}
+    reference_best_note = (
+        "Analytical active-constraint solution for the exact constants and equations "
+        "declared in this implementation; literature variants may use different constants."
+    )
+
+    @staticmethod
+    def _constants() -> tuple[float, float, float, float]:
+        return 2500.0, 500.0, 0.85e6, 250.0
+
+    def objective(self, x: Mapping[str, float]) -> float:
+        return 9.8 * x["d"] * x["t"] + 2.0 * x["d"]
+
+    def constraint_values(self, x: Mapping[str, float]) -> Mapping[str, float]:
+        load, yield_stress, young_modulus, length = self._constants()
+        diameter, thickness = x["d"], x["t"]
+        return {
+            "yield_stress": load / (math.pi * diameter * thickness * yield_stress) - 1.0,
+            "buckling_stress": (
+                8.0 * load * length**2
+                / (
+                    math.pi**3 * young_modulus * diameter * thickness
+                    * (diameter**2 + thickness**2)
+                )
+                - 1.0
+            ),
+            "minimum_diameter": 2.0 / diameter - 1.0,
+            "maximum_diameter": diameter / 14.0 - 1.0,
+            "minimum_thickness": 0.2 / thickness - 1.0,
+            "maximum_thickness": thickness / 0.8 - 1.0,
+        }
+
+
 BUILTIN_ENGINEERING_PROBLEMS = (
     PressureVessel, TensionCompressionSpring, WeldedBeam,
-    ThreeBarTruss, CantileverBeam, SpeedReducer,
+    ThreeBarTruss, CantileverBeam, SpeedReducer, GearTrainDesign, TubularColumn,
 )
