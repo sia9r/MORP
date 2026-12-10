@@ -9,7 +9,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "morp"
-version = "0.11.0"
+version = "0.12.0"
 description = "MORP — Metaheuristic Optimization Research Platform"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -21,6 +21,7 @@ dependencies = ["numpy>=1.24", "scipy>=1.10", "pandas>=2.0", "matplotlib>=3.7", 
 morp = "metaheuristic_lab.launcher:main"
 morp-provenance = "metaheuristic_lab.provenance_cli:main"
 morp-report = "metaheuristic_lab.reporting.cli:main"
+morp-audit = "metaheuristic_lab.validation.release_audit:main"
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "httpx>=0.27", "ruff>=0.5"]

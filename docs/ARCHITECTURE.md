@@ -7,7 +7,7 @@ MORP-File-ID: MORP-FILE-92CB0847671B4167
 # Architecture
 The scientific core is independent of the GUI. Algorithms implement a common interface. Benchmark problems expose objective, bounds, dimension, and reference metadata. Engineering problems return objective and explicit constraint diagnostics. Experiments preserve raw runs and provenance. The API and GUI are clients of the core.
 
-Current implementation (v0.11.0): eight built-in optimizers, 17 built-in classical functions, entry-point discovery for algorithms/benchmarks/engineering models, an optional external OPFUNU adapter for selected CEC years, background experiment jobs, bounded threaded batch execution, a checkpointed Research Lab for sensitivity/tuning/interactions/ablation/robustness, bootstrap confidence intervals and paired effect sizes, provenance manifests, ProofMark reports and six executable constrained engineering formulations. CEC provider code/data are external and have not been independently certified by MORP. Engineering formulations have limited regression coverage; only two reference-scale points are currently tested.
+Current implementation (v0.12.0): eight built-in optimizers, 17 built-in classical functions, entry-point discovery for algorithms/benchmarks/engineering models, an optional external OPFUNU adapter for selected CEC years, background experiment jobs, bounded threaded batch execution, a checkpointed Research Lab for sensitivity/tuning/interactions/ablation/robustness, bootstrap confidence intervals and paired effect sizes, a release audit covering optimum metadata and the 8 × 17 optimizer/benchmark contract matrix, deterministic ZIP packaging, provenance manifests, ProofMark reports and six executable constrained engineering formulations. CEC provider code/data are external and have not been independently certified by MORP. Engineering formulations have limited regression coverage; only two reference-scale points are currently tested.
 
 
 ## Experiment job lifecycle (v0.3.0)
@@ -82,3 +82,10 @@ The `research` package runs parameter studies independently from the classical b
 `statistics.inference` provides percentile bootstrap intervals for means and paired mean differences, paired Cohen's dz/Hedges' gz, and independent-sample effect-size helpers. Archived experiment Analytics uses these helpers to extend the existing Wilcoxon/Friedman/Holm/rank-biserial evidence. Small samples and finite candidate tuning remain subject to the limitations documented in `ADVANCED_EXPERIMENTAL_RESEARCH_V0.11.md`.
 
 Parallelism is thread-based and local. The checkpoint format is a recoverable file protocol for a single writer, not a distributed queue or multi-process transactional database.
+
+
+## v0.12.0 Release validation
+
+`validation.release_audit` is a deterministic implementation-contract gate over the built-in catalogs. It checks all declared classical optimum vectors against their objective metadata and runs every built-in optimizer against every built-in classical benchmark at a fixed dimension, seed and NFE budget. It validates bounds, exact NFE, result identity, finite fitness, recomputed objective agreement and monotonic best-so-far traces. A separate repeatability pass compares fixed-seed positions, fitness and traces on Sphere, Rastrigin and Rosenbrock.
+
+The audit excludes third-party plugins and optional CEC providers. Passing it is not evidence of global convergence or comparative performance. `scripts/package_release.py` builds a sorted, fixed-timestamp ZIP, verifies version metadata and safe archive paths, rejects symlinks and private-key markers, and writes a SHA-256 sidecar. Cross-platform claims are reserved for the configured CI matrices; local checks cannot substitute for completed external runs.

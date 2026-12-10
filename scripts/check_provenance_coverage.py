@@ -14,7 +14,7 @@ COMMENTABLE = {
 }
 EXCLUDED_DIRS = {
     ".git", ".venv", "venv", "node_modules", "results", "dist", "build",
-    "__pycache__", ".pytest_cache", ".ruff_cache", ".mypy_cache",
+    "__pycache__", ".pytest_cache", ".ruff_cache", ".mypy_cache", "artifacts",
 }
 
 def main() -> int:

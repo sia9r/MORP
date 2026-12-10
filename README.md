@@ -46,15 +46,19 @@ MORP-File-ID: MORP-FILE-9BD82326960A7C3B
 
 ---
 
-## Current release: v0.11.0 — Advanced Experimental Research
+## Current release: v0.12.0 — Final Validation & Publication Readiness
 
-v0.11.0 adds a general research-study engine for algorithm hyperparameters. It supports one-factor sensitivity studies, bounded automatic parameter tuning over a declared numeric grid, two-factor interaction designs, configuration-level ablation studies and seed-based robustness analysis. Compared configurations use common seed sequences, and every completed task is atomically checkpointed so an interrupted study can resume without repeating recorded runs. Research tasks can execute with 1–16 bounded thread workers.
+v0.12.0 adds a repeatable release audit for the built-in scientific core. The audit checks declared optimum vectors for all 17 classical benchmarks, executes all eight built-in optimizers against all 17 benchmarks, and verifies exact objective-evaluation accounting, bounds, finite results, convergence-trace invariants and result identity. It also repeats fixed-seed runs on three representative functions to check deterministic behavior.
 
-Statistical outputs now include percentile-bootstrap confidence intervals for mean fitness, paired Cohen's dz and Hedges' gz, paired mean-difference intervals and Wilcoxon rank-biserial effects. The existing archived Analytics pipeline also exposes mean confidence intervals and standardized paired effects alongside Friedman, Wilcoxon and Holm results. These are descriptive/inferential summaries under the declared design, not automatic causal conclusions.
+The new `morp-audit` command produces machine-readable JSON, a human-readable Markdown report and a SHA-256/Merkle provenance manifest. A deterministic release packager validates version consistency across Python, API, web, project and citation metadata; checks archive paths and integrity; rejects symlinks and private-key material; and generates a SHA-256 sidecar.
 
-The API adds `/api/v1/research/studies` with status and resume endpoints. The new Research Lab GUI provides sensitivity, tuning, interaction, general ablation and robustness workflows, configuration JSON editing, parallel worker control and resumable study IDs. Standard batch experiments and the existing PSO ablation job also accept a bounded worker count.
+CI now defines Python 3.10–3.13 across Linux, Windows and macOS, retains the three-platform Vite production-build matrix, runs `pip-audit` and `npm audit`, and adds a release job that runs the audit and uploads the audit report, ZIP and checksum only after the validation and security jobs succeed. These checks improve release discipline but do not claim independent certification of global optima, algorithmic superiority or third-party CEC providers.
 
-See [`docs/ADVANCED_EXPERIMENTAL_RESEARCH_V0.11.md`](docs/ADVANCED_EXPERIMENTAL_RESEARCH_V0.11.md) for study designs, checkpoint semantics, statistical methods and interpretation cautions. Release checks are recorded in [`docs/RELEASE_VALIDATION_V0.11.md`](docs/RELEASE_VALIDATION_V0.11.md).
+See [`docs/RELEASE_AUDIT_PROTOCOL_V0.12.md`](docs/RELEASE_AUDIT_PROTOCOL_V0.12.md) for the audit protocol and [`docs/RELEASE_VALIDATION_V0.12.md`](docs/RELEASE_VALIDATION_V0.12.md) for executed and externally pending checks. Previous Research Lab capabilities remain available; see [`docs/ADVANCED_EXPERIMENTAL_RESEARCH_V0.11.md`](docs/ADVANCED_EXPERIMENTAL_RESEARCH_V0.11.md).
+
+### Previous release: v0.11.0 — Advanced Experimental Research
+
+v0.11.0 added a reproducible Research Lab for sensitivity, finite candidate tuning, two-factor interactions, generic configuration ablation and seed robustness. It introduced common-seed comparisons, atomic checkpoints and resume, bounded parallel workers, bootstrap confidence intervals and paired effect sizes. See [`docs/RELEASE_VALIDATION_V0.11.md`](docs/RELEASE_VALIDATION_V0.11.md).
 
 ### Previous release: v0.10.0 — Engineering Optimization Lab
 
@@ -112,24 +116,25 @@ It is intended for researchers and developers working in:
 
 ## Project status — read this before using results
 
-**This repository is an early development platform (v0.11.0), not yet a complete optimization research suite.** The current release adds parameter sensitivity, bounded candidate-based tuning, two-factor interaction studies, general configuration ablation, seed robustness analysis, bootstrap confidence intervals, standardized paired effect sizes, atomic task checkpoints and bounded parallel execution. It retains the eight optimizers, 17 classical benchmarks, optional CEC adapter, six engineering formulations, ProofMark reports and provenance features. The roadmap below still describes intended work, not functionality that is already available.
+**This repository is an early development platform (v0.12.0), not yet a complete optimization research suite.** The current release adds a repeatable implementation-contract audit for all eight built-in optimizers against all 17 classical benchmarks, declared-optimum consistency checks, fixed-seed repeatability checks, and deterministic release packaging with archive-safety validation and SHA-256 checksums. The Research Lab, six engineering formulations, ProofMark reports and provenance features from previous releases remain available. The roadmap below still describes intended work, not functionality that is already available.
 
-| Area | Available in v0.11.0 | Not yet delivered |
+| Area | Available in v0.12.0 | Not yet delivered |
 |---|---|---|
 | Scientific core | Continuous optimizer contract plus engineering design-variable model; real, integer, binary and stepped-discrete repair; inequality/equality constraints and normalized violation diagnostics | General-purpose mixed-variable and multiobjective core shared by every benchmark family |
-| Algorithms | Eight built-ins: Random Search, PSO, DE/rand/1/bin, GWO, WOA, ABC, real-coded GA and SA; mathematical metadata; editable numerical profiles; Python entry-point plugins | Broadly validated algorithm collection, generic in-GUI source editor and independent implementation verification |
-| Classical benchmarks | 17 executable functions with equations, declared optima, domains, properties and dimension-aware 2D slices | Independent cross-checks against additional trusted implementations and larger reference suites |
+| Algorithms | Eight built-ins: Random Search, PSO, DE/rand/1/bin, GWO, WOA, ABC, real-coded GA and SA; mathematical metadata; editable numerical profiles; Python entry-point plugins; 8 × 17 result-contract audit matrix | Broadly validated algorithm collection, generic in-GUI source editor and independent reference-implementation verification |
+| Classical benchmarks | 17 executable functions with equations, declared optima, domains, properties and dimension-aware 2D slices; release audit checks declared vectors, bounds and objective metadata for internal consistency | Independent cross-checks against additional trusted implementations and larger reference suites |
 | CEC suites | Optional OPFUNU adapter for CEC 2005/2014/2017/2019/2020/2022 when separately installed and dimension-compatible; provider and license disclosed | Bundled CEC data, full reference-value certification, and a permissively licensed in-tree provider |
 | Engineering | Six executable constrained models: pressure vessel, spring, welded beam, three-bar truss, cantilever beam and speed reducer; three penalty strategies; NSGA-II on welded-beam cost/deflection; safe custom formulas | Independent validation of every formulation, broader electrical/energy/process domains and full finite-element models |
-| Provenance & ownership | SPDX file attribution; SHA-256 file digests; path-bound Merkle manifests; verification of changed/missing/unexpected files; optional Ed25519 signatures; Provenance Center | Hosted transparency-log integration and automated release attestations |
+| Provenance & ownership | SPDX file attribution; SHA-256 file digests; path-bound Merkle manifests; verification of changed/missing/unexpected files; optional Ed25519 signatures; Provenance Center; deterministic release ZIP and SHA-256 sidecar | Hosted transparency-log integration and authenticated automated release attestations |
 | Experiments | Multi-algorithm × multi-benchmark × multi-seed runner; background jobs; NFE progress; run/convergence/summary archives; 1–16 thread workers; atomic task checkpoints and resume for Research Lab studies | Database-backed history, distributed scheduling, cooperative cancellation and WebSocket streaming |
 | Statistics | Paired Wilcoxon, Friedman, Holm adjustment, rank-biserial effects, bootstrap confidence intervals for means, paired mean-difference intervals, Cohen's dz and Hedges' gz | Cross-benchmark inferential procedures, broader post-hoc methods and full diagnostic reporting |
 | Analysis | Aligned convergence summaries; normalized population diversity; per-benchmark and average ranks; sensitivity, candidate tuning, two-factor interactions, general ablation, seed robustness; resumable studies; Markdown/JSON analysis artifacts | Population-level diagnostics beyond scalar diversity, publication figure export and broader benchmark-level inference |
 | Ablation | Existing four-variant PSO component ablation plus generic algorithm-configuration variants with paired seed effects | Factorial multi-component causal designs and automatic causal claims |
 | Research reports | PDF report from integrity-verified experiment archives; visible page watermark; report ID; QR proof payload; PDF SHA-256 sidecar; report-folder manifest; PNG/JPEG ProofMark utility | PAdES signatures, C2PA credentials, PDF/A archival conformance and hosted verification service |
-| Web interface | Experiment Studio, Function Explorer, Algorithm Explorer/Designer, Engineering Optimization Lab, Advanced Research Lab, Analytics, PSO Ablation, Provenance Center and Reports | Full localization, accessibility audit, advanced interactive diagnostics and broader experiment orchestration |
-| Cross-platform runtime | One Python launcher for Windows, macOS and Linux; Python 3.10+ and Node.js 20+ required | Packaged standalone desktop installers and managed remote deployment |
-| Exports | Runs, convergence/diversity, summary and configuration CSV/JSON; research study results and checkpoints; ablation design; analytics JSON/Markdown; engineering design JSON and provenance manifests; integrity-checked PDF reports | Batch XLSX export, journal-specific figure/table templates, PDF/A and PAdES long-term signatures |
+| Web interface | Experiment Studio, Function Explorer, Algorithm Explorer/Designer, Engineering Optimization Lab, Advanced Research Lab, Analytics, PSO Ablation, Provenance Center and Reports; CI production-build matrix configured for three operating systems | Full localization, completed accessibility audit, advanced interactive diagnostics and broader experiment orchestration |
+| Cross-platform runtime | Python 3.10–3.13 CI matrix configured for Linux, Windows and macOS; Node.js 20+ web-build matrix configured for the same operating systems | Successful external matrix results for this release, packaged standalone desktop installers and managed remote deployment |
+| Validation & release | `morp-audit` optimum, optimizer-contract and repeatability reports; JSON/Markdown evidence; archive path/CRC/version/secret checks; deterministic ZIP and SHA-256 sidecar | External benchmark certification, signed publisher attestation and long-term archival conformance |
+| Exports | Runs, convergence/diversity, summary and configuration CSV/JSON; research study results and checkpoints; release audit JSON/Markdown; engineering design JSON and provenance manifests; integrity-checked PDF reports | Batch XLSX export, journal-specific figure/table templates, PDF/A and PAdES long-term signatures |
 
 ### What this means in practice
 
@@ -533,7 +538,7 @@ The roadmap is intentionally ambitious, but each capability must be implemented 
 | 07 | Research diagnostics | Convergence, diversity, ablation, sensitivity and parameter interaction analysis |
 | 08 | Multi-objective optimization | NSGA-II is available for engineering models; additional Pareto methods, benchmark suites and validated performance indicators remain |
 | 09 | Research GUI | Algorithm and function explorers, experiment designer, comparisons and report studio |
-| 10 | Publication workflow | Reproducible reports, export bundles, documentation and versioned releases |
+| 10 | Publication workflow | Research reports and provenance are available; v0.12 adds an implementation-contract release audit and deterministic ZIP/checksum packaging. External matrix completion, publisher authentication and archival conformance remain |
 
 ### Planned algorithm families
 
@@ -562,7 +567,19 @@ python -m pytest
 Run lint checks:
 
 ```bash
-ruff check src tests
+ruff check src tests scripts
+```
+
+Run the built-in release implementation-contract audit:
+
+```bash
+morp-audit --dimension 5 --max-evals 64 --seed 2026 --output-dir artifacts/release-audit
+```
+
+Build and validate a deterministic release archive:
+
+```bash
+python scripts/package_release.py --project-root . --output artifacts/MORP_v0.12.0_Release.zip
 ```
 
 Build the frontend:
@@ -573,7 +590,7 @@ npm install
 npm run build
 ```
 
-The GitHub Actions workflow is configured to run Python tests and lint checks across Python 3.10, 3.11, and 3.12, and to build the frontend with Node.js 20.
+The GitHub Actions workflow is configured for Python 3.10–3.13 on Linux, Windows and macOS, a three-platform Node.js 20 production build, Python `pip-audit`, npm `npm audit`, and a release-artifact job gated on the preceding jobs.
 
 A passing CI run demonstrates that the configured software checks pass. It does **not** certify scientific correctness of every algorithm, benchmark, or engineering model.
 

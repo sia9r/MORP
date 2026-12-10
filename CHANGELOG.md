@@ -6,6 +6,17 @@ MORP-File-ID: MORP-FILE-890AED548D8D944A
 
 # Changelog
 
+## 0.12.0 — Final Validation & Publication Readiness
+
+- Added a repeatable release audit CLI covering declared optima for all built-in classical benchmarks.
+- Added an 8 × 17 optimizer/benchmark contract matrix for exact NFE, bounds, finite objective values, convergence invariants and result identity.
+- Added same-seed repeatability checks on three representative benchmarks per built-in optimizer.
+- Added machine-readable JSON/Markdown audit reports with SHA-256/Merkle provenance.
+- Added deterministic ZIP release packaging, SHA-256 sidecars and archive safety/version validation.
+- Added tests for all built-in optimum vectors, optimizer/benchmark pairs, repeatability and release packaging security.
+- Expanded CI to Python 3.10–3.13 across Linux, Windows and macOS, with a release-audit/package artifact job.
+- Added the v0.12 release audit protocol and final validation documentation.
+
 ## 0.11.0 — Advanced Experimental Research
 
 - Added a general Research Lab engine for algorithm-parameter sensitivity studies, bounded candidate tuning, two-factor interaction designs, generic configuration ablation and seed robustness.
