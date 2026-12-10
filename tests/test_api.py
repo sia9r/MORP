@@ -17,7 +17,7 @@ def test_health():
     response = client.get("/api/v1/health")
     assert response.status_code == 200
     assert response.json()["status"] == "ok"
-    assert response.json()["version"] == "0.19.0"
+    assert response.json()["version"] == "0.20.0"
 
 
 def test_benchmarks():
@@ -114,6 +114,7 @@ def test_plugin_status_endpoint_and_algorithm_catalog():
     assert payload["entry_point_groups"] == {
         "algorithms": "morp.algorithms",
         "benchmarks": "morp.benchmarks",
+        "engineering": "morp.engineering",
     }
     assert len(payload["benchmark_suites"]) == 12
     assert sum(item["id"].startswith("cec-") for item in payload["benchmark_suites"]) == 11
@@ -132,3 +133,12 @@ def test_api_enforces_algorithm_specific_minimum_population():
     })
     assert response.status_code == 422
     assert "population_size >= 3" in response.json()["detail"]
+
+
+def test_plugin_manager_inventory_exposes_engineering_group_and_safe_controls():
+    payload = client.get("/api/v1/plugins").json()
+    assert "plugins" in payload
+    assert "engineering_plugins" in payload
+    assert payload["entry_point_groups"]["engineering"] == "morp.engineering"
+    assert payload["management"]["install_supported"] is False
+    assert payload["management"]["policy_storage"] == "results/plugin_policy.json"

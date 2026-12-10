@@ -10,6 +10,7 @@ from typing import Callable
 
 from metaheuristic_lab.engineering.base import EngineeringProblem
 from metaheuristic_lab.engineering.catalog import BUILTIN_ENGINEERING_PROBLEMS
+from metaheuristic_lab.plugins.manager import is_plugin_enabled
 
 
 class EngineeringRegistry:
@@ -52,6 +53,13 @@ class EngineeringRegistry:
         except TypeError:
             candidates = entry_points().get("morp.engineering", [])
         for point in sorted(candidates, key=lambda item: item.name.casefold()):
+            if not is_plugin_enabled("engineering", point.name):
+                self.plugin_diagnostics.append({
+                    "plugin": point.name,
+                    "status": "disabled",
+                    "message": "Plugin is disabled by the local MORP plugin policy.",
+                })
+                continue
             try:
                 self.register(point.load(), source=f"entry-point:{point.name}")
                 self.plugin_diagnostics.append({

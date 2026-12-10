@@ -46,9 +46,9 @@ MORP-File-ID: MORP-FILE-9BD82326960A7C3B
 
 ---
 
-## Current release: v0.19.0 — Reusable Research Workflow Library
+## Current release: v0.20.0 — Plugin Ecosystem & Provider Manager
 
-v0.19.0 adds a persistent library for validated experiment workflows. Researchers can save a named experiment configuration with a description and tags, browse saved protocols, load one back into Experiment Studio, update it through the API, or delete it. Presets are versioned JSON documents stored locally under `configs/experiment_presets.json`; no Python code or executable plugin payload is accepted. Creating or updating a preset runs the same live algorithm/parameter/benchmark/dimension compatibility checks used by experiment planning. Loaded configurations are planned again before execution, so stale presets cannot bypass current registry validation.
+v0.20.0 adds a unified Plugin Manager for installed algorithm, benchmark and engineering entry points. It reads package metadata without importing plugin code, shows distribution/version/license information where declared, and persists enable/disable choices in the local `results/plugin_policy.json` policy file. Disabled plugins are skipped before their entry-point target is imported; state changes apply on the next registry discovery. MORP does not install packages or accept arbitrary executable source through the GUI. The same workspace page surfaces benchmark-suite and CEC-provider availability, function counts and provider/license notes from the live catalog. The reusable experiment Workflow Library from v0.19.0 and all earlier research modules remain available.
 
 The workflow library preserves the v0.17 experiment matrix and v0.18 workspace shell. It is a reusable configuration library, not a multi-user cloud project manager or a result-file backup system. See [`docs/WORKFLOW_LIBRARY_V0.19.md`](docs/WORKFLOW_LIBRARY_V0.19.md) and [`docs/RELEASE_VALIDATION_V0.19.md`](docs/RELEASE_VALIDATION_V0.19.md).
 

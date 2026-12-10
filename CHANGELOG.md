@@ -6,6 +6,17 @@ MORP-File-ID: MORP-FILE-890AED548D8D944A
 
 # Changelog
 
+## 0.20.0 — Plugin Ecosystem & Provider Manager
+
+- Added a unified, metadata-only inventory for installed `morp.algorithms`, `morp.benchmarks` and `morp.engineering` entry points, including distribution, version, declared license and entry-point target where available.
+- Added a persistent local activation policy under `results/plugin_policy.json`; third-party plugins remain enabled by default for backward compatibility, while disabled plugins are skipped before their entry-point target is imported.
+- Added API inventory and enable/disable endpoints. State changes apply on the next registry discovery; already-running jobs are not interrupted.
+- Added engineering extension diagnostics to the unified plugin inventory and retained the existing algorithm/benchmark plugin diagnostics and benchmark suite catalog.
+- Added a responsive Plugin Manager workspace page with installed/enabled/disabled counts, package metadata, activation controls, dynamic benchmark/CEC provider availability, function counts, provider versions/license notes, English/Persian core copy and light/dark styling.
+- Deliberately did not add in-app package installation, arbitrary source upload or executable code editing. Python package installation remains an operator-managed environment action.
+- Added tests for metadata-only discovery, persistent policy, enable/disable behavior across all three registry groups, API controls and UI contracts.
+- Preserved the existing algorithm, benchmark, engineering and experiment execution contracts.
+
 ## 0.19.0 — Reusable Research Workflow Library
 
 - Added a versioned JSON-only experiment preset store with atomic persistence under `configs/experiment_presets.json`.

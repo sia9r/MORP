@@ -10,6 +10,7 @@ from importlib.metadata import entry_points
 from typing import Any, Callable, Mapping
 
 from metaheuristic_lab.algorithms.catalog import ALGORITHM_CATALOG
+from metaheuristic_lab.plugins.manager import is_plugin_enabled
 from metaheuristic_lab.metadata import (
     algorithm_capabilities,
     algorithm_tags,
@@ -176,6 +177,14 @@ class AlgorithmRegistry:
             candidates = entry_points().get("morp.algorithms", [])
 
         for point in sorted(candidates, key=lambda item: item.name.casefold()):
+            if not is_plugin_enabled("algorithms", point.name):
+                self.plugin_diagnostics.append({
+                    "plugin": point.name,
+                    "kind": "algorithm",
+                    "status": "disabled",
+                    "message": "Plugin is disabled by the local MORP plugin policy.",
+                })
+                continue
             try:
                 factory = point.load()
                 if not callable(factory):

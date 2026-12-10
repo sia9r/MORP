@@ -46,16 +46,18 @@ from metaheuristic_lab.statistics.analytics import analyze_experiment_directory
 from metaheuristic_lab.provenance import build_manifest, verify_manifest, write_manifest
 from metaheuristic_lab.reporting.proofmark import generate_research_report, verify_research_report
 from metaheuristic_lab.engineering.registry import get_engineering_registry
+from metaheuristic_lab.plugins.manager import PluginManager
 from metaheuristic_lab.engineering.store import load_custom_problems, save_custom_definition
 from metaheuristic_lab.engineering.solver import solve_engineering_problem
 from metaheuristic_lab.engineering.multiobjective import run_nsga2
 from metaheuristic_lab.research.studies import run_research_study
 
 ROOT = Path(__file__).resolve().parents[2]
-app = FastAPI(title="MORP API", version="0.19.0")
+app = FastAPI(title="MORP API", version="0.20.0")
 job_manager = ExperimentJobManager(ROOT)
 profile_store = AlgorithmProfileStore(ROOT)
 preset_store = ExperimentPresetStore(ROOT)
+plugin_manager = PluginManager(ROOT)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://127.0.0.1:5173", "http://localhost:5173"],
@@ -103,6 +105,12 @@ class ExperimentPresetRequest(BaseModel):
     description: str = Field(default="", max_length=500)
     tags: list[str] = Field(default_factory=list, max_length=12)
     config: dict[str, Any]
+
+
+class PluginStateRequest(BaseModel):
+    group: Literal["algorithms", "benchmarks", "engineering"]
+    name: str = Field(min_length=1, max_length=160)
+    enabled: bool
 
 
 class AlgorithmProfileRequest(BaseModel):
@@ -511,17 +519,42 @@ def cec_catalog(
 
 @app.get("/api/v1/plugins")
 def plugins():
-    """Expose algorithm plugin diagnostics and optional benchmark-provider status."""
+    """List installed MORP entry-point plugins and their local activation state."""
     algorithm_registry = get_algorithm_registry()
     get_benchmark_registry(30)
+    engineering_registry = get_engineering_registry()
     return {
+        "plugins": plugin_manager.list_plugins(),
         "algorithm_plugins": algorithm_registry.plugin_diagnostics,
         "benchmark_plugins": get_benchmark_plugin_diagnostics(),
+        "engineering_plugins": engineering_registry.plugin_diagnostics,
         "benchmark_suites": get_benchmark_suite_status(30),
         "entry_point_groups": {
             "algorithms": "morp.algorithms",
             "benchmarks": "morp.benchmarks",
+            "engineering": "morp.engineering",
         },
+        "management": {
+            "install_supported": False,
+            "activation_policy": "local project policy; applies on the next registry discovery",
+            "policy_storage": "results/plugin_policy.json",
+        },
+    }
+
+
+@app.post("/api/v1/plugins/state")
+def update_plugin_state(req: PluginStateRequest):
+    """Enable or disable an installed plugin without installing or evaluating new code."""
+    try:
+        record = plugin_manager.set_enabled(req.group, req.name, req.enabled)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return {
+        "plugin": record,
+        "effective_from": "next registry discovery",
+        "note": "Already-running jobs are not interrupted. Plugin packages are not installed or removed by this action.",
     }
 
 

@@ -16,6 +16,7 @@ from metaheuristic_lab.benchmarks.opfunu_provider import (
     opfunu_available,
 )
 from metaheuristic_lab.core.problem import ContinuousProblem
+from metaheuristic_lab.plugins.manager import is_plugin_enabled
 
 
 _LAST_BENCHMARK_PLUGIN_DIAGNOSTICS: list[dict[str, str]] = []
@@ -59,6 +60,14 @@ def get_benchmark_registry(
             candidates = entry_points().get("morp.benchmarks", [])
 
         for point in sorted(candidates, key=lambda item: item.name.casefold()):
+            if not is_plugin_enabled("benchmarks", point.name):
+                _LAST_BENCHMARK_PLUGIN_DIAGNOSTICS.append({
+                    "plugin": point.name,
+                    "kind": "benchmark",
+                    "status": "disabled",
+                    "message": "Plugin is disabled by the local MORP plugin policy.",
+                })
+                continue
             try:
                 provider = point.load()
                 if not callable(provider):

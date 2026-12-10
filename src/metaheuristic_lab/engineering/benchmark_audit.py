@@ -183,6 +183,11 @@ def write_engineering_audit(
         json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
     lines = [
+        "<!-- SPDX-FileCopyrightText: 2026 sia9r",
+        "SPDX-License-Identifier: Apache-2.0",
+        "MORP-Project: MORP",
+        "MORP-File-ID: MORP-FILE-ENGINEERING-AUDIT-REPORT-V020-0001 -->",
+        "",
         f"# {report['audit']}",
         "",
         f"- Status: **{report['status']}**",

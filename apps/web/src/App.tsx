@@ -10,7 +10,7 @@ import {
   LayoutDashboard, Play, RefreshCw, Settings2, Sigma, SlidersHorizontal,
   Target, Zap, Save, Copy, Trash2, Search, BookOpen, Code2,
   GitCompare, LineChart, Trophy, FileText, Layers, ShieldCheck, Fingerprint, Wrench,
-  FileCheck2, ClipboardCheck, AlertTriangle, Network, Microscope, Gauge, Workflow,
+  FileCheck2, ClipboardCheck, AlertTriangle, Network, Microscope, Gauge, Workflow, Plug,
 } from "lucide-react";
 import {
   CommandPalette, OverviewMetrics, WorkspaceSidebar, WorkspaceToolbar,
@@ -245,12 +245,31 @@ type WorkflowPreset = {
   id: string; name: string; description: string; tags: string[];
   config: WorkflowConfig; schema_version: string; created_at: string; updated_at: string;
 };
+type PluginRecord = {
+  id: string; name: string; kind: "algorithms" | "benchmarks" | "engineering";
+  entry_point_group: string; entry_point: string; distribution?: string | null;
+  version?: string | null; license?: string | null; summary?: string | null;
+  enabled: boolean; status: "enabled" | "disabled"; activation: string;
+};
+type PluginSuiteRecord = {
+  id: string; name: string; family?: string; status: string; is_executable: boolean;
+  function_count: number; provider: string; provider_version?: string | null;
+  license_note: string; install_hint?: string; source?: string;
+};
+type PluginManagerResponse = {
+  plugins: PluginRecord[];
+  benchmark_suites: PluginSuiteRecord[];
+  algorithm_plugins: { plugin: string; status: string; message: string }[];
+  benchmark_plugins: { plugin: string; kind?: string; status: string; message: string }[];
+  engineering_plugins: { plugin: string; status: string; message: string }[];
+  management: { install_supported: boolean; activation_policy: string; policy_storage: string };
+};
 
 const viewLabelsFa: Record<View, string> = {
   Overview: "نمای کلی", Experiments: "آزمایش‌ها", Algorithms: "الگوریتم‌ها",
   Benchmarks: "بنچمارک‌ها", Engineering: "بهینه‌سازی مهندسی", "Research Lab": "آزمایشگاه پژوهش",
   Statistics: "تحلیل آماری", Analytics: "تحلیل نتایج", Ablation: "تحلیل مؤلفه‌ها",
-  Reports: "گزارش‌های پژوهشی", Provenance: "منشأ و تمامیت", Workflows: "کتابخانه گردش‌کارها",
+  Reports: "گزارش‌های پژوهشی", Provenance: "منشأ و تمامیت", Workflows: "کتابخانه گردش‌کارها", Plugins: "مدیریت افزونه‌ها",
 };
 const API = "/api/v1";
 
@@ -468,7 +487,7 @@ function MetricLineChart({
 }
 
 export default function App() {
-  const [meta, setMeta] = useState<Meta>({ name: "MORP", author: "sia9r", version: "0.19.0" });
+  const [meta, setMeta] = useState<Meta>({ name: "MORP", author: "sia9r", version: "0.20.0" });
   const [status, setStatus] = useState("Connecting");
   const [view, setView] = useState<View>("Overview");
   const [theme, setTheme] = useState<"dark" | "light">(() => {
@@ -549,6 +568,12 @@ export default function App() {
   const [workflowBusy, setWorkflowBusy] = useState(false);
   const [workflowError, setWorkflowError] = useState("");
   const [workflowNotice, setWorkflowNotice] = useState("");
+  const [pluginRecords, setPluginRecords] = useState<PluginRecord[]>([]);
+  const [pluginSuites, setPluginSuites] = useState<PluginSuiteRecord[]>([]);
+  const [pluginLoading, setPluginLoading] = useState(false);
+  const [pluginBusyId, setPluginBusyId] = useState("");
+  const [pluginError, setPluginError] = useState("");
+  const [pluginNotice, setPluginNotice] = useState("");
 
   useEffect(() => {
     try {
@@ -679,6 +704,51 @@ export default function App() {
       .catch(error => { if (alive) setWorkflowError(error instanceof Error ? error.message : "Could not load workflow library"); });
     return () => { alive = false; };
   }, [view]);
+
+  useEffect(() => {
+    if (view !== "Plugins") return;
+    let alive = true;
+    setPluginLoading(true);
+    setPluginError("");
+    api<PluginManagerResponse>("/plugins")
+      .then(payload => { if (alive) { setPluginRecords(payload.plugins || []); setPluginSuites(payload.benchmark_suites || []); } })
+      .catch(error => { if (alive) setPluginError(error instanceof Error ? error.message : "Could not load plugin inventory"); })
+      .finally(() => { if (alive) setPluginLoading(false); });
+    return () => { alive = false; };
+  }, [view]);
+
+  const refreshPlugins = async () => {
+    setPluginLoading(true);
+    setPluginError("");
+    try {
+      const payload = await api<PluginManagerResponse>("/plugins");
+      setPluginRecords(payload.plugins || []);
+      setPluginSuites(payload.benchmark_suites || []);
+    } catch (error) {
+      setPluginError(error instanceof Error ? error.message : "Could not load plugin inventory");
+    } finally {
+      setPluginLoading(false);
+    }
+  };
+
+  const setPluginActivation = async (plugin: PluginRecord) => {
+    setPluginBusyId(plugin.id);
+    setPluginError("");
+    setPluginNotice("");
+    try {
+      const result = await api<{ plugin: PluginRecord; note: string }>("/plugins/state", {
+        method: "POST",
+        body: JSON.stringify({ group: plugin.kind, name: plugin.name, enabled: !plugin.enabled }),
+      });
+      setPluginRecords(current => current.map(item => item.id === plugin.id ? result.plugin : item));
+      setPluginNotice(`${plugin.name}: ${result.plugin.enabled ? "enabled" : "disabled"}. ${result.note}`);
+      await refreshCatalog();
+    } catch (error) {
+      setPluginError(error instanceof Error ? error.message : "Could not update plugin state");
+    } finally {
+      setPluginBusyId("");
+    }
+  };
 
   useEffect(() => {
     let alive = true;
@@ -912,7 +982,7 @@ export default function App() {
   }, [view]);
 
   const nav = [
-    ["Overview", LayoutDashboard], ["Experiments", FlaskConical], ["Workflows", Workflow],
+    ["Overview", LayoutDashboard], ["Experiments", FlaskConical], ["Workflows", Workflow], ["Plugins", Plug],
     ["Algorithms", BrainCircuit], ["Benchmarks", Boxes], ["Engineering", Wrench], ["Research Lab", Microscope], ["Statistics", Sigma],
     ["Analytics", LineChart], ["Ablation", GitCompare], ["Reports", FileText], ["Provenance", ShieldCheck],
   ] as const;
@@ -1432,7 +1502,7 @@ export default function App() {
 
 
         {view === "Overview" && <section className="page-content">
-          <div className="eyebrow">SCIENTIFIC COMPUTING ENVIRONMENT / V0.19.0</div>
+          <div className="eyebrow">SCIENTIFIC COMPUTING ENVIRONMENT / V0.20.0</div>
           <div className="page-title-row"><div><h1>{meta.name} <span>Research Platform</span></h1><p className="lead">Design algorithms. Build controlled experiments. Inspect search behavior. Evaluate evidence.</p></div><button className="primary-button" onClick={() => setView("Experiments")}><Play size={16}/> Open Experiment Studio</button></div>
           <OverviewMetrics algorithmCount={algorithms.length} benchmarkCount={benchmarks.length}
             suiteCount={benchmarkSuites.length} job={job}/>
@@ -1473,6 +1543,30 @@ export default function App() {
             </div>
           </div>
           <div className="honesty-note"><ShieldCheck size={16}/> Workflows store JSON configuration only. They do not store executable Python, optimizer code, benchmark source code or result files. A loaded workflow is revalidated against the current registries before execution.</div>
+        </section>}
+
+        {view === "Plugins" && <section className="page-content">
+          <div className="eyebrow">{locale === "fa" ? "اکوسیستم افزونه‌ها / نقاط اتصال نصب‌شده" : "EXTENSION ECOSYSTEM / INSTALLED ENTRY POINTS"}</div>
+          <div className="page-title-row"><div><h1>{locale === "fa" ? <>مدیریت <span>افزونه‌ها</span></> : <>Plugin <span>Manager</span></>}</h1><p className="lead">{locale === "fa" ? "افزونه‌های الگوریتم، بنچمارک و مهندسی نصب‌شده را شناسایی کنید و بارگذاری آن‌ها در Registry را بدون تغییر سورس پروژه فعال یا غیرفعال کنید." : "Discover installed algorithm, benchmark and engineering extensions. Enable or disable their registry loading without changing project source files."}</p></div><button className="ghost-button" onClick={refreshPlugins} disabled={pluginLoading}><RefreshCw size={14} className={pluginLoading ? "spin" : ""}/> {locale === "fa" ? "بازخوانی فهرست" : "Refresh inventory"}</button></div>
+          <div className="plugin-manager-summary">
+            <article><span>{locale === "fa" ? "افزونه‌های نصب‌شده" : "INSTALLED EXTENSIONS"}</span><b>{pluginRecords.length}</b><small>{locale === "fa" ? "نقاط اتصال شناسایی‌شده" : "Discovered entry points"}</small></article>
+            <article><span>{locale === "fa" ? "فعال" : "ENABLED"}</span><b>{pluginRecords.filter(item => item.enabled).length}</b><small>{locale === "fa" ? "مجاز برای بارگذاری در Registry" : "Eligible for registry loading"}</small></article>
+            <article><span>{locale === "fa" ? "غیرفعال" : "DISABLED"}</span><b>{pluginRecords.filter(item => !item.enabled).length}</b><small>{locale === "fa" ? "نادیده‌گرفته‌شده توسط Registryها" : "Skipped by MORP registries"}</small></article>
+          </div>
+          {pluginNotice && <div className="success-banner"><CheckCircle2 size={15}/>{pluginNotice}</div>}
+          {pluginError && <div className="error-banner">{pluginError}</div>}
+          {pluginRecords.length === 0 && !pluginLoading && <div className="panel empty-workflows"><div className="empty-icon"><Plug size={24}/></div><b>{locale === "fa" ? "افزونه شخص ثالثی شناسایی نشد" : "No third-party plugins discovered"}</b><p>{locale === "fa" ? "یک بسته Python دارای یکی از Entry Pointهای پشتیبانی‌شده MORP نصب کنید و سپس فهرست را بازخوانی کنید." : "Install a Python package that declares one of MORP's supported entry-point groups, then refresh this inventory."}</p></div>}
+          <div className="plugin-card-list">{pluginRecords.map(plugin => <article className="panel plugin-card" key={plugin.id}>
+            <div className="plugin-card-main"><div className="plugin-icon"><Plug size={18}/></div><div className="plugin-card-copy"><div className="plugin-title-line"><h3>{plugin.name}</h3><span className={`plugin-state ${plugin.enabled ? "enabled" : "disabled"}`}>{locale === "fa" ? (plugin.enabled ? "فعال" : "غیرفعال") : (plugin.enabled ? "ENABLED" : "DISABLED")}</span></div><p>{plugin.summary || plugin.entry_point}</p><div className="plugin-metadata"><span>{plugin.kind}</span><span>{plugin.distribution || "Unknown distribution"}{plugin.version ? ` · ${plugin.version}` : ""}</span><span>{plugin.license || "License not declared"}</span></div><small className="plugin-entry-point">{plugin.entry_point_group} → {plugin.entry_point}</small></div></div>
+            <div className="plugin-card-actions"><button className={plugin.enabled ? "danger-ghost-button" : "primary-button small-button"} disabled={pluginBusyId === plugin.id} onClick={() => setPluginActivation(plugin)}>{pluginBusyId === plugin.id ? <RefreshCw size={13} className="spin"/> : <Plug size={13}/>} {locale === "fa" ? (plugin.enabled ? "غیرفعال‌سازی" : "فعال‌سازی") : (plugin.enabled ? "Disable" : "Enable")}</button></div>
+          </article>)}</div>
+          <div className="section-heading plugin-provider-heading"><div><small>{locale === "fa" ? "وضعیت ارائه‌دهنده‌ها" : "PROVIDER AVAILABILITY"}</small><h3>{locale === "fa" ? "مجموعه‌های بنچمارک و CEC" : "Benchmark & CEC Providers"}</h3></div><span className="workflow-count">{pluginSuites.length} {locale === "fa" ? "مجموعه شناسایی‌شده" : "DISCOVERED SUITES"}</span></div>
+          <div className="plugin-suite-grid">{pluginSuites.map(suite => <article className="panel plugin-suite-card" key={suite.id}>
+            <div className="plugin-suite-top"><b>{suite.name}</b><span className={`plugin-state ${suite.is_executable ? "enabled" : "disabled"}`}>{locale === "fa" ? (suite.is_executable ? "قابل اجرا" : suite.status === "not_installed" ? "نصب نشده" : suite.status) : (suite.is_executable ? "EXECUTABLE" : suite.status.toUpperCase())}</span></div>
+            <div className="plugin-suite-details"><span><b>{suite.function_count}</b> {locale === "fa" ? "تابع" : "functions"}</span><span>{suite.provider}{suite.provider_version ? ` · ${suite.provider_version}` : ""}</span><span>{suite.license_note}</span></div>
+            {!suite.is_executable && suite.install_hint && <small className="plugin-install-hint">{suite.install_hint}</small>}
+          </article>)}</div>
+          <div className="honesty-note"><ShieldCheck size={16}/> {locale === "fa" ? "کشف افزونه فقط فراداده بسته نصب‌شده را می‌خواند. فعال‌سازی یا غیرفعال‌سازی تعیین می‌کند MORP در نوبت بعدی کشف Registry افزونه را وارد کند یا خیر. این مدیر محلی بسته Python نصب یا حذف نمی‌کند، کد دانلود نمی‌کند و ایمنی، اعتبار علمی یا مجوز افزونه را تأیید نمی‌کند. Jobهای در حال اجرا متوقف نمی‌شوند. پیش از فعال‌سازی، بسته و مجوز آن را بررسی کنید." : "Plugin discovery reads installed package metadata. Enabling or disabling controls whether MORP imports the plugin during the next registry discovery. This local manager does not install or remove Python packages, download source code, or certify plugin safety, scientific validity or licensing. Already-running jobs are not interrupted. Review the package and its license before enabling it."}</div>
         </section>}
 
         {view === "Experiments" && <section className="page-content">
