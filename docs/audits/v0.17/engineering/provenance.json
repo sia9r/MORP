@@ -12,11 +12,11 @@
   "artifact": {
     "type": "engineering_catalog_audit",
     "file_count": 2,
-    "total_size_bytes": 15688,
+    "total_size_bytes": 15835,
     "hash_algorithm": "SHA-256",
     "merkle_algorithm": "MORP-MERKLE-SHA256-V1",
-    "merkle_root": "21bb1c701ed7518a806937ad108ba1773e63f9643b753f49206a76fc00303e23",
-    "content_id": "sha256-merkle:21bb1c701ed7518a806937ad108ba1773e63f9643b753f49206a76fc00303e23"
+    "merkle_root": "b1170886b46100f038bc1269d24bf1d393f02ed8bab2ae209518af17407afcfc",
+    "content_id": "sha256-merkle:b1170886b46100f038bc1269d24bf1d393f02ed8bab2ae209518af17407afcfc"
   },
   "context": {
     "status": "passed",
@@ -93,10 +93,10 @@
     },
     {
       "path": "engineering_audit.md",
-      "file_id": "MORP-FILE-C059E416A37A99C8",
+      "file_id": "MORP-FILE-A",
       "kind": "file",
-      "size_bytes": 3709,
-      "sha256": "ed750d7a6fadf2d5bdfb4ff735cfd87ed3406e73e0a5a95c0237843ccf4a8495",
+      "size_bytes": 3856,
+      "sha256": "49d61faa544c39fd024560ff6410418aa8894f97cc891623ffc59122f1af32ae",
       "media_type": "text/markdown"
     }
   ]

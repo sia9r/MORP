@@ -46,15 +46,11 @@ MORP-File-ID: MORP-FILE-9BD82326960A7C3B
 
 ---
 
-## Current release: v0.17.0 — Universal Experiment Builder
+## Current release: v0.18.0 — Dynamic GUI / UI / UX & Analytics
 
-v0.17.0 connects the dynamic registries and multi-suite/CEC explorer to a preflight-validated experiment matrix. Researchers can select multiple algorithms, functions from several registered suites, and multiple dimensions in one experiment; each selected algorithm can receive its own schema-validated parameter values or saved profile.
+v0.18.0 evolves the local research workspace without changing the optimization API or experiment execution contracts. The workspace now includes persistent light/dark themes, an English/Persian shell-language switch with RTL/LTR document direction, responsive off-canvas mobile navigation, a Ctrl/⌘+K quick page switcher, accessible focus treatment and reduced-motion support. The overview includes live inventory cards for registered algorithms, loaded benchmark functions, known suites and the current job.
 
-The new `/api/v1/experiments/plan` endpoint expands the full algorithm × benchmark/function × dimension matrix, checks registered implementations and `ContinuousProblem` compatibility, reports incompatible cells, and calculates the complete run count and aggregate NFE budget before execution. Synchronous and background execution routes run the same preflight and reject invalid or over-budget designs before starting.
-
-The batch engine now executes multiple dimensions in one job and records dimension on every run and convergence observation. Summaries and analytics keep dimensions separate, preventing results from different problem sizes from being pooled. Experiment Studio adds dimension-set input, per-algorithm parameter controls, matrix preview and live dimension monitoring.
-
-The current runner still supports single-objective continuous `ContinuousProblem` problems. It does not imply Track-specific multiobjective/discrete CEC execution, nor does it route constrained engineering models through the continuous optimizer. CEC provider code/data remain external and are not independently certified by MORP. See [`docs/UNIVERSAL_EXPERIMENT_BUILDER_V0.17.md`](docs/UNIVERSAL_EXPERIMENT_BUILDER_V0.17.md), [`docs/RELEASE_VALIDATION_V0.17.md`](docs/RELEASE_VALIDATION_V0.17.md), and the [classical](docs/audits/v0.17/classical/release_audit.md) and [engineering](docs/audits/v0.17/engineering/engineering_audit.md) audit reports with provenance manifests.
+The shared shell is split into reusable React components for navigation, toolbar, quick navigation and overview metrics. The Persian switch currently localizes the workspace shell and navigation and switches the document direction; domain-specific page content is still English in this increment. This is a localization foundation, not a claim that every page has been translated. Existing v0.17 experiment planning, multi-dimension execution, analytics, engineering, report and provenance workflows remain intact. See [`docs/WORKSPACE_UI_UX_V0.18.md`](docs/WORKSPACE_UI_UX_V0.18.md) and [`docs/RELEASE_VALIDATION_V0.18.md`](docs/RELEASE_VALIDATION_V0.18.md).
 
 ### Previous release: v0.15.0 — Dynamic Registry & Metadata Foundation
 

@@ -51,7 +51,7 @@ from metaheuristic_lab.engineering.multiobjective import run_nsga2
 from metaheuristic_lab.research.studies import run_research_study
 
 ROOT = Path(__file__).resolve().parents[2]
-app = FastAPI(title="MORP API", version="0.17.0")
+app = FastAPI(title="MORP API", version="0.18.0")
 job_manager = ExperimentJobManager(ROOT)
 profile_store = AlgorithmProfileStore(ROOT)
 app.add_middleware(

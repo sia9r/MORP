@@ -7,11 +7,15 @@ import { useEffect, useMemo, useState } from "react";
 import {
   Activity, Atom, BarChart3, Boxes, BrainCircuit, Check, Database,
   CheckCircle2, ChevronRight, CircleDot, Clock3, Download, FlaskConical,
-  Github, LayoutDashboard, Play, RefreshCw, Settings2, Sigma, SlidersHorizontal,
-  Sparkles, Target, Zap, Save, Copy, Trash2, Search, BookOpen, Code2,
+  LayoutDashboard, Play, RefreshCw, Settings2, Sigma, SlidersHorizontal,
+  Target, Zap, Save, Copy, Trash2, Search, BookOpen, Code2,
   GitCompare, LineChart, Trophy, FileText, Layers, ShieldCheck, Fingerprint, Wrench,
   FileCheck2, ClipboardCheck, AlertTriangle, Network, Microscope, Gauge, Workflow,
 } from "lucide-react";
+import {
+  CommandPalette, OverviewMetrics, WorkspaceSidebar, WorkspaceToolbar,
+  type WorkspaceNavItem, type WorkspacePage,
+} from "./components/WorkspaceChrome";
 
 type AlgorithmParameter = {
   key: string; label: string; type: "integer" | "number" | "boolean" | "string" | "select";
@@ -230,7 +234,14 @@ type ResearchStudyResponse = {
   study_id: string; status: string; result: ResearchStudyResult;
   artifact_manifest?: { file_count: number; merkle_root: string; content_id: string };
 };
-type View = "Overview" | "Experiments" | "Algorithms" | "Benchmarks" | "Engineering" | "Research Lab" | "Statistics" | "Analytics" | "Ablation" | "Reports" | "Provenance";
+type View = WorkspacePage;
+
+const viewLabelsFa: Record<View, string> = {
+  Overview: "نمای کلی", Experiments: "آزمایش‌ها", Algorithms: "الگوریتم‌ها",
+  Benchmarks: "بنچمارک‌ها", Engineering: "بهینه‌سازی مهندسی", "Research Lab": "آزمایشگاه پژوهش",
+  Statistics: "تحلیل آماری", Analytics: "تحلیل نتایج", Ablation: "تحلیل مؤلفه‌ها",
+  Reports: "گزارش‌های پژوهشی", Provenance: "منشأ و تمامیت",
+};
 const API = "/api/v1";
 
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
@@ -447,9 +458,20 @@ function MetricLineChart({
 }
 
 export default function App() {
-  const [meta, setMeta] = useState<Meta>({ name: "MORP", author: "sia9r", version: "0.17.0" });
+  const [meta, setMeta] = useState<Meta>({ name: "MORP", author: "sia9r", version: "0.18.0" });
   const [status, setStatus] = useState("Connecting");
   const [view, setView] = useState<View>("Overview");
+  const [theme, setTheme] = useState<"dark" | "light">(() => {
+    try { return window.localStorage.getItem("morp-theme") === "light" ? "light" : "dark"; }
+    catch { return "dark"; }
+  });
+  const [locale, setLocale] = useState<"en" | "fa">(() => {
+    try { return window.localStorage.getItem("morp-locale") === "fa" ? "fa" : "en"; }
+    catch { return "en"; }
+  });
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [commandOpen, setCommandOpen] = useState(false);
+  const [commandQuery, setCommandQuery] = useState("");
   const [algorithms, setAlgorithms] = useState<Algorithm[]>([]);
   const [benchmarks, setBenchmarks] = useState<Benchmark[]>([]);
   const [benchmarkSuites, setBenchmarkSuites] = useState<BenchmarkSuite[]>([]);
@@ -510,6 +532,31 @@ export default function App() {
   const [reportError, setReportError] = useState("");
   const [reportNotice, setReportNotice] = useState("");
   const [reportVerification, setReportVerification] = useState<Record<string, ReportVerification>>({});
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem("morp-theme", theme);
+      window.localStorage.setItem("morp-locale", locale);
+    } catch { /* Preferences remain usable for the current session when storage is unavailable. */ }
+    document.documentElement.lang = locale;
+    document.documentElement.dir = locale === "fa" ? "rtl" : "ltr";
+  }, [theme, locale]);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setCommandQuery("");
+        setCommandOpen(true);
+      }
+      if (event.key === "Escape") {
+        setCommandOpen(false);
+        setMobileNavOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   const [engineeringProblems, setEngineeringProblems] = useState<EngineeringProblemInfo[]>([]);
   const [engineeringSelectedId, setEngineeringSelectedId] = useState("welded_beam");
@@ -842,6 +889,16 @@ export default function App() {
     ["Algorithms", BrainCircuit], ["Benchmarks", Boxes], ["Engineering", Wrench], ["Research Lab", Microscope], ["Statistics", Sigma],
     ["Analytics", LineChart], ["Ablation", GitCompare], ["Reports", FileText], ["Provenance", ShieldCheck],
   ] as const;
+  const navItems: WorkspaceNavItem[] = nav.map(([id, icon]) => ({
+    id, icon, label: locale === "fa" ? viewLabelsFa[id] : id,
+    live: id === "Experiments" && job?.status === "running",
+  }));
+  const goToView = (nextView: View) => {
+    setView(nextView);
+    setMobileNavOpen(false);
+    setCommandOpen(false);
+    setCommandQuery("");
+  };
 
   const toggle = (value: string, selected: string[], setter: (v: string[]) => void) => {
     setExperimentPlan(null);
@@ -1265,32 +1322,31 @@ export default function App() {
   }));
 
   return (
-    <div className="app-shell">
-      <aside className="sidebar">
-        <div className="brand"><div className="brand-mark"><Atom size={22}/></div><div><b>MORP</b><small>OPTIMIZATION RESEARCH</small></div></div>
-        <div className="workspace-chip"><span className="live-dot"/> LOCAL WORKSPACE <span className="version">v{meta.version}</span></div>
-        <div className="nav-label">WORKSPACE</div>
-        <nav>{nav.map(([label, Icon]) => (
-          <button key={label} className={`nav-item ${view === label ? "active" : ""}`} onClick={() => setView(label)}>
-            <Icon size={17}/><span>{label}</span>{label === "Experiments" && job?.status === "running" && <i className="nav-live"/>}
-          </button>
-        ))}</nav>
-        <div className="sidebar-bottom">
-          <div className="sidebar-note"><Sparkles size={15}/><span>Reproducible by design.<br/>Evidence over assumptions.</span></div>
-          <a className="github-link" href="https://github.com/sia9r/MORP" target="_blank" rel="noreferrer"><Github size={15}/> GitHub repository <ChevronRight size={14}/></a>
-          <small>© 2026 {meta.author}</small>
-        </div>
-      </aside>
+    <div className={`app-shell ${theme === "light" ? "theme-light" : ""} ${mobileNavOpen ? "nav-open" : ""}`} data-theme={theme} dir={locale === "fa" ? "rtl" : "ltr"}>
+      {mobileNavOpen && <button className="mobile-nav-backdrop" aria-label="Close navigation" onClick={() => setMobileNavOpen(false)}/>}
+      <WorkspaceSidebar navItems={navItems} activePage={view} locale={locale}
+        version={meta.version} author={meta.author} onNavigate={goToView}
+        onClose={() => setMobileNavOpen(false)}/>
 
       <main className="main-area">
-        <header className="topbar">
-          <div className="breadcrumbs">MORP <ChevronRight size={13}/> <b>{view}</b></div>
-          <div className={`api-status ${status === "API connected" ? "ok" : "offline"}`}><span/> {status}</div>
-        </header>
+        <WorkspaceToolbar
+          pageLabel={locale === "fa" ? viewLabelsFa[view] : view}
+          status={status} theme={theme} locale={locale}
+          onToggleTheme={() => setTheme(value => value === "dark" ? "light" : "dark")}
+          onToggleLocale={() => setLocale(value => value === "en" ? "fa" : "en")}
+          onOpenPalette={() => { setCommandQuery(""); setCommandOpen(true); }}
+          onOpenMobileNav={() => setMobileNavOpen(true)}
+        />
+        <CommandPalette open={commandOpen} query={commandQuery} navItems={navItems}
+          locale={locale} onQueryChange={setCommandQuery} onNavigate={goToView}
+          onClose={() => setCommandOpen(false)}/>
+
 
         {view === "Overview" && <section className="page-content">
-          <div className="eyebrow">SCIENTIFIC COMPUTING ENVIRONMENT / V0.17.0</div>
+          <div className="eyebrow">SCIENTIFIC COMPUTING ENVIRONMENT / V0.18.0</div>
           <div className="page-title-row"><div><h1>{meta.name} <span>Research Platform</span></h1><p className="lead">Design algorithms. Build controlled experiments. Inspect search behavior. Evaluate evidence.</p></div><button className="primary-button" onClick={() => setView("Experiments")}><Play size={16}/> Open Experiment Studio</button></div>
+          <OverviewMetrics algorithmCount={algorithms.length} benchmarkCount={benchmarks.length}
+            suiteCount={benchmarkSuites.length} job={job}/>
           <div className="hero-panel"><div className="hero-copy"><span className="hero-tag"><Zap size={13}/> EXPERIMENT ANALYTICS IS LIVE</span><h2>From algorithm idea<br/>to <em>reproducible evidence.</em></h2><p>Run controlled experiments, compare convergence and population spread, inspect paired statistical tests, and perform PSO component ablations.</p><button className="hero-link" onClick={() => setView("Experiments")}>Configure an experiment <ChevronRight size={16}/></button></div><div className="hero-visual"><div className="orbit orbit-a"/><div className="orbit orbit-b"/><div className="orbit-core"><Atom size={54}/></div><span className="orbit-node node-a"/><span className="orbit-node node-b"/><span className="orbit-node node-c"/></div></div>
           <div className="section-heading"><div><small>PLATFORM SNAPSHOT</small><h3>Research modules</h3></div><span>Modular · Extensible · Reproducible</span></div>
           <div className="module-grid">

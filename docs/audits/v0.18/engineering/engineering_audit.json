@@ -1,0 +1,445 @@
+{
+  "schema_version": "1.0",
+  "audit": "MORP Engineering Catalog Audit",
+  "status": "passed",
+  "protocol": {
+    "builtin_only": true,
+    "tolerance": 1e-07,
+    "checks": [
+      "finite objective and constraint evaluation at repaired midpoint",
+      "deterministic repeated midpoint evaluation",
+      "feasibility of declared reference designs",
+      "objective agreement for declared best-known reference designs"
+    ],
+    "limitations": [
+      "does not prove global optimality for heuristic or literature reference points",
+      "does not certify every published variant, code standard or real-world operating condition",
+      "does not audit third-party engineering plugins",
+      "does not replace structural, electrical, thermal or process safety review"
+    ]
+  },
+  "summary": {
+    "problem_count": 13,
+    "passed_problem_count": 13,
+    "failed_problem_count": 0,
+    "check_count": 40,
+    "passed_checks": 40,
+    "failed_checks": 0,
+    "reference_design_count": 9
+  },
+  "problems": [
+    {
+      "id": "pressure_vessel",
+      "name": "Pressure Vessel Design",
+      "category": "mechanical / pressure equipment",
+      "variable_count": 4,
+      "constraint_count": 4,
+      "objective_labels": [
+        "fabrication_cost"
+      ],
+      "reference_kind": "feasible_regression_point",
+      "status": "passed",
+      "checks": [
+        {
+          "name": "midpoint_evaluation",
+          "status": "passed",
+          "objective_finite": true,
+          "constraint_count": 4
+        },
+        {
+          "name": "deterministic_repeat",
+          "status": "passed"
+        },
+        {
+          "name": "reference_design_feasibility",
+          "status": "passed",
+          "kind": "feasible_regression_point",
+          "objective": 6059.714334752277,
+          "total_violation": 0.0
+        }
+      ]
+    },
+    {
+      "id": "tension_compression_spring",
+      "name": "Tension / Compression Spring",
+      "category": "mechanical / spring design",
+      "variable_count": 3,
+      "constraint_count": 5,
+      "objective_labels": [
+        "spring_weight"
+      ],
+      "reference_kind": null,
+      "status": "passed",
+      "checks": [
+        {
+          "name": "midpoint_evaluation",
+          "status": "passed",
+          "objective_finite": true,
+          "constraint_count": 5
+        },
+        {
+          "name": "deterministic_repeat",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "id": "welded_beam",
+      "name": "Welded Beam Design",
+      "category": "mechanical / structural design",
+      "variable_count": 4,
+      "constraint_count": 5,
+      "objective_labels": [
+        "fabrication_cost",
+        "tip_deflection"
+      ],
+      "reference_kind": "feasible_regression_point",
+      "status": "passed",
+      "checks": [
+        {
+          "name": "midpoint_evaluation",
+          "status": "passed",
+          "objective_finite": true,
+          "constraint_count": 5
+        },
+        {
+          "name": "deterministic_repeat",
+          "status": "passed"
+        },
+        {
+          "name": "reference_design_feasibility",
+          "status": "passed",
+          "kind": "feasible_regression_point",
+          "objective": 1.724855118345185,
+          "total_violation": 0.0
+        }
+      ]
+    },
+    {
+      "id": "three_bar_truss",
+      "name": "Three-Bar Truss",
+      "category": "structural / truss design",
+      "variable_count": 2,
+      "constraint_count": 3,
+      "objective_labels": [
+        "structural_weight"
+      ],
+      "reference_kind": null,
+      "status": "passed",
+      "checks": [
+        {
+          "name": "midpoint_evaluation",
+          "status": "passed",
+          "objective_finite": true,
+          "constraint_count": 3
+        },
+        {
+          "name": "deterministic_repeat",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "id": "cantilever_beam",
+      "name": "Cantilever Beam",
+      "category": "structural / beam design",
+      "variable_count": 5,
+      "constraint_count": 1,
+      "objective_labels": [
+        "beam_weight"
+      ],
+      "reference_kind": null,
+      "status": "passed",
+      "checks": [
+        {
+          "name": "midpoint_evaluation",
+          "status": "passed",
+          "objective_finite": true,
+          "constraint_count": 1
+        },
+        {
+          "name": "deterministic_repeat",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "id": "speed_reducer",
+      "name": "Speed Reducer",
+      "category": "mechanical / gear train",
+      "variable_count": 7,
+      "constraint_count": 11,
+      "objective_labels": [
+        "reducer_weight"
+      ],
+      "reference_kind": null,
+      "status": "passed",
+      "checks": [
+        {
+          "name": "midpoint_evaluation",
+          "status": "passed",
+          "objective_finite": true,
+          "constraint_count": 11
+        },
+        {
+          "name": "deterministic_repeat",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "id": "gear_train_design",
+      "name": "Gear Train Design",
+      "category": "mechanical / transmission design",
+      "variable_count": 4,
+      "constraint_count": 0,
+      "objective_labels": [
+        "gear_ratio_error"
+      ],
+      "reference_kind": "best_known_feasible",
+      "status": "passed",
+      "checks": [
+        {
+          "name": "midpoint_evaluation",
+          "status": "passed",
+          "objective_finite": true,
+          "constraint_count": 0
+        },
+        {
+          "name": "deterministic_repeat",
+          "status": "passed"
+        },
+        {
+          "name": "reference_design_feasibility",
+          "status": "passed",
+          "kind": "best_known_feasible",
+          "objective": 2.7008571488865134e-12,
+          "total_violation": 0.0
+        },
+        {
+          "name": "reference_objective_match",
+          "status": "passed",
+          "expected": 2.7008571488865134e-12,
+          "actual": 2.7008571488865134e-12,
+          "tolerance": 1e-07
+        }
+      ]
+    },
+    {
+      "id": "tubular_column",
+      "name": "Tubular Column Design",
+      "category": "structural / column design",
+      "variable_count": 2,
+      "constraint_count": 6,
+      "objective_labels": [
+        "material_cost_proxy"
+      ],
+      "reference_kind": "best_known_feasible",
+      "status": "passed",
+      "checks": [
+        {
+          "name": "midpoint_evaluation",
+          "status": "passed",
+          "objective_finite": true,
+          "constraint_count": 6
+        },
+        {
+          "name": "deterministic_repeat",
+          "status": "passed"
+        },
+        {
+          "name": "reference_design_feasibility",
+          "status": "passed",
+          "kind": "best_known_feasible",
+          "objective": 26.499496891514767,
+          "total_violation": 0.0
+        },
+        {
+          "name": "reference_objective_match",
+          "status": "passed",
+          "expected": 26.499496891514767,
+          "actual": 26.499496891514767,
+          "tolerance": 1e-07
+        }
+      ]
+    },
+    {
+      "id": "i_beam_design",
+      "name": "I-Beam Design",
+      "category": "structural / beam design",
+      "variable_count": 4,
+      "constraint_count": 2,
+      "objective_labels": [
+        "vertical_deflection",
+        "cross_sectional_area"
+      ],
+      "reference_kind": "feasible_regression_point",
+      "status": "passed",
+      "checks": [
+        {
+          "name": "midpoint_evaluation",
+          "status": "passed",
+          "objective_finite": true,
+          "constraint_count": 2
+        },
+        {
+          "name": "deterministic_repeat",
+          "status": "passed"
+        },
+        {
+          "name": "reference_design_feasibility",
+          "status": "passed",
+          "kind": "feasible_regression_point",
+          "objective": 0.013074677786020056,
+          "total_violation": 0.0
+        }
+      ]
+    },
+    {
+      "id": "multi_disc_clutch_brake",
+      "name": "Multi-Disc Clutch Brake",
+      "category": "mechanical / friction systems",
+      "variable_count": 5,
+      "constraint_count": 8,
+      "objective_labels": [
+        "brake_mass",
+        "stopping_time"
+      ],
+      "reference_kind": "best_known_feasible",
+      "status": "passed",
+      "checks": [
+        {
+          "name": "midpoint_evaluation",
+          "status": "passed",
+          "objective_finite": true,
+          "constraint_count": 8
+        },
+        {
+          "name": "deterministic_repeat",
+          "status": "passed"
+        },
+        {
+          "name": "reference_design_feasibility",
+          "status": "passed",
+          "kind": "best_known_feasible",
+          "objective": 0.2352424579008037,
+          "total_violation": 0.0
+        },
+        {
+          "name": "reference_objective_match",
+          "status": "passed",
+          "expected": 0.2352424579008037,
+          "actual": 0.2352424579008037,
+          "tolerance": 1e-07
+        }
+      ]
+    },
+    {
+      "id": "piston_lever_design",
+      "name": "Piston Lever Design",
+      "category": "mechanical / hydraulic mechanisms",
+      "variable_count": 4,
+      "constraint_count": 4,
+      "objective_labels": [
+        "oil_volume"
+      ],
+      "reference_kind": "best_known_feasible",
+      "status": "passed",
+      "checks": [
+        {
+          "name": "midpoint_evaluation",
+          "status": "passed",
+          "objective_finite": true,
+          "constraint_count": 4
+        },
+        {
+          "name": "deterministic_repeat",
+          "status": "passed"
+        },
+        {
+          "name": "reference_design_feasibility",
+          "status": "passed",
+          "kind": "best_known_feasible",
+          "objective": 8.412698348490734,
+          "total_violation": 0.0
+        },
+        {
+          "name": "reference_objective_match",
+          "status": "passed",
+          "expected": 8.412698348490734,
+          "actual": 8.412698348490734,
+          "tolerance": 1e-07
+        }
+      ]
+    },
+    {
+      "id": "economic_load_dispatch_3unit",
+      "name": "Economic Load Dispatch — 3 Unit",
+      "category": "power systems / generation scheduling",
+      "variable_count": 3,
+      "constraint_count": 1,
+      "objective_labels": [
+        "fuel_cost"
+      ],
+      "reference_kind": "best_known_feasible",
+      "status": "passed",
+      "checks": [
+        {
+          "name": "midpoint_evaluation",
+          "status": "passed",
+          "objective_finite": true,
+          "constraint_count": 1
+        },
+        {
+          "name": "deterministic_repeat",
+          "status": "passed"
+        },
+        {
+          "name": "reference_design_feasibility",
+          "status": "passed",
+          "kind": "best_known_feasible",
+          "objective": 8194.3561212702,
+          "total_violation": 0.0
+        },
+        {
+          "name": "reference_objective_match",
+          "status": "passed",
+          "expected": 8194.3561212702,
+          "actual": 8194.3561212702,
+          "tolerance": 1e-07
+        }
+      ]
+    },
+    {
+      "id": "economic_load_dispatch_3unit_valve_point",
+      "name": "Economic Load Dispatch — 3 Unit (Valve-Point)",
+      "category": "power systems / generation scheduling",
+      "variable_count": 3,
+      "constraint_count": 1,
+      "objective_labels": [
+        "fuel_cost"
+      ],
+      "reference_kind": "feasible_regression_point",
+      "status": "passed",
+      "checks": [
+        {
+          "name": "midpoint_evaluation",
+          "status": "passed",
+          "objective_finite": true,
+          "constraint_count": 1
+        },
+        {
+          "name": "deterministic_repeat",
+          "status": "passed"
+        },
+        {
+          "name": "reference_design_feasibility",
+          "status": "passed",
+          "kind": "feasible_regression_point",
+          "objective": 8350.289475630074,
+          "total_violation": 0.0
+        }
+      ]
+    }
+  ]
+}

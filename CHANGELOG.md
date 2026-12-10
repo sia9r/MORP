@@ -6,6 +6,17 @@ MORP-File-ID: MORP-FILE-890AED548D8D944A
 
 # Changelog
 
+## 0.18.0 — Dynamic GUI / UI / UX & Analytics
+
+- Extracted reusable `WorkspaceSidebar`, `WorkspaceToolbar`, `CommandPalette` and `OverviewMetrics` React components for the shared application chrome.
+- Added persistent light/dark workspace themes with a light-surface treatment for the primary navigation, panels, controls, tables, analytics and provenance views.
+- Added an English/Persian workspace language switch, translated navigation and workspace chrome, and document-level RTL/LTR direction switching. Domain-specific page copy remains English in this increment; full page-by-page Persian localization is not claimed.
+- Reworked the mobile navigation into an accessible off-canvas drawer with a backdrop and explicit close control rather than a permanently collapsed icon rail.
+- Added a keyboard-accessible quick navigation palette, opened with Ctrl/⌘+K, with page search and Escape dismissal.
+- Added live inventory cards to the overview for registered algorithms, loaded benchmark functions, known suites and the current experiment job.
+- Improved focus visibility, reduced-motion handling, keyboard labels and responsive workspace spacing without changing research API or execution contracts.
+- Retained all existing algorithm, benchmark, engineering, experiment, analytics, reporting and provenance workflows from v0.17.0.
+
 ## 0.17.0 — Universal Experiment Builder
 
 - Added a server-side experiment planner that expands the selected algorithms, benchmark functions and dimensions into an explicit compatibility-checked matrix before execution.

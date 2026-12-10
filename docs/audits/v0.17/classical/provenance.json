@@ -12,11 +12,11 @@
   "artifact": {
     "type": "release_validation_audit",
     "file_count": 2,
-    "total_size_bytes": 46761,
+    "total_size_bytes": 46906,
     "hash_algorithm": "SHA-256",
     "merkle_algorithm": "MORP-MERKLE-SHA256-V1",
-    "merkle_root": "e774a6df7a6589b1fb01c172af761b35f9a92b21d1616943c46ceac131f2e301",
-    "content_id": "sha256-merkle:e774a6df7a6589b1fb01c172af761b35f9a92b21d1616943c46ceac131f2e301"
+    "merkle_root": "00d730d618d1fda81089f38b82d042425a3934b77522acabecaa2f92a7e6180a",
+    "content_id": "sha256-merkle:00d730d618d1fda81089f38b82d042425a3934b77522acabecaa2f92a7e6180a"
   },
   "context": {
     "status": "passed",
@@ -86,10 +86,10 @@
     },
     {
       "path": "release_audit.md",
-      "file_id": "MORP-FILE-B0F8A83DAE982086",
+      "file_id": "MORP-FILE-A",
       "kind": "file",
-      "size_bytes": 9190,
-      "sha256": "58026e0468efc4db464fbd9530b1017c9d53cda8b13ae71ee54e650b454a96c5",
+      "size_bytes": 9335,
+      "sha256": "c795815f7a40e699714c387dbfe166c9f783a994b856c2b875e45f43bc31e34b",
       "media_type": "text/markdown"
     }
   ]
