@@ -188,3 +188,20 @@ def test_release_packager_excludes_typescript_incremental_build_cache(tmp_path):
     package_project(project, archive_path)
     with zipfile.ZipFile(archive_path) as archive:
         assert "MORP/apps/web/tsconfig.tsbuildinfo" not in archive.namelist()
+
+
+def test_release_package_preserves_executable_launcher_permissions(tmp_path):
+    import os
+    import stat
+
+    project = _minimal_project(tmp_path / "MORP")
+    launcher = project / "start_morp.sh"
+    launcher.write_text("#!/bin/sh\necho MORP\n", encoding="utf-8")
+    launcher.chmod(0o755)
+    archive_path = tmp_path / "release.zip"
+    package_project(project, archive_path)
+
+    with zipfile.ZipFile(archive_path) as archive:
+        info = archive.getinfo("MORP/start_morp.sh")
+        mode = (info.external_attr >> 16) & 0o777
+    assert mode == 0o755

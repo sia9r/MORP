@@ -164,13 +164,14 @@ def test_api_profile_crud_and_algorithm_list(tmp_path, monkeypatch):
     assert delete.json()["deleted"] is True
 
 
-def test_cross_platform_launcher_is_single_python_entrypoint():
+def test_cross_platform_launcher_has_one_click_entry_points():
     from metaheuristic_lab import launcher
 
     assert launcher.PROJECT_ROOT.name == "MORP"
     assert (launcher.PROJECT_ROOT / "apps/web/package.json").is_file()
-    assert not (launcher.PROJECT_ROOT / "start.bat").exists()
-    assert not (launcher.PROJECT_ROOT / "start.sh").exists()
+    assert (launcher.PROJECT_ROOT / "Start MORP.bat").is_file()
+    assert (launcher.PROJECT_ROOT / "Start MORP.command").is_file()
+    assert (launcher.PROJECT_ROOT / "start_morp.sh").is_file()
 
 
 

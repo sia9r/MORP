@@ -260,7 +260,8 @@ def package_project(
             info = zipfile.ZipInfo(member, date_time=date_time)
             info.compress_type = zipfile.ZIP_DEFLATED
             info.create_system = 3
-            info.external_attr = (0o100644 & 0xFFFF) << 16
+            file_mode = stat.S_IMODE(path.stat().st_mode)
+            info.external_attr = (stat.S_IFREG | file_mode) << 16
             archive.writestr(
                 info,
                 path.read_bytes(),

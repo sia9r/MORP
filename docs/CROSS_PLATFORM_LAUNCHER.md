@@ -1,115 +1,57 @@
 <!-- SPDX-FileCopyrightText: 2026 sia9r
-SPDX-License-Identifier: Apache-2.0 
+SPDX-License-Identifier: Apache-2.0
 MORP-Project: MORP
-MORP-File-ID: MORP-FILE-74EBCB8C81A7D7AB
+MORP-File-ID: MORP-FILE-CROSS-PLATFORM-LAUNCHER-V101-0001
 -->
 
-# Cross-platform local launcher
+# Cross-platform one-click launcher
 
-MORP v0.5.0 provides one Python launcher for Windows, macOS and Linux:
+MORP includes one-click entry points for Windows, macOS and Linux. Each entry point calls the same Python launcher in `src/metaheuristic_lab/launcher.py`.
 
-```bash
-python -m metaheuristic_lab
-```
+| Platform | Entry point |
+|---|---|
+| Windows | `Start MORP.bat` |
+| macOS | `Start MORP.command` |
+| Linux | `start_morp.sh` |
 
-After installing the project in editable mode, the equivalent console command is:
+## System requirements
 
-```bash
-morp
-```
+- Python 3.10 or newer
+- Node.js 20 or newer (npm is included with Node.js)
+- A working internet connection for the first dependency installation
 
-The launcher:
-- locates the checked-out MORP source tree;
-- verifies Node.js 20+ and npm are available;
-- checks that frontend dependencies have been installed;
-- starts the FastAPI backend and Vite frontend as child processes;
-- checks both local endpoints before opening the browser;
-- stops both child processes when the user presses Ctrl+C.
+The launcher does not install system-level Python or Node.js. Install those prerequisites first.
 
-It does not rely on `.bat`, `.command`, or `.sh` launch scripts.
+## First launch
 
-## One-time setup
-
-Requirements:
-- Python 3.10+
-- Node.js 20+ (npm is included)
-- Git (recommended)
-
-Create a virtual environment:
+Double-click the platform launcher, or run the equivalent command from the project root:
 
 ```bash
-python -m venv .venv
+python src/metaheuristic_lab/launcher.py
 ```
 
-Activate it using the command for the current shell:
+The launcher then:
 
-Windows PowerShell:
+1. Creates the project-local `.venv` if it does not exist.
+2. Re-enters itself using that isolated Python interpreter.
+3. Installs the MORP project and runtime dependencies with `pip install -e .` when the Python project manifest changes.
+4. Installs frontend dependencies with `npm install` when the frontend manifest changes or required packages are missing.
+5. Starts FastAPI and Vite in separate process groups.
+6. Waits for the API health endpoint and frontend URL before opening the browser.
+7. Stops both process trees when the launcher is interrupted or a service exits.
 
-```powershell
-.venv\Scripts\Activate.ps1
-```
+The install fingerprints are stored inside `.venv` and `apps/web/node_modules`; neither is included in release ZIPs. Optional extras such as `.[cec]`, `.[signing]` and `.[dev]` are not installed by the launcher.
 
-Windows Command Prompt:
+## Subsequent launches
 
-```bat
-.venv\Scripts\activate.bat
-```
+Double-click the same launcher again. Existing environments are reused. If `pyproject.toml`, `apps/web/package.json` or `apps/web/package-lock.json` changes, the corresponding dependencies are installed or refreshed.
 
-macOS / Linux:
+## Addresses and shutdown
 
-```bash
-source .venv/bin/activate
-```
+- Web interface: <http://127.0.0.1:5173>
+- API documentation: <http://127.0.0.1:8000/docs>
+- API health: <http://127.0.0.1:8000/api/v1/health>
 
-Install MORP and the development dependencies:
+Keep the launcher window open while using MORP. Press `Ctrl+C` in that window to stop both services. The launcher terminates child process trees, including the npm/Vite process on Windows.
 
-```bash
-python -m pip install --upgrade pip
-python -m pip install -e ".[dev]"
-```
-
-Install the frontend dependencies once:
-
-```bash
-cd apps/web
-npm install
-cd ../..
-```
-
-## Every subsequent launch
-
-From the MORP repository root, on all supported operating systems:
-
-```bash
-python -m metaheuristic_lab
-```
-
-Or:
-
-```bash
-morp
-```
-
-Open:
-- Web application: http://127.0.0.1:5173
-- API documentation: http://127.0.0.1:8000/docs
-
-Press Ctrl+C in the launcher terminal to stop both local services.
-
-## Important scope
-
-The web application is local-first and browser-based; it is not a native desktop executable. Python and Node.js are runtime prerequisites in this release. The launcher removes operating-system-specific startup scripts, but does not remove those runtime requirements.
-
-The local user parameter profiles are stored in `configs/user_algorithm_profiles.json`, which is ignored by Git by default. Experiment outputs are stored under `results/`.
-
-
-## Upgrading an existing GitHub repository from v0.4.x
-
-Uploading a newer ZIP through the GitHub web interface replaces files with matching paths and adds new files, but it does **not** automatically delete files that are absent from the ZIP.
-
-When upgrading the existing repository:
-1. Upload the contents of the new MORP archive to the existing `main` branch.
-2. Commit the updated files.
-3. If the old `start.bat` and `start.sh` files are still present in GitHub, delete those two legacy launch scripts manually.
-4. Keep `src/metaheuristic_lab/launcher.py` and `src/metaheuristic_lab/__main__.py`; they provide the shared Python launcher.
-5. Create the `v0.5.0` GitHub Release only after the repository upload is complete.
+For manual development, activate `.venv`, install `python -m pip install -e ".[dev]"`, run `npm install` in `apps/web`, and then use `python -m metaheuristic_lab`.

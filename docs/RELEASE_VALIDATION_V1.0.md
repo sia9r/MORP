@@ -51,3 +51,18 @@ Third-party plugin code and optional benchmark providers remain outside MORP's i
 - `audits/v1.0/engineering/engineering_audit.json`
 - `audits/v1.0/engineering/engineering_audit.md`
 - `audits/v1.0/engineering/provenance.json`
+
+## Post-release maintenance update — one-click launcher
+
+This maintenance update keeps the v1.0.0 release identity and corrects the missing frontend type dependencies and first-run startup workflow.
+
+| Check | Result | Notes |
+|---|---:|---|
+| Updated Python test suite | **434 passed** | Includes launcher bootstrap, platform command selection, frontend dependency fingerprint and executable-permission packaging tests. |
+| Launcher shell syntax | **passed** | `bash -n start_morp.sh "Start MORP.command"`. |
+| Release packaging | **passed** | Updated archive contains 191 files; ZIP CRC, required-file/version checks and SHA-256 generation passed. |
+| Executable launchers in ZIP | **passed** | macOS `.command` and Linux `.sh` launchers retain mode `0755`. |
+| Git patch application | **passed** | Patch checked and applied to a fresh extraction of the original v1.0.0 source archive. |
+| Frontend production build | **not verified** | `npm install` could not resolve `registry.npmjs.org` (`EAI_AGAIN`) in the isolated build environment. The React type dependencies are declared; run `npm install` and `npm run build` on a network-enabled machine before publishing. |
+
+The one-click launchers require system Python 3.10+ and Node.js 20+. They create `.venv`, install MORP's runtime dependencies and install frontend packages when the manifests change. They do not install Python or Node.js themselves. Optional CEC and signing extras remain opt-in.

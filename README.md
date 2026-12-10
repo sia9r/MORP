@@ -116,7 +116,7 @@ MORP also adds a controlled PSO component-ablation job: baseline global-best PSO
 
 The analytics service can generate `analytics.json` and a concise `analysis_report.md` from completed experiment outputs. Population diversity is explicitly unavailable for Random Search because it does not maintain a persistent population. The ablation workflow is currently specific to the implemented global-best PSO; it is not generic ablation support for every optimizer.
 
-The cross-platform Python launcher remains the standard entry point: `python -m metaheuristic_lab` (or `morp` after editable installation). Python 3.10+ and Node.js 20+ remain runtime requirements.
+The one-click launchers bootstrap the project-local Python environment and frontend dependencies. Python 3.10+ and Node.js 20+ remain system prerequisites.
 
 See [`docs/EXPERIMENT_ANALYTICS_ABLATION_V0.6.md`](docs/EXPERIMENT_ANALYTICS_ABLATION_V0.6.md) for metric definitions, statistical pairing rules, ablation scope and interpretation limits.
 
@@ -318,41 +318,21 @@ git clone https://github.com/sia9r/MORP.git
 cd MORP
 ```
 
-### 2. Create and activate a Python environment
+### 2. Start MORP with one click
 
-```bash
-python -m venv .venv
-```
+The launchers create the project-local `.venv`, install the Python runtime and frontend packages on first run, start the API and web interface, wait until both are ready, and open the browser. Later launches reuse the installed environments and only refresh dependencies when the project manifests change.
 
-Windows PowerShell:
+| Operating system | One-click launcher |
+|---|---|
+| Windows | Double-click `Start MORP.bat` |
+| macOS | Double-click `Start MORP.command` (allow it to run if macOS asks) |
+| Linux | Run `./start_morp.sh` from the project directory |
 
-```powershell
-.venv\Scripts\Activate.ps1
-```
+Python and Node.js must be installed before the first launch, and an internet connection is needed while dependencies are first downloaded. The launcher installs MORP's project dependencies automatically; it does not install system-level Python or Node.js for you.
 
-Windows Command Prompt:
+When MORP is ready, the browser opens at <http://127.0.0.1:5173>. API documentation is available at <http://127.0.0.1:8000/docs>. Keep the launcher window open while using MORP; close it with `Ctrl+C` to stop both services. The launcher also stops child processes so that Vite or the API is not left running in the background.
 
-```bat
-.venv\Scripts\activate.bat
-```
-
-macOS / Linux:
-
-```bash
-source .venv/bin/activate
-```
-
-### 3. Install MORP and its frontend dependencies
-
-From the repository root:
-
-```bash
-python -m pip install --upgrade pip
-python -m pip install -e ".[dev]"
-cd apps/web
-npm install
-cd ../..
-```
+For a manual/developer setup, create a virtual environment, install `python -m pip install -e ".[dev]"`, run `npm install` from `apps/web`, and then start with `python -m metaheuristic_lab`.
 
 ### Optional: enable CEC benchmark suites
 
@@ -365,27 +345,6 @@ morp-cec-audit --dimension 10 --probes 5 --output-dir artifacts/cec-audit
 
 The audit report distinguishes complete, partial and failed provider coverage. Partial provider support is not independent CEC certification.
 
-### 4. Launch MORP — the same command on every operating system
-
-```bash
-python -m metaheuristic_lab
-```
-
-After editable installation, this shorter console command is also available:
-
-```bash
-morp
-```
-
-The Python launcher starts the API and frontend development server, checks that both are responding, and opens the browser. Press `Ctrl+C` in the same terminal to stop both services.
-
-Open:
-
-- **Web interface:** <http://127.0.0.1:5173>
-- **API documentation:** <http://127.0.0.1:8000/docs>
-- **API health:** <http://127.0.0.1:8000/api/v1/health>
-
-MORP is a local browser-based web application, not a native desktop executable. The launcher is cross-platform, but Python and Node.js are still required in this release. No `start.bat` or `start.sh` file is required.
 
 ---
 

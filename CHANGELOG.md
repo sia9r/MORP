@@ -15,6 +15,10 @@ MORP-File-ID: MORP-FILE-890AED548D8D944A
 - Added binary-aware uniform crossover and bit-flip mutation to NSGA-II; fixed the zero-mutation-probability handling and validated distribution indices.
 - Preserved prior APIs and the existing engineering, workflow, plugin, CEC-provider, reporting and experiment modules.
 - Limitations: no native multiobjective CEC provider/data is bundled; external CEC suites remain optional. Monte-Carlo hypervolume is an estimate, not an exact value. Full browser E2E and external CI require an environment with installed web dependencies and a CI runner.
+- Maintenance follow-up: added the missing React 18 type packages required by the TypeScript JSX build.
+- Added Windows, macOS and Linux one-click launchers. The shared launcher creates a project-local Python environment, installs Python/npm dependencies on first launch or after manifest changes, waits for API/frontend readiness, opens the browser and stops service process trees on shutdown.
+- Updated release packaging to preserve executable permissions for shell-based launchers.
+- Validation of this maintenance update: 434 Python tests passed. The frontend dependency install/build could not be completed in the isolated build environment because npm registry DNS resolution was unavailable; verify `npm install` and `npm run build` on a network-enabled machine before publishing the refreshed release.
 
 ## 0.20.0 — Plugin Ecosystem & Provider Manager
 
