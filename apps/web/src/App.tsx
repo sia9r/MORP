@@ -235,12 +235,22 @@ type ResearchStudyResponse = {
   artifact_manifest?: { file_count: number; merkle_root: string; content_id: string };
 };
 type View = WorkspacePage;
+type WorkflowConfig = {
+  algorithms: string[]; benchmarks: string[]; dimension: number; dimensions?: number[];
+  algorithm_parameters?: Record<string, Record<string, number | boolean | string>>;
+  runs: number; max_evals: number; population_size: number; seed: number;
+  experiment_name: string; success_tolerance?: number;
+};
+type WorkflowPreset = {
+  id: string; name: string; description: string; tags: string[];
+  config: WorkflowConfig; schema_version: string; created_at: string; updated_at: string;
+};
 
 const viewLabelsFa: Record<View, string> = {
   Overview: "نمای کلی", Experiments: "آزمایش‌ها", Algorithms: "الگوریتم‌ها",
   Benchmarks: "بنچمارک‌ها", Engineering: "بهینه‌سازی مهندسی", "Research Lab": "آزمایشگاه پژوهش",
   Statistics: "تحلیل آماری", Analytics: "تحلیل نتایج", Ablation: "تحلیل مؤلفه‌ها",
-  Reports: "گزارش‌های پژوهشی", Provenance: "منشأ و تمامیت",
+  Reports: "گزارش‌های پژوهشی", Provenance: "منشأ و تمامیت", Workflows: "کتابخانه گردش‌کارها",
 };
 const API = "/api/v1";
 
@@ -458,7 +468,7 @@ function MetricLineChart({
 }
 
 export default function App() {
-  const [meta, setMeta] = useState<Meta>({ name: "MORP", author: "sia9r", version: "0.18.0" });
+  const [meta, setMeta] = useState<Meta>({ name: "MORP", author: "sia9r", version: "0.19.0" });
   const [status, setStatus] = useState("Connecting");
   const [view, setView] = useState<View>("Overview");
   const [theme, setTheme] = useState<"dark" | "light">(() => {
@@ -532,6 +542,13 @@ export default function App() {
   const [reportError, setReportError] = useState("");
   const [reportNotice, setReportNotice] = useState("");
   const [reportVerification, setReportVerification] = useState<Record<string, ReportVerification>>({});
+  const [workflowPresets, setWorkflowPresets] = useState<WorkflowPreset[]>([]);
+  const [workflowName, setWorkflowName] = useState("Baseline comparison");
+  const [workflowDescription, setWorkflowDescription] = useState("");
+  const [workflowTags, setWorkflowTags] = useState("baseline, comparison");
+  const [workflowBusy, setWorkflowBusy] = useState(false);
+  const [workflowError, setWorkflowError] = useState("");
+  const [workflowNotice, setWorkflowNotice] = useState("");
 
   useEffect(() => {
     try {
@@ -652,6 +669,16 @@ export default function App() {
     });
     return () => { alive = false; };
   }, []);
+
+  useEffect(() => {
+    if (view !== "Workflows") return;
+    let alive = true;
+    setWorkflowError("");
+    api<WorkflowPreset[]>("/experiments/presets")
+      .then(items => { if (alive) setWorkflowPresets(items); })
+      .catch(error => { if (alive) setWorkflowError(error instanceof Error ? error.message : "Could not load workflow library"); });
+    return () => { alive = false; };
+  }, [view]);
 
   useEffect(() => {
     let alive = true;
@@ -885,7 +912,7 @@ export default function App() {
   }, [view]);
 
   const nav = [
-    ["Overview", LayoutDashboard], ["Experiments", FlaskConical],
+    ["Overview", LayoutDashboard], ["Experiments", FlaskConical], ["Workflows", Workflow],
     ["Algorithms", BrainCircuit], ["Benchmarks", Boxes], ["Engineering", Wrench], ["Research Lab", Microscope], ["Statistics", Sigma],
     ["Analytics", LineChart], ["Ablation", GitCompare], ["Reports", FileText], ["Provenance", ShieldCheck],
   ] as const;
@@ -927,6 +954,68 @@ export default function App() {
       seed, experiment_name: experimentName,
       success_tolerance: Number(successTolerance),
     };
+  };
+
+  const saveCurrentWorkflow = async () => {
+    setWorkflowBusy(true);
+    setWorkflowError("");
+    setWorkflowNotice("");
+    try {
+      if (!dimensionsValid) throw new Error("Enter valid unique dimensions before saving this workflow.");
+      if (!selectedAlgorithms.length || !selectedBenchmarks.length) {
+        throw new Error("Select at least one algorithm and one benchmark in Experiment Studio first.");
+      }
+      const config = buildExperimentPayload();
+      const created = await api<WorkflowPreset>("/experiments/presets", {
+        method: "POST",
+        body: JSON.stringify({
+          name: workflowName.trim() || experimentName,
+          description: workflowDescription,
+          tags: workflowTags.split(",").map(tag => tag.trim()).filter(Boolean),
+          config,
+        }),
+      });
+      setWorkflowPresets(current => [created, ...current.filter(item => item.id !== created.id)]);
+      setWorkflowName(created.name);
+      setWorkflowNotice(`Saved “${created.name}” to the local workflow library.`);
+    } catch (error) {
+      setWorkflowError(error instanceof Error ? error.message : "Could not save workflow");
+    } finally {
+      setWorkflowBusy(false);
+    }
+  };
+
+  const loadWorkflow = (preset: WorkflowPreset) => {
+    const config = preset.config;
+    setSelectedAlgorithms(config.algorithms || []);
+    setSelectedBenchmarks(config.benchmarks || []);
+    setDimension(config.dimension || config.dimensions?.[0] || 30);
+    setExperimentDimensions((config.dimensions || [config.dimension || 30]).join(", "));
+    setExperimentParameterDraft(config.algorithm_parameters || {});
+    setRuns(config.runs || 3);
+    setMaxEvals(config.max_evals || 15000);
+    setPopulationSize(config.population_size || 30);
+    setSeed(config.seed ?? 2026);
+    setExperimentName(config.experiment_name || preset.name.replace(/[^A-Za-z0-9_-]+/g, "_").slice(0, 64));
+    setSuccessTolerance(String(config.success_tolerance ?? 1e-8));
+    setExperimentPlan(null);
+    setError("");
+    setView("Experiments");
+  };
+
+  const deleteWorkflow = async (presetId: string) => {
+    setWorkflowBusy(true);
+    setWorkflowError("");
+    setWorkflowNotice("");
+    try {
+      await api<void>(`/experiments/presets/${presetId}`, { method: "DELETE" });
+      setWorkflowPresets(current => current.filter(item => item.id !== presetId));
+      setWorkflowNotice("Workflow deleted from the local library.");
+    } catch (error) {
+      setWorkflowError(error instanceof Error ? error.message : "Could not delete workflow");
+    } finally {
+      setWorkflowBusy(false);
+    }
   };
 
   const previewExperiment = async () => {
@@ -1343,7 +1432,7 @@ export default function App() {
 
 
         {view === "Overview" && <section className="page-content">
-          <div className="eyebrow">SCIENTIFIC COMPUTING ENVIRONMENT / V0.18.0</div>
+          <div className="eyebrow">SCIENTIFIC COMPUTING ENVIRONMENT / V0.19.0</div>
           <div className="page-title-row"><div><h1>{meta.name} <span>Research Platform</span></h1><p className="lead">Design algorithms. Build controlled experiments. Inspect search behavior. Evaluate evidence.</p></div><button className="primary-button" onClick={() => setView("Experiments")}><Play size={16}/> Open Experiment Studio</button></div>
           <OverviewMetrics algorithmCount={algorithms.length} benchmarkCount={benchmarks.length}
             suiteCount={benchmarkSuites.length} job={job}/>
@@ -1356,6 +1445,34 @@ export default function App() {
             })}
           </div>
           <div className="honesty-note"><CheckCircle2 size={17}/><span>Scientific integrity: CEC suites and engineering problems are not presented as validated or executable until their data, equations, constraints and reference results have been checked.</span></div>
+        </section>}
+
+        {view === "Workflows" && <section className="page-content">
+          <div className="eyebrow">RESEARCH WORKFLOW / REUSABLE EXPERIMENT DESIGNS</div>
+          <div className="page-title-row"><div><h1>Workflow <span>Library</span></h1><p className="lead">Save validated experiment configurations, reuse them later, and keep a consistent protocol across research runs.</p></div><span className="workflow-count">{workflowPresets.length} SAVED WORKFLOWS</span></div>
+          <div className="workflow-layout">
+            <div className="panel workflow-save-panel">
+              <div className="panel-heading"><div><span className="step">01</span><div><h3>Save current experiment design</h3><p>Uses the current selections and settings from Experiment Studio. Saving does not execute an experiment.</p></div></div></div>
+              <label className="workflow-field"><span>Workflow name</span><input value={workflowName} maxLength={80} onChange={event => setWorkflowName(event.target.value)} placeholder="e.g. CEC baseline comparison"/></label>
+              <label className="workflow-field"><span>Description</span><textarea value={workflowDescription} maxLength={500} onChange={event => setWorkflowDescription(event.target.value)} placeholder="Purpose, hypothesis, or protocol notes" rows={3}/></label>
+              <label className="workflow-field"><span>Tags <small>comma-separated, up to 12</small></span><input value={workflowTags} onChange={event => setWorkflowTags(event.target.value)} placeholder="baseline, robustness, cec"/></label>
+              <div className="workflow-current-summary"><div><b>{selectedAlgorithms.length}</b><small>algorithms selected</small></div><div><b>{selectedBenchmarks.length}</b><small>functions selected</small></div><div><b>{dimensionsValid ? selectedDimensions.length : 0}</b><small>dimensions selected</small></div><div><b>{selectedRunCount.toLocaleString()}</b><small>planned runs</small></div></div>
+              <div className="workflow-actions"><button className="primary-button" onClick={saveCurrentWorkflow} disabled={workflowBusy}>{workflowBusy ? <RefreshCw size={15} className="spin"/> : <Save size={15}/>} Save current design</button><button className="ghost-button" onClick={() => setView("Experiments")}>Open Experiment Studio</button></div>
+              {workflowNotice && <div className="success-banner"><CheckCircle2 size={15}/>{workflowNotice}</div>}
+              {workflowError && <div className="error-banner">{workflowError}</div>}
+            </div>
+            <div className="workflow-library-column">
+              <div className="section-heading"><div><small>LOCAL PROJECT CONFIGURATION</small><h3>Saved workflows</h3></div><button className="ghost-button" onClick={() => api<WorkflowPreset[]>("/experiments/presets").then(setWorkflowPresets).catch((error: Error) => setWorkflowError(error.message))}><RefreshCw size={14}/> Refresh</button></div>
+              {workflowPresets.length === 0 && <div className="panel empty-workflows"><div className="empty-icon"><Workflow size={24}/></div><b>No saved workflows yet</b><p>Configure an experiment in Experiment Studio, then save its design here for reuse.</p></div>}
+              <div className="workflow-card-list">{workflowPresets.map(preset => <article className="panel workflow-card" key={preset.id}>
+                <div className="workflow-card-top"><div><h3>{preset.name}</h3><p>{preset.description || "No description provided."}</p></div><span className="workflow-schema">SCHEMA {preset.schema_version}</span></div>
+                <div className="workflow-tags">{preset.tags.map(tag => <span key={tag}>{tag}</span>)}</div>
+                <div className="workflow-card-metrics"><span><b>{preset.config.algorithms.length}</b> algorithms</span><span><b>{preset.config.benchmarks.length}</b> functions</span><span><b>{(preset.config.dimensions || [preset.config.dimension]).length}</b> dimensions</span><span><b>{preset.config.runs}</b> runs/cell</span></div>
+                <div className="workflow-card-footer"><small>Updated {new Date(preset.updated_at).toLocaleString()}</small><div><button className="primary-button small-button" onClick={() => loadWorkflow(preset)}><Play size={13}/> Load into Studio</button><button className="danger-ghost-button" disabled={workflowBusy} onClick={() => deleteWorkflow(preset.id)}><Trash2 size={14}/> Delete</button></div></div>
+              </article>)}</div>
+            </div>
+          </div>
+          <div className="honesty-note"><ShieldCheck size={16}/> Workflows store JSON configuration only. They do not store executable Python, optimizer code, benchmark source code or result files. A loaded workflow is revalidated against the current registries before execution.</div>
         </section>}
 
         {view === "Experiments" && <section className="page-content">

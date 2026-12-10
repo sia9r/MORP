@@ -6,6 +6,17 @@ MORP-File-ID: MORP-FILE-890AED548D8D944A
 
 # Changelog
 
+## 0.19.0 — Reusable Research Workflow Library
+
+- Added a versioned JSON-only experiment preset store with atomic persistence under `configs/experiment_presets.json`.
+- Added create, list, retrieve, update and delete API endpoints for saved experiment workflows.
+- Validated saved configurations through the live algorithm registry, parameter schemas, benchmark availability, dimension constraints and the same experiment planner used before execution.
+- Added a Workflow Library page to the web workspace for saving the current Experiment Studio configuration, browsing saved workflows, loading a workflow back into the builder and deleting entries.
+- Added workflow descriptions, bounded tags, duplicate-name checks, stable IDs and schema version metadata.
+- Kept workflow files separate from results and source code; no user-supplied Python or executable payload is stored or evaluated.
+- Added unit and API regression tests for persistence, CRUD behavior, malformed IDs, duplicate names, finite JSON values and invalid experiment selections.
+- Preserved the v0.17 experiment execution contract and v0.18 responsive workspace shell.
+
 ## 0.18.0 — Dynamic GUI / UI / UX & Analytics
 
 - Extracted reusable `WorkspaceSidebar`, `WorkspaceToolbar`, `CommandPalette` and `OverviewMetrics` React components for the shared application chrome.

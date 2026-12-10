@@ -611,3 +611,51 @@ button:disabled{cursor:not-allowed}
 .theme-light .success-banner{background:#effaf4;border-color:#c7e7d5;color:#277457}
 .theme-light .footer{color:#71869a}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+/* v0.19 workflow library */
+.workflow-layout{display:grid;grid-template-columns:minmax(280px,.78fr) minmax(0,1.35fr);gap:18px;align-items:start}
+.workflow-save-panel{padding:20px;display:grid;gap:15px}
+.workflow-field{display:grid;gap:7px;color:#c5d5e0;font-size:12px;font-weight:700}
+.workflow-field>span{display:flex;align-items:center;gap:8px}
+.workflow-field small{color:#8298aa;font-size:10px;font-weight:500}
+.workflow-field input,.workflow-field textarea{width:100%;border:1px solid #2a4054;border-radius:9px;background:#0d1a28;color:#e5f0f5;padding:11px 12px;font:inherit;font-weight:500;outline:none}
+.workflow-field textarea{resize:vertical;min-height:84px;line-height:1.55}
+.workflow-field input:focus,.workflow-field textarea:focus{border-color:#68cfc2;box-shadow:0 0 0 3px #68cfc21c}
+.workflow-current-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.workflow-current-summary>div{display:grid;gap:4px;padding:10px 8px;border:1px solid #263a4d;border-radius:9px;background:#101f2e}
+.workflow-current-summary b{font-size:18px;color:#e8f4f7}
+.workflow-current-summary small{font-size:9px;color:#8298aa;line-height:1.3}
+.workflow-actions{display:flex;gap:8px;flex-wrap:wrap}
+.workflow-count,.workflow-schema{font-size:9px;letter-spacing:.1em;color:#83a0b2;border:1px solid #2a4154;border-radius:999px;padding:6px 9px;white-space:nowrap}
+.workflow-library-column{min-width:0;display:grid;gap:14px}
+.workflow-card-list{display:grid;gap:11px}
+.workflow-card{padding:16px;display:grid;gap:13px}
+.workflow-card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.workflow-card h3{margin:0 0 5px;font-size:16px;color:#e7f1f5}
+.workflow-card p{margin:0;color:#91a7b8;font-size:11px;line-height:1.55}
+.workflow-tags{display:flex;gap:6px;flex-wrap:wrap}
+.workflow-tags span{font-size:9px;color:#82cfc4;background:#183c42;border:1px solid #28565a;border-radius:999px;padding:4px 8px}
+.workflow-card-metrics{display:flex;gap:16px;flex-wrap:wrap;color:#91a7b8;font-size:10px}
+.workflow-card-metrics b{color:#d8e6ec;font-size:12px;margin-right:3px}
+.workflow-card-footer{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid #26394b;padding-top:12px}
+.workflow-card-footer>small{font-size:9px;color:#7890a3}
+.workflow-card-footer>div{display:flex;gap:7px;flex-wrap:wrap}
+.small-button{min-height:32px;padding:0 10px;font-size:10px}
+.danger-ghost-button{display:inline-flex;align-items:center;gap:5px;border:1px solid #5a343b;background:#2a1d27;color:#e5a5a9;border-radius:8px;padding:0 10px;min-height:32px;font-size:10px;cursor:pointer}
+.danger-ghost-button:disabled{opacity:.5;cursor:not-allowed}
+.empty-workflows{padding:30px;text-align:center;display:grid;justify-items:center;gap:8px;color:#91a7b8}
+.empty-workflows b{color:#e2edf2;font-size:14px}
+.empty-workflows p{max-width:380px;margin:0;font-size:11px;line-height:1.6}
+@media(max-width:1050px){.workflow-layout{grid-template-columns:1fr}.workflow-save-panel{max-width:none}}
+@media(max-width:560px){.workflow-current-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.workflow-card-top,.workflow-card-footer{align-items:flex-start;flex-direction:column}.workflow-card-footer>div{width:100%}.workflow-card-footer button{flex:1;justify-content:center}}
+.theme-light .workflow-field{color:#435a6d}
+.theme-light .workflow-field input,.theme-light .workflow-field textarea{background:#fff;border-color:#cfdae5;color:#20374a}
+.theme-light .workflow-current-summary>div{background:#f6fafc;border-color:#dce5ed}
+.theme-light .workflow-current-summary b{color:#20374a}
+.theme-light .workflow-current-summary small,.theme-light .workflow-card p,.theme-light .workflow-card-footer>small{color:#657b8f}
+.theme-light .workflow-card h3,.theme-light .empty-workflows b{color:#20374a}
+.theme-light .workflow-tags span{background:#eff8f6;border-color:#d1e8e2;color:#287a70}
+.theme-light .workflow-card-metrics{color:#657b8f}
+.theme-light .workflow-card-metrics b{color:#20374a}
+.theme-light .workflow-card-footer{border-color:#e1e9ef}
+.theme-light .danger-ghost-button{background:#fff6f5;border-color:#efcfcc;color:#a94c4d}

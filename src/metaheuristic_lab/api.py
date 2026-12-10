@@ -16,7 +16,7 @@ import numpy as np
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 
 from metaheuristic_lab.algorithms.registry import get_algorithm_registry
 from metaheuristic_lab.algorithms.catalog import ALGORITHM_CATALOG, algorithm_record, normalize_parameters
@@ -40,6 +40,7 @@ from metaheuristic_lab.benchmarks.opfunu_provider import (
 from metaheuristic_lab.experiments.batch import run_experiment_suite
 from metaheuristic_lab.experiments.jobs import ExperimentJobManager
 from metaheuristic_lab.experiments.planner import build_experiment_plan, normalize_dimensions
+from metaheuristic_lab.experiments.presets import ExperimentPresetStore
 from metaheuristic_lab.statistics.nonparametric import wilcoxon_paired, friedman_test, holm_adjust
 from metaheuristic_lab.statistics.analytics import analyze_experiment_directory
 from metaheuristic_lab.provenance import build_manifest, verify_manifest, write_manifest
@@ -51,9 +52,10 @@ from metaheuristic_lab.engineering.multiobjective import run_nsga2
 from metaheuristic_lab.research.studies import run_research_study
 
 ROOT = Path(__file__).resolve().parents[2]
-app = FastAPI(title="MORP API", version="0.18.0")
+app = FastAPI(title="MORP API", version="0.19.0")
 job_manager = ExperimentJobManager(ROOT)
 profile_store = AlgorithmProfileStore(ROOT)
+preset_store = ExperimentPresetStore(ROOT)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://127.0.0.1:5173", "http://localhost:5173"],
@@ -94,6 +96,13 @@ class ExperimentRequest(BaseModel):
     success_tolerance: float = Field(default=1e-8, ge=0)
     workers: int = Field(default=1, ge=1, le=16)
 
+
+
+class ExperimentPresetRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=80)
+    description: str = Field(default="", max_length=500)
+    tags: list[str] = Field(default_factory=list, max_length=12)
+    config: dict[str, Any]
 
 
 class AlgorithmProfileRequest(BaseModel):
@@ -960,6 +969,82 @@ def create_engineering_custom_problem(req: CustomEngineeringProblemRequest):
         return problem.metadata()
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
+
+def _validated_preset_payload(payload: ExperimentPresetRequest) -> dict[str, Any]:
+    """Validate stored configuration against the same live contract as execution."""
+    try:
+        req = ExperimentRequest.model_validate(payload.config)
+    except ValidationError as exc:
+        raise HTTPException(422, f"Invalid experiment configuration: {exc}") from exc
+    algorithm_configurations = _validate_experiment_request(req)
+    plan = _experiment_plan_for_request(req, algorithm_configurations)
+    if not plan["is_valid"]:
+        raise HTTPException(
+            422,
+            {"message": "workflow configuration contains incompatible matrix cells", "plan": plan},
+        )
+    if not re.fullmatch(r"[A-Za-z0-9_-]+", req.experiment_name):
+        raise HTTPException(422, "experiment_name may contain only letters, numbers, '_' and '-'")
+    return req.model_dump()
+
+
+@app.get("/api/v1/experiments/presets")
+def list_experiment_presets():
+    """List saved, versioned experiment workflow configurations."""
+    try:
+        return preset_store.list()
+    except ValueError as exc:
+        raise HTTPException(500, str(exc)) from exc
+
+
+@app.post("/api/v1/experiments/presets", status_code=201)
+def create_experiment_preset(payload: ExperimentPresetRequest):
+    config = _validated_preset_payload(payload)
+    try:
+        return preset_store.create(
+            name=payload.name, description=payload.description,
+            tags=payload.tags, config=config,
+        )
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@app.get("/api/v1/experiments/presets/{preset_id}")
+def get_experiment_preset(preset_id: str):
+    try:
+        record = preset_store.get(preset_id)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    if record is None:
+        raise HTTPException(404, "Experiment workflow not found")
+    return record
+
+
+@app.put("/api/v1/experiments/presets/{preset_id}")
+def update_experiment_preset(preset_id: str, payload: ExperimentPresetRequest):
+    config = _validated_preset_payload(payload)
+    try:
+        record = preset_store.update(
+            preset_id, name=payload.name, description=payload.description,
+            tags=payload.tags, config=config,
+        )
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    if record is None:
+        raise HTTPException(404, "Experiment workflow not found")
+    return record
+
+
+@app.delete("/api/v1/experiments/presets/{preset_id}", status_code=204)
+def delete_experiment_preset(preset_id: str):
+    try:
+        deleted = preset_store.delete(preset_id)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    if not deleted:
+        raise HTTPException(404, "Experiment workflow not found")
+    return None
+
 
 @app.post("/api/v1/experiments/plan")
 def plan_experiment(req: ExperimentRequest):

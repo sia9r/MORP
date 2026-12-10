@@ -114,4 +114,4 @@ def test_engineering_audit_writer_emits_verifiable_provenance(tmp_path):
     assert manifest_path.is_file()
     verified = verify_manifest(tmp_path)
     assert verified["integrity_valid"] is True
-    assert verified["manifest"]["project"]["version"] == "0.18.0"
+    assert verified["manifest"]["project"]["version"] == "0.19.0"

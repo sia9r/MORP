@@ -46,11 +46,15 @@ MORP-File-ID: MORP-FILE-9BD82326960A7C3B
 
 ---
 
-## Current release: v0.18.0 — Dynamic GUI / UI / UX & Analytics
+## Current release: v0.19.0 — Reusable Research Workflow Library
 
-v0.18.0 evolves the local research workspace without changing the optimization API or experiment execution contracts. The workspace now includes persistent light/dark themes, an English/Persian shell-language switch with RTL/LTR document direction, responsive off-canvas mobile navigation, a Ctrl/⌘+K quick page switcher, accessible focus treatment and reduced-motion support. The overview includes live inventory cards for registered algorithms, loaded benchmark functions, known suites and the current job.
+v0.19.0 adds a persistent library for validated experiment workflows. Researchers can save a named experiment configuration with a description and tags, browse saved protocols, load one back into Experiment Studio, update it through the API, or delete it. Presets are versioned JSON documents stored locally under `configs/experiment_presets.json`; no Python code or executable plugin payload is accepted. Creating or updating a preset runs the same live algorithm/parameter/benchmark/dimension compatibility checks used by experiment planning. Loaded configurations are planned again before execution, so stale presets cannot bypass current registry validation.
 
-The shared shell is split into reusable React components for navigation, toolbar, quick navigation and overview metrics. The Persian switch currently localizes the workspace shell and navigation and switches the document direction; domain-specific page content is still English in this increment. This is a localization foundation, not a claim that every page has been translated. Existing v0.17 experiment planning, multi-dimension execution, analytics, engineering, report and provenance workflows remain intact. See [`docs/WORKSPACE_UI_UX_V0.18.md`](docs/WORKSPACE_UI_UX_V0.18.md) and [`docs/RELEASE_VALIDATION_V0.18.md`](docs/RELEASE_VALIDATION_V0.18.md).
+The workflow library preserves the v0.17 experiment matrix and v0.18 workspace shell. It is a reusable configuration library, not a multi-user cloud project manager or a result-file backup system. See [`docs/WORKFLOW_LIBRARY_V0.19.md`](docs/WORKFLOW_LIBRARY_V0.19.md) and [`docs/RELEASE_VALIDATION_V0.19.md`](docs/RELEASE_VALIDATION_V0.19.md).
+
+### Previous release: v0.18.0 — Dynamic GUI / UI / UX & Analytics
+
+v0.18.0 added persistent light/dark themes, an English/Persian shell-language switch with RTL/LTR document direction, responsive mobile navigation, a Ctrl/⌘+K quick page switcher, accessibility improvements and live workspace inventory metrics. The Persian switch localized the shell and navigation, not every scientific page. See [`docs/WORKSPACE_UI_UX_V0.18.md`](docs/WORKSPACE_UI_UX_V0.18.md) and [`docs/RELEASE_VALIDATION_V0.18.md`](docs/RELEASE_VALIDATION_V0.18.md).
 
 ### Previous release: v0.15.0 — Dynamic Registry & Metadata Foundation
 
