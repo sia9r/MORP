@@ -14,25 +14,27 @@ from scripts.package_release import package_project, validate_archive
 
 def _minimal_project(root):
     files = {
-        "pyproject.toml": '[project]\nname = "morp"\nversion = "0.14.0"\n',
-        "src/metaheuristic_lab/__init__.py": '__version__ = "0.14.0"\n',
-        "src/metaheuristic_lab/api.py": 'app = FastAPI(version="0.14.0")\n',
-        "apps/web/package.json": '{"version": "0.14.0"}\n',
-        "configs/project.json": '{"version": "0.14.0"}\n',
-        "CITATION.cff": "version: 0.14.0\n",
+        "pyproject.toml": '[project]\nname = "morp"\nversion = "0.15.0"\n',
+        "src/metaheuristic_lab/__init__.py": '__version__ = "0.15.0"\n',
+        "src/metaheuristic_lab/api.py": 'app = FastAPI(version="0.15.0")\n',
+        "apps/web/package.json": '{"version": "0.15.0"}\n',
+        "configs/project.json": '{"version": "0.15.0"}\n',
+        "CITATION.cff": "version: 0.15.0\n",
         "README.md": "# MORP\n",
         "README.fa.md": "# MORP\n",
         "LICENSE": "Apache-2.0\n",
         "NOTICE": "Notice\n",
         "SECURITY.md": "Security\n",
         "CHANGELOG.md": "Changelog\n",
-        "docs/RELEASE_VALIDATION_V0.14.md": "Validation\n",
+        "docs/RELEASE_VALIDATION_V0.15.md": "Validation\n",
+        "docs/DYNAMIC_REGISTRY_FOUNDATION_V0.15.md": "Dynamic registry\n",
         "docs/ENGINEERING_EXPANSION_V0.14.md": "Engineering\n",
         "docs/CEC_AND_ENGINEERING_V0.13.md": "CEC and engineering\n",
         "docs/RELEASE_AUDIT_PROTOCOL_V0.12.md": "Audit\n",
         "src/metaheuristic_lab/benchmarks/cec_audit.py": "def main(): pass\n",
+        "src/metaheuristic_lab/metadata.py": "# shared metadata\n",
         "src/metaheuristic_lab/engineering/benchmark_audit.py": "# audit\n",
-        "src/metaheuristic_lab/engineering/catalog.json": '{"release": "0.14.0"}\n',
+        "src/metaheuristic_lab/engineering/catalog.json": '{"release": "0.15.0"}\n',
         "src/metaheuristic_lab/validation/release_audit.py": "# audit\n",
         "src/metaheuristic_lab/secret.py": "SAFE = True\n",
     }
@@ -49,7 +51,7 @@ def test_release_package_is_reproducible_and_has_sha256_sidecar(tmp_path):
     second = package_project(project, tmp_path / "second.zip")
     assert first["status"] == "passed"
     assert first["sha256"] == second["sha256"]
-    assert validate_archive(tmp_path / "first.zip", expected_version="0.14.0")["status"] == "passed"
+    assert validate_archive(tmp_path / "first.zip", expected_version="0.15.0")["status"] == "passed"
     assert (tmp_path / "first.zip.sha256").is_file()
 
 

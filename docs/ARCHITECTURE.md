@@ -7,7 +7,7 @@ MORP-File-ID: MORP-FILE-92CB0847671B4167
 # Architecture
 The scientific core is independent of the GUI. Algorithms implement a common interface. Benchmark problems expose objective, bounds, dimension, and reference metadata. Engineering problems return objective and explicit constraint diagnostics. Experiments preserve raw runs and provenance. The API and GUI are clients of the core.
 
-Current implementation (v0.14.0): eight built-in optimizers, 17 built-in classical functions, optional OPFUNU-core integration for 11 documented CEC competition years, a seeded CEC provider integration audit, entry-point discovery for algorithms/benchmarks/engineering models, background experiment jobs, bounded threaded batch execution, a checkpointed Research Lab, bootstrap confidence intervals and paired effect sizes, a release audit covering the 8 × 17 optimizer/benchmark contract matrix, deterministic ZIP packaging, provenance manifests, ProofMark reports, thirteen executable engineering formulations and a dedicated engineering-catalog audit. CEC provider code/data remain external and are not independently certified by MORP. The engineering catalog is not exhaustive across disciplines.
+Current implementation (v0.15.0): eight built-in optimizers, 17 built-in classical functions, optional OPFUNU-core integration for 11 documented CEC competition years, a seeded CEC provider integration audit, entry-point discovery for algorithms/benchmarks/engineering models, background experiment jobs, bounded threaded batch execution, a checkpointed Research Lab, bootstrap confidence intervals and paired effect sizes, a release audit covering the 8 × 17 optimizer/benchmark contract matrix, deterministic ZIP packaging, provenance manifests, ProofMark reports, thirteen executable engineering formulations and a dedicated engineering-catalog audit. CEC provider code/data remain external and are not independently certified by MORP. The engineering catalog is not exhaustive across disciplines.
 
 
 ## Experiment job lifecycle (v0.3.0)
@@ -55,6 +55,9 @@ API discovery endpoints:
 - `/api/v1/benchmarks?dimension=D`
 - `/api/v1/benchmarks/suites?dimension=D`
 - `/api/v1/plugins`
+- `/api/v1/metadata/tags`
+- `/api/v1/registry/overview`
+- `/api/v1/cec/catalog`
 
 The local API still runs in one process. Entry-point discovery does not make experiment
 execution distributed or parallel; that remains a separate future architecture change.
@@ -105,3 +108,14 @@ The engineering registry adds I-Beam Design, Multi-Disc Clutch Brake, Piston Lev
 `engineering.benchmark_audit` checks all built-in models at repaired midpoints, deterministic repeated evaluations and declared reference designs. Its JSON/Markdown reports include a SHA-256/Merkle provenance manifest. Passing the audit establishes implementation-contract and regression consistency for the stated equations; it does not certify engineering codes, every literature variant, or global optimality.
 
 Full AC/DC OPF, complete TEMA heat-exchanger rating, chemical process synthesis and finite-element structural optimization remain outside v0.14.0 because the complete datasets and equation systems are not integrated.
+
+
+## v0.15.0 Dynamic registry metadata foundation
+
+`metaheuristic_lab.metadata` owns the shared namespaced tag taxonomy, parameter-schema validation, conservative capability descriptors and record filters. Algorithm records expose tags, capabilities and JSON-safe parameter schemas. Entry-point algorithm plugins may provide `morp_metadata` with `tags`, `capabilities` and `parameters`; plugin-declared capabilities are preserved as declarations rather than independently certified claims.
+
+Continuous benchmark records expose stable IDs, suite IDs, tag provenance and optional CEC year/function/track metadata. CEC tracks are only listed when the external provider declares them. Missing provider attributes do not imply a hybrid/composition landscape or non-separability. The optional provider remains external.
+
+The API exposes `/api/v1/metadata/tags`, `/api/v1/registry/overview` and `/api/v1/cec/catalog`. Algorithm and benchmark listing endpoints support query and tag filters. The current web UI has not yet been converted to use these filters, and the current batch runner still uses its existing algorithm × benchmark × run schema. Multi-suite experiment plans and full GUI explorer integration are later increments.
+
+The common metadata vocabulary does not erase the current execution-contract boundaries: built-in optimizers still use single-objective continuous `ContinuousProblem`, while constrained engineering problems remain on their separate engineering solver path.

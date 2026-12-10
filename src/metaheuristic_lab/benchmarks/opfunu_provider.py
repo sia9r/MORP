@@ -78,11 +78,16 @@ def _candidate_vectors(value: Any, dimension: int) -> list[np.ndarray]:
 
 
 def _landscape(instance: Any) -> str:
-    if bool(getattr(instance, "unimodal", False)):
+    """Return only landscape classes explicitly declared by provider metadata."""
+    if getattr(instance, "unimodal", None) is True:
         return "Unimodal"
-    if bool(getattr(instance, "modality", False)):
+    if getattr(instance, "modality", None) is True:
         return "Multimodal"
-    return "CEC composition / hybrid landscape"
+    if getattr(instance, "hybrid", None) is True:
+        return "Hybrid"
+    if getattr(instance, "composition", None) is True:
+        return "Composition"
+    return "Not declared by provider"
 
 
 def _bounds(instance: Any, dimension: int) -> tuple[np.ndarray, np.ndarray]:
@@ -238,6 +243,8 @@ def load_opfunu_cec_benchmarks(
 
                 metadata = {
                     "suite": suite_name,
+                    "suite_id": f"cec-{year}",
+                    "benchmark_id": name.casefold(),
                     "cec_year": year,
                     "function_id": function_id,
                     "provider": provider_label,
@@ -251,10 +258,26 @@ def load_opfunu_cec_benchmarks(
                     )),
                     "description": str(getattr(instance, "name", name)),
                     "landscape": _landscape(instance),
-                    "separability": (
-                        "Separable" if bool(getattr(instance, "separable", False))
-                        else "Non-separable / mixed"
+                    "landscape_classification_source": (
+                        "provider metadata"
+                        if any(getattr(instance, key, None) is True
+                               for key in ("unimodal", "modality", "hybrid", "composition"))
+                        else "not declared"
                     ),
+                    "separability": (
+                        "Separable" if getattr(instance, "separable", None) is True
+                        else "Non-separable" if getattr(instance, "separable", None) is False
+                        else "Not declared by provider"
+                    ),
+                    "separability_classification_source": (
+                        "provider metadata" if getattr(instance, "separable", None) is not None
+                        else "not declared"
+                    ),
+                    "track": next((
+                        str(getattr(instance, key))
+                        for key in ("track", "track_name", "competition_track")
+                        if getattr(instance, key, None) not in (None, "")
+                    ), None),
                     "convexity": (
                         "Convex" if bool(getattr(instance, "convex", False))
                         else "Non-convex / not declared convex"

@@ -7,7 +7,14 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from importlib.metadata import entry_points
-from typing import Any, Callable
+from typing import Any, Callable, Mapping
+
+from metaheuristic_lab.algorithms.catalog import ALGORITHM_CATALOG
+from metaheuristic_lab.metadata import (
+    algorithm_capabilities,
+    algorithm_tags,
+    validate_parameter_schema,
+)
 
 from metaheuristic_lab.algorithms.base import OptimizationAlgorithm
 from metaheuristic_lab.algorithms.artificial_bee_colony import ArtificialBeeColony
@@ -34,6 +41,8 @@ class AlgorithmInfo:
     scientific_note: str = "Third-party plugin; inspect its source and citation before research use."
     parameters: tuple[dict[str, Any], ...] = ()
     source: str = "builtin"
+    tags: tuple[str, ...] = ()
+    capabilities: dict[str, Any] | None = None
 
 
 class AlgorithmRegistry:
@@ -59,11 +68,30 @@ class AlgorithmRegistry:
         scientific_note: str = "Third-party plugin; inspect its source and citation before research use.",
         parameters: tuple[dict[str, Any], ...] | list[dict[str, Any]] = (),
         source: str = "builtin",
+        tags: tuple[str, ...] | list[str] = (),
+        capabilities: Mapping[str, Any] | None = None,
     ) -> None:
         if not name or name in self._factories:
             raise ValueError(f"algorithm name is empty or already registered: {name!r}")
         if not callable(factory):
             raise TypeError("algorithm factory must be callable")
+        if isinstance(tags, str) or not isinstance(tags, (tuple, list)):
+            raise TypeError("algorithm tags must be a list or tuple of namespaced strings")
+        if any(not isinstance(tag, str) for tag in tags):
+            raise TypeError("algorithm tags must contain only strings")
+        parameter_schema = validate_parameter_schema(parameters, source=f"algorithm {name}")
+        factory_capabilities = algorithm_capabilities(
+            factory,
+            explicit=capabilities,
+            parameter_schema=parameter_schema,
+        )
+        is_population_based = bool(factory_capabilities["population_based"])
+        normalized_tags = tuple(algorithm_tags(
+            family=family,
+            source=source,
+            population_based=is_population_based,
+            explicit=tags,
+        ))
         info = AlgorithmInfo(
             name=name,
             family=family,
@@ -75,8 +103,10 @@ class AlgorithmRegistry:
             pseudocode=tuple(pseudocode),
             complexity=complexity,
             scientific_note=scientific_note,
-            parameters=tuple(dict(item) for item in parameters),
+            parameters=parameter_schema,
             source=source,
+            tags=normalized_tags,
+            capabilities=factory_capabilities,
         )
         self._factories[name] = (factory, info)
 
@@ -126,7 +156,13 @@ class AlgorithmRegistry:
                 "pseudocode": list(info.pseudocode),
                 "complexity": info.complexity,
                 "scientific_note": info.scientific_note,
-                "parameters": [dict(item) for item in info.parameters],
+                "parameters": [
+                    dict(item, value=item.get("default"))
+                    for item in info.parameters
+                ],
+                "parameter_schema": [dict(item) for item in info.parameters],
+                "tags": list(info.tags),
+                "capabilities": dict(info.capabilities or {}),
                 "is_custom": False,
                 "source": info.source,
             }
@@ -164,8 +200,10 @@ class AlgorithmRegistry:
                         "scientific_note",
                         "Third-party plugin; inspect its source, validation and citation before research use.",
                     )),
-                    parameters=(),
+                    parameters=metadata.get("parameters", metadata.get("parameter_schema", ())),
                     source=f"entry-point:{point.group}",
+                    tags=metadata.get("tags", ()),
+                    capabilities=metadata.get("capabilities", {}),
                 )
                 self.plugin_diagnostics.append({
                     "plugin": point.name,
@@ -187,34 +225,42 @@ def get_algorithm_registry(*, discover_plugins: bool = True) -> AlgorithmRegistr
     registry.register(
         "RandomSearch", RandomSearch, family="baseline",
         description=RandomSearch.description, role="smoke-test/baseline",
+        parameters=ALGORITHM_CATALOG["RandomSearch"]["parameters"],
     )
     registry.register(
         "PSO", ParticleSwarmOptimization, family="swarm",
         description=ParticleSwarmOptimization.description,
+        parameters=ALGORITHM_CATALOG["PSO"]["parameters"],
     )
     registry.register(
         "DE", DifferentialEvolution, family="evolutionary",
         description=DifferentialEvolution.description,
+        parameters=ALGORITHM_CATALOG["DE"]["parameters"],
     )
     registry.register(
         "GWO", GreyWolfOptimizer, family="swarm",
         description=GreyWolfOptimizer.description,
+        parameters=ALGORITHM_CATALOG["GWO"]["parameters"],
     )
     registry.register(
         "WOA", WhaleOptimizationAlgorithm, family="swarm",
         description=WhaleOptimizationAlgorithm.description,
+        parameters=ALGORITHM_CATALOG["WOA"]["parameters"],
     )
     registry.register(
         "ABC", ArtificialBeeColony, family="swarm",
         description=ArtificialBeeColony.description,
+        parameters=ALGORITHM_CATALOG["ABC"]["parameters"],
     )
     registry.register(
         "GA", RealCodedGeneticAlgorithm, family="evolutionary",
         description=RealCodedGeneticAlgorithm.description,
+        parameters=ALGORITHM_CATALOG["GA"]["parameters"],
     )
     registry.register(
         "SA", SimulatedAnnealing, family="trajectory",
         description=SimulatedAnnealing.description,
+        parameters=ALGORITHM_CATALOG["SA"]["parameters"],
     )
     if discover_plugins:
         registry._load_entry_point_plugins()

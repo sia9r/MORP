@@ -46,17 +46,21 @@ MORP-File-ID: MORP-FILE-9BD82326960A7C3B
 
 ---
 
-## Current release: v0.14.0 — Advanced Engineering & Power-System Benchmarks
+## Current release: v0.15.0 — Dynamic Registry & Metadata Foundation
 
-v0.14.0 expands the built-in engineering registry from eight to thirteen executable models. Five new formulations are included: I-Beam Design, Multi-Disc Clutch Brake, Piston Lever Design, smooth three-unit Economic Load Dispatch, and a non-convex valve-point ELD variant. The I-Beam and clutch-brake models expose two objectives for the existing NSGA-II Pareto workflow. Existing Engineering API and GUI discovery are registry-driven, so the new models appear in the existing problem selector without a separate hard-coded UI list.
+v0.15.0 adds a shared, namespaced metadata and tag contract for algorithms, continuous benchmarks and engineering problems. Registry records now expose stable identifiers, normalized tags, classification provenance and capability metadata. The tag vocabulary keeps landscape modality (unimodal/multimodal) separate from objective count (single-/multi-objective).
 
-The new `morp-engineering-audit` command checks finite midpoint evaluation, deterministic repeated evaluation, feasibility of declared reference designs and objective agreement for declared best-known points. The local v0.14 audit covers all 13 built-in models and 9 reference designs. These checks are implementation-contract and regression checks, not proof of global optimality or certification against every engineering code, operating condition or literature variant.
+Built-in algorithm parameter definitions are exposed as a JSON-safe `parameter_schema`. Third-party algorithm entry points may declare their own tags, capabilities and parameter schema through `morp_metadata`; unsupported fields, duplicate parameter keys, invalid defaults and non-JSON-safe values are rejected during registration. Plugin-declared capabilities are clearly marked as declarations, not independently verified facts.
 
-The smooth ELD case is an 850 MW, three-generator quadratic-cost model without transmission losses. The valve-point case adds the published sinusoidal ripple and is intentionally marked as non-convex with no declared global optimum. The I-Beam second objective (area) and clutch-brake second objective (stopping time) are explicit MORP multiobjective extensions of the single-objective benchmark formulations.
+Benchmark discovery now exposes stable IDs, suite IDs, tag sources, CEC year/function identifiers and optional track metadata when the installed provider declares it. CEC landscape and separability tags are no longer inferred from missing provider attributes. The new `/api/v1/cec/catalog` endpoint loads only explicitly selected provider-supported years; `/api/v1/metadata/tags` and `/api/v1/registry/overview` provide shared discovery data for future GUI explorers.
 
-The optional CEC integration from v0.13.0 remains unchanged: 11 provider-documented years are exposed through separately installed `opfunu-core`; provider-backed CEC tracks and data are not bundled or independently certified by MORP. Full AC/DC Optimal Power Flow, complete TEMA heat-exchanger rating, chemical process synthesis and finite-element structural optimization remain outside this release because their complete datasets and equation systems are not yet integrated.
+The existing experiment runner and web interface remain compatible. This release does not yet deliver the complete CEC Explorer, multi-suite Experiment Builder or dynamic tag-filter UI; those are subsequent increments built on this foundation. The current optimizer execution contract remains single-objective continuous `ContinuousProblem`; engineering problems retain their separate constrained-design workflow.
 
-See [`docs/ENGINEERING_EXPANSION_V0.14.md`](docs/ENGINEERING_EXPANSION_V0.14.md) for equations, bounds, units, references and limitations, and [`docs/RELEASE_VALIDATION_V0.14.md`](docs/RELEASE_VALIDATION_V0.14.md) for executed checks and pending external CI tasks.
+See [`docs/DYNAMIC_REGISTRY_FOUNDATION_V0.15.md`](docs/DYNAMIC_REGISTRY_FOUNDATION_V0.15.md) for the metadata schema, plugin contract, API routes and limitations, and [`docs/RELEASE_VALIDATION_V0.15.md`](docs/RELEASE_VALIDATION_V0.15.md) for executed tests and release checks.
+
+### Previous release: v0.14.0 — Advanced Engineering & Power-System Benchmarks
+
+v0.14.0 expanded the built-in engineering registry from eight to thirteen executable models with I-Beam, Multi-Disc Clutch Brake, Piston Lever and two three-unit Economic Load Dispatch formulations. It added a dedicated engineering catalog audit and documented the limitations of the new formulations. See [`docs/ENGINEERING_EXPANSION_V0.14.md`](docs/ENGINEERING_EXPANSION_V0.14.md).
 
 ### Previous release: v0.13.0 — CEC & Engineering Benchmark Expansion
 
@@ -126,24 +130,25 @@ It is intended for researchers and developers working in:
 
 ## Project status — read this before using results
 
-**This repository is an early development platform (v0.14.0), not yet a complete optimization research suite.** It exposes 11 provider-documented CEC years through an optional external provider and includes 13 executable engineering formulations across mechanical, structural and power-system dispatch examples. Provider-backed CEC functions remain third-party and are not independently certified by MORP; engineering models are benchmark formulations, not complete safety/code design tools. AC/DC OPF, full heat-exchanger rating, chemical process synthesis and finite-element models remain future work.
+**This repository is an early development platform (v0.15.0), not yet a complete optimization research suite.** It has a shared metadata/tag foundation for algorithm, benchmark and engineering discovery, 11 provider-documented CEC years through an optional external provider, and 13 executable engineering formulations. The CEC provider remains third-party and is not independently certified by MORP; engineering models are benchmark formulations, not complete safety/code design tools. The dynamic GUI explorers, universal multi-suite experiment plan, AC/DC OPF, full heat-exchanger rating, chemical process synthesis and finite-element models remain future work.
 
-| Area | Available in v0.14.0 | Not yet delivered |
+| Area | Available in v0.15.0 | Not yet delivered |
 |---|---|---|
 | Scientific core | Continuous optimizer contract plus engineering design-variable model; real, integer, binary and stepped-discrete repair; inequality/equality constraints and normalized violation diagnostics | General-purpose mixed-variable and multiobjective core shared by every benchmark family |
-| Algorithms | Eight built-ins: Random Search, PSO, DE/rand/1/bin, GWO, WOA, ABC, real-coded GA and SA; mathematical metadata; editable numerical profiles; Python entry-point plugins; 8 × 17 result-contract audit matrix | Broadly validated algorithm collection, generic in-GUI source editor and independent reference-implementation verification |
-| Classical benchmarks | 17 executable functions with equations, declared optima, domains, properties and dimension-aware 2D slices; release audit checks declared vectors, bounds and objective metadata for internal consistency | Independent cross-checks against additional trusted implementations and larger reference suites |
-| CEC suites | Optional OPFUNU-core adapter for CEC 2005/2008/2010/2013/2014/2015/2017/2019/2020/2021/2022; detailed skip diagnostics and `morp-cec-audit` provider integration checks | Bundled CEC data, every competition track and dimension, independent technical-report conformance certification, and a permissively licensed in-tree provider |
-| Engineering | 13 executable models: previous eight plus I-Beam, Multi-Disc Clutch Brake, Piston Lever, smooth 3-unit ELD and valve-point ELD; I-Beam and clutch brake expose NSGA-II objective pairs; 9 reference designs are checked by `morp-engineering-audit` | AC/DC OPF, complete heat-exchanger/TEMA model, chemical process synthesis, full finite-element models and independent certification of every literature variant |
+| Algorithms | Eight built-ins; shared namespaced tags; conservative capability descriptors; JSON-safe parameter schemas; entry-point plugins can declare tags/capabilities/parameters; editable built-in profiles | Broadly validated algorithm collection, dynamic GUI parameter forms and independent reference-implementation verification |
+| Classical benchmarks | 17 executable functions with equations, declared optima, domains, properties, stable IDs, suite IDs, tag classifications and tag provenance | Independent cross-checks against additional trusted implementations and larger reference suites |
+| CEC suites | Optional OPFUNU-core adapter for 11 documented years; selective multi-year discovery endpoint; function/year metadata; provider-declared track names and conservative landscape/separability tags | Full Track-specific execution, multiobjective/discrete CEC contracts, bundled CEC data and independent technical-report conformance certification |
+| Engineering | 13 executable models; shared tags for objective mode, variable types, constraints and engineering domain; 9 reference designs checked by `morp-engineering-audit` | AC/DC OPF, complete heat-exchanger/TEMA model, chemical process synthesis, full finite-element models and independent certification of every literature variant |
 | Provenance & ownership | SPDX file attribution; SHA-256 file digests; path-bound Merkle manifests; verification of changed/missing/unexpected files; optional Ed25519 signatures; Provenance Center; deterministic release ZIP and SHA-256 sidecar | Hosted transparency-log integration and authenticated automated release attestations |
 | Experiments | Multi-algorithm × multi-benchmark × multi-seed runner; background jobs; NFE progress; run/convergence/summary archives; 1–16 thread workers; atomic task checkpoints and resume for Research Lab studies | Database-backed history, distributed scheduling, cooperative cancellation and WebSocket streaming |
 | Statistics | Paired Wilcoxon, Friedman, Holm adjustment, rank-biserial effects, bootstrap confidence intervals for means, paired mean-difference intervals, Cohen's dz and Hedges' gz | Cross-benchmark inferential procedures, broader post-hoc methods and full diagnostic reporting |
 | Analysis | Aligned convergence summaries; normalized population diversity; per-benchmark and average ranks; sensitivity, candidate tuning, two-factor interactions, general ablation, seed robustness; resumable studies; Markdown/JSON analysis artifacts | Population-level diagnostics beyond scalar diversity, publication figure export and broader benchmark-level inference |
 | Ablation | Existing four-variant PSO component ablation plus generic algorithm-configuration variants with paired seed effects | Factorial multi-component causal designs and automatic causal claims |
 | Research reports | PDF report from integrity-verified experiment archives; visible page watermark; report ID; QR proof payload; PDF SHA-256 sidecar; report-folder manifest; PNG/JPEG ProofMark utility | PAdES signatures, C2PA credentials, PDF/A archival conformance and hosted verification service |
-| Web interface | Experiment Studio, Function Explorer, Algorithm Explorer/Designer, Engineering Optimization Lab, Advanced Research Lab, Analytics, PSO Ablation, Provenance Center and Reports; CI production-build matrix configured for three operating systems | Full localization, completed accessibility audit, advanced interactive diagnostics and broader experiment orchestration |
+| Web interface | Existing Experiment Studio, Function Explorer, Algorithm Explorer/Designer, Engineering Lab, Research Lab, Analytics, Provenance Center and Reports; new backend registry snapshot and tag APIs are ready for UI integration | Dynamic tag filters, multi-suite/CEC Explorer, schema-driven experiment builder, full localization and completed accessibility audit |
 | Cross-platform runtime | Python 3.10–3.13 CI matrix configured for Linux, Windows and macOS; Node.js 20+ web-build matrix configured for the same operating systems | Successful external matrix results for this release, packaged standalone desktop installers and managed remote deployment |
-| Validation & release | `morp-audit` classical optimizer checks; `morp-cec-audit` provider integration checks; `morp-engineering-audit` for 13 models/9 reference designs; JSON/Markdown/Provenance evidence; deterministic ZIP and SHA-256 | External benchmark certification, completed external CI matrices, signed publisher attestation and long-term archival conformance |
+| Dynamic metadata | `/api/v1/metadata/tags`, `/api/v1/registry/overview`, tag-filtered algorithm/benchmark/engineering endpoints and `/api/v1/cec/catalog`; classification provenance is exposed | UI consumption, cross-family experiment plan schema and full track-aware CEC execution |
+| Validation & release | `morp-audit`, `morp-cec-audit`, `morp-engineering-audit`; metadata/registry/API regression tests; deterministic ZIP and SHA-256 | External benchmark certification, completed external CI matrices, signed publisher attestation and long-term archival conformance |
 | Exports | Runs, convergence/diversity, summary and configuration CSV/JSON; research study results and checkpoints; release audit JSON/Markdown; engineering design JSON and provenance manifests; integrity-checked PDF reports | Batch XLSX export, journal-specific figure/table templates, PDF/A and PAdES long-term signatures |
 
 ### What this means in practice
@@ -604,7 +609,7 @@ Build and validate a deterministic release archive:
 ```bash
 morp-engineering-audit --output-dir artifacts/engineering-audit
 
-python scripts/package_release.py --project-root . --output artifacts/MORP_v0.14.0_Release.zip
+python scripts/package_release.py --project-root . --output artifacts/MORP_v0.15.0_Release.zip
 ```
 
 Build the frontend:

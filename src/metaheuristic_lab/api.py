@@ -21,10 +21,21 @@ from pydantic import BaseModel, Field
 from metaheuristic_lab.algorithms.registry import get_algorithm_registry
 from metaheuristic_lab.algorithms.catalog import ALGORITHM_CATALOG, algorithm_record, normalize_parameters
 from metaheuristic_lab.algorithms.profiles import AlgorithmProfileStore
+from metaheuristic_lab.metadata import (
+    TAG_SCHEMA_VERSION,
+    benchmark_record,
+    filter_records,
+    tag_catalog,
+)
 from metaheuristic_lab.benchmarks.registry import (
     get_benchmark_registry,
     get_benchmark_suite_status,
     get_benchmark_plugin_diagnostics,
+)
+from metaheuristic_lab.benchmarks.opfunu_provider import (
+    SUPPORTED_CEC_YEARS,
+    cec_provider_info,
+    load_opfunu_cec_benchmarks,
 )
 from metaheuristic_lab.experiments.batch import run_experiment_suite
 from metaheuristic_lab.experiments.jobs import ExperimentJobManager
@@ -39,7 +50,7 @@ from metaheuristic_lab.engineering.multiobjective import run_nsga2
 from metaheuristic_lab.research.studies import run_research_study
 
 ROOT = Path(__file__).resolve().parents[2]
-app = FastAPI(title="MORP API", version="0.14.0")
+app = FastAPI(title="MORP API", version="0.15.0")
 job_manager = ExperimentJobManager(ROOT)
 profile_store = AlgorithmProfileStore(ROOT)
 app.add_middleware(
@@ -196,31 +207,71 @@ def experiment_provenance(job_id: str):
     return result
 
 
-@app.get("/api/v1/algorithms")
-def algorithms():
+def _algorithm_api_records() -> list[dict[str, Any]]:
     registry = get_algorithm_registry()
-    records = []
+    records: list[dict[str, Any]] = []
+    registry_records = {item["id"]: item for item in registry.records()}
     for name in registry.names():
         if name in ALGORITHM_CATALOG:
-            records.append(algorithm_record(name))
+            record = algorithm_record(name)
+            info = registry.info(name)
+            record["tags"] = list(info.tags)
+            record["capabilities"] = dict(info.capabilities or {})
+            record["parameter_schema"] = [dict(item) for item in info.parameters]
+            record["source"] = info.source
         else:
-            record = next(item for item in registry.records() if item["id"] == name)
-            records.append(record)
+            record = dict(registry_records[name])
+        records.append(record)
     records.extend(profile_store.list())
     return records
 
 
+def _benchmark_api_records(
+    dimension: int,
+    cec_years: list[int] | None = None,
+) -> list[dict[str, Any]]:
+    selected_years = tuple(cec_years) if cec_years else None
+    registry = get_benchmark_registry(dimension, cec_years=selected_years)
+    return [benchmark_record(problem) for problem in registry.values()]
+
+
+def _engineering_api_records() -> list[dict[str, Any]]:
+    registry = get_engineering_registry()
+    records = [
+        problem.metadata(source=registry.source_for(problem.id))
+        for problem in registry.list()
+    ]
+    custom = load_custom_problems(ROOT / "configs" / "custom_engineering_problems.json")
+    records.extend(problem.metadata(source="custom") for problem in custom)
+    return records
+
+
+@app.get("/api/v1/algorithms")
+def algorithms(
+    q: str | None = None,
+    tag: list[str] = Query(default=[]),
+    tag_match: Literal["any", "all"] = "any",
+    family: str | None = None,
+):
+    """List algorithms and profiles with common tags and capability metadata."""
+    records = _algorithm_api_records()
+    try:
+        return filter_records(
+            records, query=q, tags=tag, tag_match=tag_match, family=family
+        )
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
 @app.get("/api/v1/algorithms/{algorithm_id}")
 def algorithm_detail(algorithm_id: str):
-    registry = get_algorithm_registry()
-    if algorithm_id in ALGORITHM_CATALOG:
-        return algorithm_record(algorithm_id)
-    if algorithm_id in registry.names():
-        return next(item for item in registry.records() if item["id"] == algorithm_id)
-    profile = profile_store.get(algorithm_id)
-    if profile is None:
+    record = next(
+        (item for item in _algorithm_api_records() if item["id"] == algorithm_id),
+        None,
+    )
+    if record is None:
         raise HTTPException(404, "Algorithm or profile not found")
-    return profile
+    return record
 
 
 @app.post("/api/v1/algorithm-profiles", status_code=201)
@@ -250,45 +301,136 @@ def delete_algorithm_profile(profile_id: str):
 
 
 @app.get("/api/v1/benchmarks")
-def benchmarks(dimension: int = Query(default=30, ge=2, le=10000)):
-    """List built-in, optional-provider and third-party executable benchmarks."""
-    rows = []
-    for problem in get_benchmark_registry(dimension).values():
-        details = problem.metadata
-        lower, upper = problem.bounds()
-        rows.append({
-            "name": problem.name,
-            "dimension": problem.dimension,
-            "family": problem.family,
-            "lower_bound": float(np.min(lower)),
-            "upper_bound": float(np.max(upper)),
-            "lower_bounds": lower.tolist(),
-            "upper_bounds": upper.tolist(),
-            "optimum": problem.optimum,
-            "equation": str(details.get("equation", "See benchmark provider documentation.")),
-            "description": str(details.get("description", problem.name)),
-            "landscape": str(details.get("landscape", "Not classified by provider")),
-            "separability": str(details.get("separability", "Not declared")),
-            "convexity": str(details.get("convexity", "Not declared")),
-            "smoothness": str(details.get("smoothness", "Not declared")),
-            "optimum_position": str(details.get("optimum_position", "Not declared")),
-            "visualization_bounds": details.get(
-                "visualization_bounds",
-                [float(np.min(lower)), float(np.max(upper))],
-            ),
-            "plot_note": str(details.get("plot_note", "2D slice; inspect provider metadata for interpretation.")),
-            "is_executable": True,
-            "suite": str(details.get("suite", "Classical")),
-            "provider": details.get("provider", "MORP"),
-            "provider_license": details.get("provider_license", "Apache-2.0"),
-        })
-    return rows
+def benchmarks(
+    dimension: int = Query(default=30, ge=2, le=10000),
+    cec_year: list[int] | None = Query(default=None),
+    q: str | None = None,
+    tag: list[str] = Query(default=[]),
+    tag_match: Literal["any", "all"] = "any",
+    suite: str | None = None,
+):
+    """List executable benchmarks; optional CEC years and tags narrow discovery."""
+    selected_years = cec_year or None
+    if selected_years:
+        unsupported = sorted(set(selected_years) - set(SUPPORTED_CEC_YEARS))
+        if unsupported:
+            raise HTTPException(
+                422,
+                f"unsupported CEC years: {unsupported}; supported years are {list(SUPPORTED_CEC_YEARS)}",
+            )
+    records = _benchmark_api_records(dimension, selected_years)
+    try:
+        return filter_records(
+            records, query=q, tags=tag, tag_match=tag_match, suite=suite
+        )
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
 
 
 @app.get("/api/v1/benchmarks/suites")
-def benchmark_suites(dimension: int = Query(default=30, ge=2, le=10000)):
-    """Report which benchmark suites are available at the requested dimension."""
-    return get_benchmark_suite_status(dimension)
+def benchmark_suites(
+    dimension: int = Query(default=30, ge=2, le=10000),
+    cec_year: list[int] | None = Query(default=None),
+):
+    """Report available suite status, optionally limited to selected CEC years."""
+    selected_years = cec_year or None
+    if selected_years:
+        unsupported = sorted(set(selected_years) - set(SUPPORTED_CEC_YEARS))
+        if unsupported:
+            raise HTTPException(422, f"unsupported CEC years: {unsupported}")
+    return get_benchmark_suite_status(dimension, cec_years=tuple(selected_years) if selected_years else None)
+
+
+@app.get("/api/v1/metadata/tags")
+def metadata_tags(
+    entity_type: Literal["all", "algorithm", "benchmark", "engineering"] = "all",
+    dimension: int = Query(default=30, ge=2, le=10000),
+):
+    """Return the shared, discoverable tag taxonomy plus extension-defined tags."""
+    records: list[dict[str, Any]] = []
+    if entity_type in {"all", "algorithm"}:
+        records.extend(_algorithm_api_records())
+    if entity_type in {"all", "benchmark"}:
+        records.extend(_benchmark_api_records(dimension))
+    if entity_type in {"all", "engineering"}:
+        records.extend(_engineering_api_records())
+    return tag_catalog(entity_type=entity_type, records=records)
+
+
+@app.get("/api/v1/registry/overview")
+def registry_overview(
+    dimension: int = Query(default=30, ge=2, le=10000),
+):
+    """Return a single discovery snapshot for GUI explorers and experiment builders."""
+    algorithms_found = _algorithm_api_records()
+    benchmarks_found = _benchmark_api_records(dimension)
+    engineering_found = _engineering_api_records()
+    tags = tag_catalog(
+        entity_type="all",
+        records=algorithms_found + benchmarks_found + engineering_found,
+    )
+    return {
+        "schema_version": TAG_SCHEMA_VERSION,
+        "project_version": app.version,
+        "dimension": dimension,
+        "counts": {
+            "algorithms": len(algorithms_found),
+            "benchmarks": len(benchmarks_found),
+            "engineering_problems": len(engineering_found),
+        },
+        "algorithms": algorithms_found,
+        "benchmarks": benchmarks_found,
+        "engineering_problems": engineering_found,
+        "benchmark_suites": get_benchmark_suite_status(dimension),
+        "tag_catalog": tags,
+    }
+
+
+@app.get("/api/v1/cec/catalog")
+def cec_catalog(
+    dimension: int = Query(default=30, ge=2, le=10000),
+    year: list[int] | None = Query(default=None),
+):
+    """Discover provider-supported CEC years and only load explicitly selected years."""
+    selected_years = tuple(dict.fromkeys(year or ()))
+    unsupported = sorted(set(selected_years) - set(SUPPORTED_CEC_YEARS))
+    if unsupported:
+        raise HTTPException(
+            422,
+            f"unsupported CEC years: {unsupported}; supported years are {list(SUPPORTED_CEC_YEARS)}",
+        )
+    provider = cec_provider_info()
+    functions: list[dict[str, Any]] = []
+    diagnostics: list[dict[str, Any]] = []
+    if selected_years:
+        loaded, diagnostics = load_opfunu_cec_benchmarks(
+            dimension, years=selected_years
+        )
+        functions = [
+            benchmark_record(problem)
+            for problem in loaded.values()
+        ]
+    tracks = sorted({
+        str(item["track"])
+        for item in functions
+        if item.get("track")
+    })
+    return {
+        "schema_version": TAG_SCHEMA_VERSION,
+        "provider": provider,
+        "supported_years": list(SUPPORTED_CEC_YEARS),
+        "selected_years": list(selected_years),
+        "dimension": dimension,
+        "functions": functions,
+        "tracks": tracks,
+        "track_metadata_available": bool(tracks),
+        "track_note": (
+            "Tracks are listed only when the installed provider declares track metadata."
+            if not tracks else
+            "Track labels are supplied by the installed provider; MORP does not infer missing tracks."
+        ),
+        "diagnostics": diagnostics,
+    }
 
 
 @app.get("/api/v1/plugins")
@@ -571,17 +713,33 @@ def _save_engineering_artifact(result: dict[str, Any], artifact_kind: str) -> di
 
 
 @app.get("/api/v1/engineering/problems")
-def engineering_problems():
-    registry = get_engineering_registry()
-    records = [problem.metadata() for problem in registry.list()]
-    custom = load_custom_problems(ROOT / "configs" / "custom_engineering_problems.json")
-    records.extend(problem.metadata() for problem in custom)
-    return records
+def engineering_problems(
+    q: str | None = None,
+    tag: list[str] = Query(default=[]),
+    tag_match: Literal["any", "all"] = "any",
+    category: str | None = None,
+):
+    try:
+        return filter_records(
+            _engineering_api_records(),
+            query=q,
+            tags=tag,
+            tag_match=tag_match,
+            category=category,
+        )
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
 
 
 @app.get("/api/v1/engineering/problems/{problem_id}")
 def engineering_problem_detail(problem_id: str):
-    return _engineering_problem(problem_id).metadata()
+    problem = _engineering_problem(problem_id)
+    registry = get_engineering_registry()
+    try:
+        source = registry.source_for(problem.id)
+    except KeyError:
+        source = "custom"
+    return problem.metadata(source=source)
 
 
 @app.get("/api/v1/engineering/plugins")

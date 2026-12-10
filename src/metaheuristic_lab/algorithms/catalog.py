@@ -7,6 +7,12 @@ from __future__ import annotations
 
 from typing import Any
 
+from metaheuristic_lab.metadata import (
+    algorithm_capabilities,
+    algorithm_tags,
+    validate_parameter_schema,
+)
+
 ALGORITHM_CATALOG: dict[str, dict[str, Any]] = {
     "RandomSearch": {
         "name": "Random Search",
@@ -276,6 +282,17 @@ def normalize_parameters(base_algorithm: str, values: dict[str, Any]) -> dict[st
 
 def algorithm_record(base_algorithm: str) -> dict[str, Any]:
     item = ALGORITHM_CATALOG[base_algorithm]
+    schema = validate_parameter_schema(item["parameters"], source=f"built-in algorithm {base_algorithm}")
+    population_specs = [spec for spec in schema if spec["key"] == "population_size"]
+    population_based = bool(population_specs)
+    minimum_population_size = (
+        int(population_specs[0].get("min", 1)) if population_specs else 1
+    )
+    capabilities = algorithm_capabilities(parameter_schema=schema)
+    capabilities.update({
+        "population_based": population_based,
+        "minimum_population_size": minimum_population_size,
+    })
     return {
         "id": base_algorithm,
         "name": base_algorithm,
@@ -289,6 +306,14 @@ def algorithm_record(base_algorithm: str) -> dict[str, Any]:
         "pseudocode": list(item["pseudocode"]),
         "complexity": item["complexity"],
         "scientific_note": item["scientific_note"],
-        "parameters": [dict(param, value=param["default"]) for param in item["parameters"]],
+        "parameters": [dict(param, value=param["default"]) for param in schema],
+        "parameter_schema": [dict(param) for param in schema],
+        "tags": algorithm_tags(
+            family=item["family"],
+            source="builtin",
+            population_based=population_based,
+        ),
+        "capabilities": capabilities,
         "is_custom": False,
+        "source": "builtin",
     }

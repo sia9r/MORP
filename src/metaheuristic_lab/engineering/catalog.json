@@ -1,6 +1,7 @@
 {
   "schema_version": "1.0",
-  "release": "0.14.0",
+  "release": "0.15.0",
+  "metadata_schema_version": "1.0",
   "problems": [
     {
       "id": "pressure_vessel",

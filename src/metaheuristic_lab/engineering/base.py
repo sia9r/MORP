@@ -10,6 +10,8 @@ from dataclasses import dataclass
 from typing import Any, Mapping, Sequence
 import math
 
+from metaheuristic_lab.metadata import engineering_tags
+
 
 @dataclass(frozen=True)
 class DesignVariable:
@@ -191,7 +193,7 @@ class EngineeringProblem(ABC):
         repaired = self.repair_vector(vector)
         return self.evaluate({v.name: x for v, x in zip(self.variables, repaired)})
 
-    def metadata(self) -> dict[str, Any]:
+    def metadata(self, *, source: str = "builtin") -> dict[str, Any]:
         return {
             "id": self.id, "name": self.name, "category": self.category,
             "summary": self.summary, "description": self.description,
@@ -206,6 +208,17 @@ class EngineeringProblem(ABC):
             "variable_count": len(self.variables),
             "constraint_count": len(self.constraints),
             "problem_type": "multiobjective" if len(self.objective_labels or (self.objective_name,)) > 1 else "single_objective",
+            "tags": engineering_tags(self, source=source),
+            "capabilities": {
+                "objective_modes": [
+                    "multi-objective" if len(self.objective_labels or (self.objective_name,)) > 1
+                    else "single-objective"
+                ],
+                "variable_types": sorted({item.kind for item in self.variables}),
+                "constrained": bool(self.constraints),
+                "constraint_count": len(self.constraints),
+                "supports_nsga2": len(self.objective_labels or (self.objective_name,)) > 1,
+            },
             "is_executable": True,
             "reference_best": (
                 None

@@ -6,6 +6,20 @@ MORP-File-ID: MORP-FILE-890AED548D8D944A
 
 # Changelog
 
+## 0.15.0 — Dynamic Registry & Metadata Foundation
+
+- Added a shared namespaced tag taxonomy and metadata helpers for algorithms, continuous benchmarks and engineering problems.
+- Extended algorithm registry records with capability descriptors, safe parameter schemas, normalized tags and source metadata.
+- Enabled algorithm entry-point plugins to declare tags, capabilities and JSON-safe parameter schemas through `morp_metadata`.
+- Added validation for plugin parameter keys, types, defaults, ranges, select options and JSON-safe metadata; no executable code is accepted through schemas.
+- Added stable benchmark IDs, suite IDs, tag sources, CEC year/function identifiers and optional provider-declared track metadata.
+- Made CEC landscape and separability classification conservative when provider attributes are missing; no hybrid/composition or non-separable status is guessed from absent metadata.
+- Added selective CEC-year discovery and `/api/v1/cec/catalog`, `/api/v1/metadata/tags` and `/api/v1/registry/overview` endpoints.
+- Added tag and text filters to algorithm and benchmark discovery endpoints while retaining existing response fields.
+- Added shared tags and capability metadata to engineering problem records.
+- Added metadata/registry/API regression tests and updated bilingual documentation and release validation.
+- Removed obsolete `start.bat` and `start.sh` launchers; the Python launcher remains the single supported entry point.
+
 ## 0.14.0 — Advanced Engineering & Power-System Benchmarks
 
 - Expanded the built-in engineering registry from eight to thirteen executable formulations.

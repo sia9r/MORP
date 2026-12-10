@@ -15,11 +15,12 @@ from metaheuristic_lab.engineering.catalog import BUILTIN_ENGINEERING_PROBLEMS
 class EngineeringRegistry:
     def __init__(self) -> None:
         self._factories: dict[str, Callable[[], EngineeringProblem]] = {}
+        self._sources: dict[str, str] = {}
         self.plugin_diagnostics: list[dict[str, str]] = []
         for problem_type in BUILTIN_ENGINEERING_PROBLEMS:
             self.register(problem_type)
 
-    def register(self, factory: Callable[[], EngineeringProblem]) -> None:
+    def register(self, factory: Callable[[], EngineeringProblem], *, source: str = "builtin") -> None:
         if not callable(factory):
             raise TypeError("engineering problem plugin must be a callable factory")
         instance = factory()
@@ -28,6 +29,7 @@ class EngineeringRegistry:
         if not instance.id or instance.id in self._factories:
             raise ValueError(f"engineering problem id is empty or duplicated: {instance.id!r}")
         self._factories[instance.id] = factory
+        self._sources[instance.id] = source
 
     def get(self, problem_id: str) -> EngineeringProblem:
         try:
@@ -38,6 +40,12 @@ class EngineeringRegistry:
     def list(self) -> list[EngineeringProblem]:
         return [factory() for factory in self._factories.values()]
 
+    def source_for(self, problem_id: str) -> str:
+        try:
+            return self._sources[problem_id]
+        except KeyError as exc:
+            raise KeyError(f"unknown engineering problem: {problem_id}") from exc
+
     def load_plugins(self) -> None:
         try:
             candidates = entry_points(group="morp.engineering")
@@ -45,7 +53,7 @@ class EngineeringRegistry:
             candidates = entry_points().get("morp.engineering", [])
         for point in sorted(candidates, key=lambda item: item.name.casefold()):
             try:
-                self.register(point.load())
+                self.register(point.load(), source=f"entry-point:{point.name}")
                 self.plugin_diagnostics.append({
                     "plugin": point.name, "status": "loaded",
                     "message": "Engineering problem registered.",

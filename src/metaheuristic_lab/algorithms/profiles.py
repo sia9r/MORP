@@ -139,7 +139,11 @@ class AlgorithmProfileStore:
                 dict(spec, value=effective_parameters[key])
                 for key, spec in parameter_specs.items()
             ],
+            "parameter_schema": [dict(spec) for spec in base["parameter_schema"]],
+            "tags": sorted(set(base.get("tags", [])) | {"source:custom-profile"}),
+            "capabilities": dict(base.get("capabilities", {})),
             "is_custom": True,
+            "source": "custom-profile",
         }
 
     @staticmethod
