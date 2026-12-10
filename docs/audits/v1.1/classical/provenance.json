@@ -1,0 +1,96 @@
+{
+  "schema": "morp.provenance",
+  "schema_version": "1.0",
+  "created_at_utc": "2026-12-10T20:53:49Z",
+  "project": {
+    "name": "MORP",
+    "author": "sia9r",
+    "version": "1.1.0",
+    "license": "Apache-2.0",
+    "repository_url": "https://github.com/sia9r/MORP"
+  },
+  "artifact": {
+    "type": "release_validation_audit",
+    "file_count": 2,
+    "total_size_bytes": 87714,
+    "hash_algorithm": "SHA-256",
+    "merkle_algorithm": "MORP-MERKLE-SHA256-V1",
+    "merkle_root": "cc08743f71bd2285309fcd9e1ecbfd689311adde537b06f68eb7e5e181e226b2",
+    "content_id": "sha256-merkle:cc08743f71bd2285309fcd9e1ecbfd689311adde537b06f68eb7e5e181e226b2"
+  },
+  "context": {
+    "status": "passed",
+    "summary": {
+      "benchmark_count": 17,
+      "algorithm_count": 16,
+      "optimum_checks": 17,
+      "optimizer_matrix_checks": 272,
+      "determinism_checks": 48,
+      "total_checks": 337,
+      "passed_checks": 337,
+      "failed_checks": 0
+    },
+    "protocol": {
+      "dimension": 5,
+      "max_evals_per_optimizer_case": 64,
+      "seed": 2026,
+      "population_size": 8,
+      "tolerance": 1e-09,
+      "plugins_included": false
+    }
+  },
+  "source": {
+    "git_commit": null,
+    "python_version": "3.13.5",
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41"
+  },
+  "policy": {
+    "excluded_directories": [
+      ".git",
+      ".morp",
+      ".mypy_cache",
+      ".nox",
+      ".pytest_cache",
+      ".ruff_cache",
+      ".tox",
+      ".venv",
+      "__pycache__",
+      "build",
+      "dist",
+      "node_modules",
+      "results",
+      "results_reports",
+      "venv"
+    ],
+    "excluded_files": [
+      "job_status.json",
+      "provenance.json",
+      "provenance.sig.json"
+    ],
+    "excluded_patterns": [
+      "*private*.pem",
+      "*.key",
+      "*.p12",
+      ".env"
+    ],
+    "symlinks": "recorded-without-following-target"
+  },
+  "files": [
+    {
+      "path": "release_audit.json",
+      "file_id": "MORP-FILE-9642FF813C13F593",
+      "kind": "file",
+      "size_bytes": 71093,
+      "sha256": "860234d5139de8bf39b2e47f01d3d8385a76ae52840de7648ca93e297088048f",
+      "media_type": "application/json"
+    },
+    {
+      "path": "release_audit.md",
+      "file_id": "MORP-FILE-C",
+      "kind": "file",
+      "size_bytes": 16621,
+      "sha256": "eb962508d70cd81edd8b92ee907adf83fe7f3d311c6e12f4c923ffbe7aa9a818",
+      "media_type": "text/markdown"
+    }
+  ]
+}

@@ -5,6 +5,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { localizeNode, tr } from "./i18n";
+import AlgorithmStudio from "./components/AlgorithmStudio";
 import {
   Activity, Atom, BarChart3, Boxes, BrainCircuit, Check, Database,
   CheckCircle2, ChevronRight, CircleDot, Clock3, Download, FlaskConical,
@@ -268,7 +269,7 @@ type PluginManagerResponse = {
 
 const viewLabelsFa: Record<View, string> = {
   Overview: "نمای کلی", Experiments: "آزمایش‌ها", Algorithms: "الگوریتم‌ها",
-  Benchmarks: "بنچمارک‌ها", Engineering: "بهینه‌سازی مهندسی", "Research Lab": "آزمایشگاه پژوهش",
+  Benchmarks: "بنچمارک‌ها", Engineering: "بهینه‌سازی مهندسی", "Research Lab": "آزمایشگاه پژوهش", "Algorithm Studio": "استودیوی الگوریتم",
   Statistics: "تحلیل آماری", Analytics: "تحلیل نتایج", Ablation: "تحلیل مؤلفه‌ها",
   Reports: "گزارش‌های پژوهشی", Provenance: "منشأ و تمامیت", Workflows: "کتابخانه گردش‌کارها", Plugins: "مدیریت افزونه‌ها",
 };
@@ -994,7 +995,7 @@ export default function App() {
 
   const nav = [
     ["Overview", LayoutDashboard], ["Experiments", FlaskConical], ["Workflows", Workflow], ["Plugins", Plug],
-    ["Algorithms", BrainCircuit], ["Benchmarks", Boxes], ["Engineering", Wrench], ["Research Lab", Microscope], ["Statistics", Sigma],
+    ["Algorithms", BrainCircuit], ["Algorithm Studio", Code2], ["Benchmarks", Boxes], ["Engineering", Wrench], ["Research Lab", Microscope], ["Statistics", Sigma],
     ["Analytics", LineChart], ["Ablation", GitCompare], ["Reports", FileText], ["Provenance", ShieldCheck],
   ] as const;
   const navItems: WorkspaceNavItem[] = nav.map(([id, icon]) => ({
@@ -2572,6 +2573,8 @@ export default function App() {
             <div className="research-cautions"><b>Interpretation cautions</b><ul>{researchResult.scientific_cautions.map((note,index) => <li key={index}>{note}</li>)}</ul></div>
           </div>}
         </section>}
+
+        {view === "Algorithm Studio" && <AlgorithmStudio locale={locale}/>}
 
         {view === "Statistics" && <section className="page-content"><div className="eyebrow">ANALYSIS / NON-PARAMETRIC METHODS</div><h1>Statistical <span>Lab</span></h1><p className="lead">Non-parametric tests and multiple-comparison procedures for paired optimization experiments.</p><div className="catalog-grid"><article className="catalog-card"><div className="module-icon"><Sigma size={19}/></div><h3>Paired Wilcoxon</h3><p>Paired samples are matched by seed within each benchmark. The analysis reports a signed rank-biserial effect size.</p></article><article className="catalog-card"><div className="module-icon"><BarChart3 size={19}/></div><h3>Friedman test</h3><p>Three or more related algorithms are compared across common seed blocks within each benchmark.</p></article><article className="catalog-card"><div className="module-icon"><Layers size={19}/></div><h3>Holm correction</h3><p>Family-wise multiplicity adjustment is applied to pairwise Wilcoxon p-values within each benchmark.</p></article></div><div className="honesty-note"><CheckCircle2 size={17}/> Statistical tests are run only when the archived experiment contains sufficient paired data. Friedman uses seeds common to every treatment. Tests are not pooled across benchmarks with different objective scales.</div></section>}
 

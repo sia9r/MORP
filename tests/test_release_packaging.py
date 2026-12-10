@@ -14,12 +14,12 @@ from scripts.package_release import package_project, validate_archive
 
 def _minimal_project(root):
     files = {
-        "pyproject.toml": '[project]\nname = "morp"\nversion = "0.16.0"\n',
-        "src/metaheuristic_lab/__init__.py": '__version__ = "0.16.0"\n',
-        "src/metaheuristic_lab/api.py": 'app = FastAPI(version="0.16.0")\n',
-        "apps/web/package.json": '{"version": "0.16.0"}\n',
-        "configs/project.json": '{"version": "0.16.0"}\n',
-        "CITATION.cff": "version: 0.16.0\n",
+        "pyproject.toml": '[project]\nname = "morp"\nversion = "1.1.0"\n',
+        "src/metaheuristic_lab/__init__.py": '__version__ = "1.1.0"\n',
+        "src/metaheuristic_lab/api.py": 'app = FastAPI(version="1.1.0")\n',
+        "apps/web/package.json": '{"version": "1.1.0"}\n',
+        "configs/project.json": '{"version": "1.1.0"}\n',
+        "CITATION.cff": "version: 1.1.0\n",
         "README.md": "# MORP\n",
         "README.fa.md": "# MORP\n",
         "LICENSE": "Apache-2.0\n",
@@ -36,6 +36,13 @@ def _minimal_project(root):
         "docs/RELEASE_VALIDATION_V0.20.md": "Validation 0.20\n",
         "docs/UNIFIED_OPTIMIZATION_V1.0.md": "Unified optimization\n",
         "docs/RELEASE_VALIDATION_V1.0.md": "Validation 1.0\n",
+        "docs/RELEASE_VALIDATION_V1.1.md": "Validation 1.1\n",
+        "docs/ALGORITHM_STUDIO_V1.1.md": "Algorithm Studio\n",
+        "docs/ALGORITHM_CATALOG_V1.1.md": "Algorithm Catalog\n",
+        "docs/MATLAB_CONVERTER_SCOPE_V1.1.md": "Converter scope\n",
+        "docs/audits/v1.1/classical/release_audit.json": "{}\n",
+        "docs/audits/v1.1/classical/release_audit.md": "Audit\n",
+        "docs/audits/v1.1/classical/provenance.json": "{}\n",
         "docs/audits/v1.0/classical/release_audit.json": "{}\n",
         "docs/audits/v1.0/classical/release_audit.md": "Classical audit\n",
         "docs/audits/v1.0/classical/provenance.json": "{}\n",
@@ -76,8 +83,19 @@ def _minimal_project(root):
         "src/metaheuristic_lab/benchmarks/cec_audit.py": "def main(): pass\n",
         "src/metaheuristic_lab/metadata.py": "# shared metadata\n",
         "src/metaheuristic_lab/engineering/benchmark_audit.py": "# audit\n",
-        "src/metaheuristic_lab/engineering/catalog.json": '{"release": "0.16.0"}\n',
+        "src/metaheuristic_lab/engineering/catalog.json": '{"release": "1.1.0"}\n',
         "src/metaheuristic_lab/validation/release_audit.py": "# audit\n",
+        "src/metaheuristic_lab/algorithm_studio.py": "# studio\n",
+        "src/metaheuristic_lab/operators.py": "# operators\n",
+        "src/metaheuristic_lab/algorithms/expanded.py": "# expanded\n",
+        "src/metaheuristic_lab/stop.py": "# stop\n",
+        "apps/web/src/components/AlgorithmStudio.tsx": "// studio\n",
+        "morp-start-windows.bat": "@echo off\n",
+        "morp-start-macos.command": "#!/bin/sh\n",
+        "morp-start-linux.sh": "#!/bin/sh\n",
+        "morp-stop-windows.bat": "@echo off\n",
+        "morp-stop-macos.command": "#!/bin/sh\n",
+        "morp-stop-linux.sh": "#!/bin/sh\n",
         "src/metaheuristic_lab/secret.py": "SAFE = True\n",
     }
     for relative, content in files.items():
@@ -93,7 +111,7 @@ def test_release_package_is_reproducible_and_has_sha256_sidecar(tmp_path):
     second = package_project(project, tmp_path / "second.zip")
     assert first["status"] == "passed"
     assert first["sha256"] == second["sha256"]
-    assert validate_archive(tmp_path / "first.zip", expected_version="0.16.0")["status"] == "passed"
+    assert validate_archive(tmp_path / "first.zip", expected_version="1.1.0")["status"] == "passed"
     assert (tmp_path / "first.zip.sha256").is_file()
 
 
@@ -195,13 +213,16 @@ def test_release_package_preserves_executable_launcher_permissions(tmp_path):
     import stat
 
     project = _minimal_project(tmp_path / "MORP")
-    launcher = project / "start_morp.sh"
-    launcher.write_text("#!/bin/sh\necho MORP\n", encoding="utf-8")
-    launcher.chmod(0o755)
+    launchers = ["start_morp.sh", "morp-start-linux.sh", "morp-start-macos.command", "Start MORP.command"]
+    for name in launchers:
+        launcher = project / name
+        launcher.write_text("#!/bin/sh\necho MORP\n", encoding="utf-8")
+        launcher.chmod(0o755)
     archive_path = tmp_path / "release.zip"
     package_project(project, archive_path)
 
     with zipfile.ZipFile(archive_path) as archive:
-        info = archive.getinfo("MORP/start_morp.sh")
-        mode = (info.external_attr >> 16) & 0o777
-    assert mode == 0o755
+        for name in launchers:
+            info = archive.getinfo(f"MORP/{name}")
+            mode = (info.external_attr >> 16) & 0o777
+            assert mode == 0o755

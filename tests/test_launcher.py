@@ -61,6 +61,12 @@ def test_one_click_entry_points_are_included_in_source_tree():
     assert (launcher.PROJECT_ROOT / "Start MORP.bat").is_file()
     assert (launcher.PROJECT_ROOT / "Start MORP.command").is_file()
     assert (launcher.PROJECT_ROOT / "start_morp.sh").is_file()
+    assert (launcher.PROJECT_ROOT / "morp-start-windows.bat").is_file()
+    assert (launcher.PROJECT_ROOT / "morp-start-macos.command").is_file()
+    assert (launcher.PROJECT_ROOT / "morp-start-linux.sh").is_file()
+    assert (launcher.PROJECT_ROOT / "morp-stop-windows.bat").is_file()
+    assert (launcher.PROJECT_ROOT / "morp-stop-macos.command").is_file()
+    assert (launcher.PROJECT_ROOT / "morp-stop-linux.sh").is_file()
 
 
 def test_python_and_frontend_manifests_include_launcher_dependencies():
@@ -134,3 +140,11 @@ def test_cec_provider_install_failure_does_not_block_morp(monkeypatch):
     monkeypatch.setattr(launcher.sys, "stdin", InteractiveStdin())
     monkeypatch.setattr(launcher.subprocess, "run", lambda *args, **kwargs: types.SimpleNamespace(returncode=1))
     assert launcher._ensure_cec_provider() == 0
+
+
+def test_stop_scripts_and_python_stop_module_are_included():
+    from metaheuristic_lab import stop
+    assert (launcher.PROJECT_ROOT / "morp-stop-windows.bat").is_file()
+    assert (launcher.PROJECT_ROOT / "morp-stop-macos.command").is_file()
+    assert (launcher.PROJECT_ROOT / "morp-stop-linux.sh").is_file()
+    assert callable(stop.main)

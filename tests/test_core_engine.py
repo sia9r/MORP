@@ -76,13 +76,15 @@ def test_algorithms_are_reproducible_and_respect_nfe(algorithm):
     assert np.all(first.best_position <= upper)
 
 
-def test_algorithm_registry_has_eight_builtin_methods():
+def test_algorithm_registry_has_sixteen_builtin_methods():
     registry = get_algorithm_registry(discover_plugins=False)
     assert set(registry.names()) == {
-        "RandomSearch", "PSO", "DE", "GWO", "WOA", "ABC", "GA", "SA"
+        "RandomSearch", "PSO", "DE", "GWO", "WOA", "ABC", "GA", "SA",
+        "FA", "BA", "SCA", "HS", "CS", "MFO", "SSA", "ALO"
     }
     assert registry.create("PSO", population_size=6).name == "PSO"
     assert registry.create("GWO", population_size=6).name == "GWO"
+    assert registry.create("FA", population_size=6).name == "FA"
 
 
 def test_batch_experiment_exports_all_files(tmp_path):

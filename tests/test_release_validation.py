@@ -126,19 +126,19 @@ def test_release_audit_writes_machine_readable_report_and_integrity_manifest(tmp
     assert report["status"] == "passed"
     assert report["summary"] == {
         "benchmark_count": 17,
-        "algorithm_count": 8,
+        "algorithm_count": 16,
         "optimum_checks": 17,
-        "optimizer_matrix_checks": 136,
-        "determinism_checks": 24,
-        "total_checks": 177,
-        "passed_checks": 177,
+        "optimizer_matrix_checks": 272,
+        "determinism_checks": 48,
+        "total_checks": 337,
+        "passed_checks": 337,
         "failed_checks": 0,
     }
     assert (output / "release_audit.json").is_file()
     assert (output / "release_audit.md").is_file()
     verified = verify_manifest(output)
     assert verified["integrity_valid"] is True
-    assert verified["manifest"]["project"]["version"] == "1.0.0"
+    assert verified["manifest"]["project"]["version"] == "1.1.0"
 
 
 def test_release_audit_rejects_invalid_protocol_parameters():

@@ -52,13 +52,16 @@ from metaheuristic_lab.engineering.store import load_custom_problems, save_custo
 from metaheuristic_lab.engineering.solver import solve_engineering_problem
 from metaheuristic_lab.engineering.multiobjective import run_nsga2
 from metaheuristic_lab.research.studies import run_research_study
+from metaheuristic_lab.algorithm_studio import (AlgorithmProjectStore, OPERATORS, convert_matlab_subset,
+    validate_algorithm_source, generate_composed_algorithm)
 
 ROOT = Path(__file__).resolve().parents[2]
-app = FastAPI(title="MORP API", version="1.0.0")
+app = FastAPI(title="MORP API", version="1.1.0")
 job_manager = ExperimentJobManager(ROOT)
 profile_store = AlgorithmProfileStore(ROOT)
 preset_store = ExperimentPresetStore(ROOT)
 plugin_manager = PluginManager(ROOT)
+algorithm_project_store = AlgorithmProjectStore(ROOT)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://127.0.0.1:5173", "http://localhost:5173"],
@@ -202,6 +205,42 @@ class CustomEngineeringProblemRequest(BaseModel):
     problem: dict[str, Any]
 
 
+class AlgorithmProjectCreateRequest(BaseModel):
+    name: str = Field(min_length=2, max_length=100)
+    description: str = Field(default="", max_length=2000)
+    base_algorithm: str = Field(default="", max_length=100)
+    source_code: str = Field(default="", max_length=1_000_000)
+
+
+class AlgorithmProjectVersionRequest(BaseModel):
+    source_code: str = Field(min_length=1, max_length=1_000_000)
+    note: str = Field(default="", max_length=2000)
+
+
+class AlgorithmProjectComponentsRequest(BaseModel):
+    components: dict[str, Any]
+
+
+class MatlabConvertRequest(BaseModel):
+    source_code: str = Field(min_length=1, max_length=1_000_000)
+
+
+class AlgorithmSourceRequest(BaseModel):
+    source_code: str = Field(min_length=1, max_length=1_000_000)
+
+
+class AlgorithmGenerateRequest(BaseModel):
+    components: dict[str, Any]
+    class_name: str = Field(default="ComposedOptimizer", min_length=1, max_length=80)
+
+
+class EquivalenceRequest(BaseModel):
+    reference_outputs: list[float] = Field(min_length=1, max_length=10000)
+    candidate_outputs: list[float] = Field(min_length=1, max_length=10000)
+    absolute_tolerance: float = Field(default=1e-8, ge=0)
+    relative_tolerance: float = Field(default=1e-6, ge=0)
+
+
 @app.get("/api/v1/health")
 def health():
     return {"status": "ok", "version": app.version}
@@ -334,6 +373,126 @@ def delete_algorithm_profile(profile_id: str):
     if not profile_store.delete(profile_id):
         raise HTTPException(404, "Algorithm profile not found")
     return {"deleted": True, "id": profile_id}
+
+
+@app.get("/api/v1/algorithm-studio/operators")
+def algorithm_studio_operators():
+    return {"operators": OPERATORS, "execution_policy": "Imported user source is stored and syntax-checked, not executed by the API."}
+
+
+@app.get("/api/v1/algorithm-studio/projects")
+def algorithm_studio_projects():
+    return algorithm_project_store.list()
+
+
+@app.post("/api/v1/algorithm-studio/projects", status_code=201)
+def create_algorithm_studio_project(req: AlgorithmProjectCreateRequest):
+    try:
+        return algorithm_project_store.create(req.name, req.description, req.base_algorithm, req.source_code)
+    except (ValueError, SyntaxError) as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@app.get("/api/v1/algorithm-studio/projects/{project_id}")
+def get_algorithm_studio_project(project_id: str):
+    try:
+        record = algorithm_project_store.get(project_id)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    if record is None: raise HTTPException(404, "Algorithm project not found")
+    return {**record, "source_code": algorithm_project_store.source(project_id),
+            "workspace_path": str((algorithm_project_store.root / project_id).resolve())}
+
+
+@app.post("/api/v1/algorithm-studio/projects/{project_id}/versions", status_code=201)
+def save_algorithm_studio_version(project_id: str, req: AlgorithmProjectVersionRequest):
+    try: return algorithm_project_store.save_version(project_id, req.source_code, req.note)
+    except KeyError as exc: raise HTTPException(404, "Algorithm project or version not found") from exc
+    except (ValueError, SyntaxError) as exc: raise HTTPException(422, str(exc)) from exc
+
+
+@app.put("/api/v1/algorithm-studio/projects/{project_id}/components")
+def save_algorithm_studio_components(project_id: str, req: AlgorithmProjectComponentsRequest):
+    try: return algorithm_project_store.set_components(project_id, req.components)
+    except KeyError as exc: raise HTTPException(404, "Algorithm project not found") from exc
+    except ValueError as exc: raise HTTPException(422, str(exc)) from exc
+
+
+@app.get("/api/v1/algorithm-studio/projects/{project_id}/export")
+def export_algorithm_studio_project(project_id: str):
+    import tempfile
+    try:
+        record = algorithm_project_store.get(project_id)
+        if record is None: raise HTTPException(404, "Algorithm project not found")
+        destination = Path(tempfile.gettempdir()) / f"{project_id}.zip"
+        algorithm_project_store.export_zip(project_id, destination)
+        return FileResponse(destination, filename=f"{project_id}.zip", media_type="application/zip")
+    except ValueError as exc: raise HTTPException(400, str(exc)) from exc
+
+
+@app.post("/api/v1/algorithm-studio/validate")
+def validate_algorithm_studio_source(req: AlgorithmSourceRequest):
+    try: return validate_algorithm_source(req.source_code)
+    except (ValueError, SyntaxError) as exc: raise HTTPException(422, str(exc)) from exc
+
+
+@app.post("/api/v1/algorithm-studio/generate")
+def generate_algorithm_studio_source(req: AlgorithmGenerateRequest):
+    try:
+        code = generate_composed_algorithm(req.components, req.class_name)
+        compile(code, "morp_composed_algorithm.py", "exec")
+        return {"source_code": code, "syntax_valid": True,
+                "execution_status": "not_executed",
+                "scientific_note": "Generated composition is a starting method. Validate it experimentally before making research claims."}
+    except (ValueError, SyntaxError) as exc: raise HTTPException(422, str(exc)) from exc
+
+
+@app.post("/api/v1/algorithm-studio/analyze")
+def analyze_algorithm_studio_source(req: AlgorithmSourceRequest):
+    import os
+    import urllib.request
+    try: static = validate_algorithm_source(req.source_code)
+    except (ValueError, SyntaxError) as exc: raise HTTPException(422, str(exc)) from exc
+    api_key=os.getenv("MORP_AI_API_KEY")
+    if not api_key:
+        return {"provider_status":"not_configured", "static_analysis":static,
+                "message":"Set MORP_AI_API_KEY and optionally MORP_AI_BASE_URL / MORP_AI_MODEL to enable opt-in AI review. No source was transmitted."}
+    base=os.getenv("MORP_AI_BASE_URL","https://api.openai.com/v1/chat/completions").rstrip("/")
+    model=os.getenv("MORP_AI_MODEL","gpt-4.1-mini")
+    payload={"model":model,"messages":[{"role":"system","content":"Review optimization algorithm source for correctness risks, missing evaluation-budget handling, bounds handling, reproducibility, complexity, and missing scientific citations. Do not claim proof of correctness. Return concise structured Markdown."},{"role":"user","content":req.source_code}],"temperature":0.1}
+    request=urllib.request.Request(base,data=json.dumps(payload).encode(),headers={"Authorization":f"Bearer {api_key}","Content-Type":"application/json"},method="POST")
+    try:
+        with urllib.request.urlopen(request,timeout=45) as response: result=json.loads(response.read().decode())
+        content=result.get("choices",[{}])[0].get("message",{}).get("content","")
+        return {"provider_status":"completed","model":model,"static_analysis":static,"review":content}
+    except Exception as exc:
+        return {"provider_status":"error","static_analysis":static,"message":f"AI provider request failed: {type(exc).__name__}: {exc}"}
+
+
+@app.post("/api/v1/converters/validate-equivalence")
+def validate_converted_equivalence(req: EquivalenceRequest):
+    if len(req.reference_outputs) != len(req.candidate_outputs):
+        raise HTTPException(422, "Reference and candidate output lengths must match")
+    reference=np.asarray(req.reference_outputs,dtype=float); candidate=np.asarray(req.candidate_outputs,dtype=float)
+    if not np.all(np.isfinite(reference)) or not np.all(np.isfinite(candidate)):
+        raise HTTPException(422, "Outputs must contain only finite numbers")
+    difference=np.abs(reference-candidate)
+    denominator=np.maximum(np.abs(reference),np.finfo(float).tiny)
+    relative=difference/denominator
+    matches=np.isclose(reference,candidate,atol=req.absolute_tolerance,rtol=req.relative_tolerance)
+    return {"status":"passed" if bool(np.all(matches)) else "failed",
+            "equivalence_scope":"provided paired test outputs only",
+            "sample_count":len(reference),"matched_count":int(matches.sum()),
+            "max_absolute_error":float(difference.max()),"max_relative_error":float(relative.max()),
+            "absolute_tolerance":req.absolute_tolerance,"relative_tolerance":req.relative_tolerance,
+            "global_equivalence_proven":False,
+            "note":"Passing finite test vectors is evidence for these cases only; it is not a proof of equivalence for all inputs."}
+
+
+@app.post("/api/v1/converters/matlab-to-python")
+def convert_matlab_to_python(req: MatlabConvertRequest):
+    try: return convert_matlab_subset(req.source_code)
+    except ValueError as exc: raise HTTPException(422, str(exc)) from exc
 
 
 @app.get("/api/v1/benchmarks")

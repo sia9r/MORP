@@ -26,6 +26,10 @@ from metaheuristic_lab.algorithms.particle_swarm import ParticleSwarmOptimizatio
 from metaheuristic_lab.algorithms.random_search import RandomSearch
 from metaheuristic_lab.algorithms.simulated_annealing import SimulatedAnnealing
 from metaheuristic_lab.algorithms.whale_optimization import WhaleOptimizationAlgorithm
+from metaheuristic_lab.algorithms.expanded import (
+    FireflyAlgorithm, BatAlgorithm, SineCosineAlgorithm, HarmonySearch,
+    CuckooSearch, MothFlameOptimizer, SalpSwarmAlgorithm, AntLionOptimizer,
+)
 
 
 @dataclass(frozen=True)
@@ -271,6 +275,68 @@ def get_algorithm_registry(*, discover_plugins: bool = True) -> AlgorithmRegistr
         description=SimulatedAnnealing.description,
         parameters=ALGORITHM_CATALOG["SA"]["parameters"],
     )
+    # Additional first-party implementations. Equations and bibliographic sources
+    # are recorded in the catalog; implementations are original MORP code.
+    expanded = [
+        ("FA", FireflyAlgorithm, "Firefly Algorithm (FA)", "swarm", "Yang (2009), Firefly algorithm, DOI:10.1007/978-3-642-04944-6_14", [
+            {"key":"population_size","label":"Population size","type":"integer","default":25,"min":2,"max":500,"step":1,"description":"Number of fireflies."},
+            {"key":"alpha","label":"Randomization scale","type":"number","default":0.25,"min":0,"max":2,"step":0.05,"description":"Random movement scale."},
+            {"key":"beta0","label":"Base attractiveness","type":"number","default":1.0,"min":0,"max":5,"step":0.1,"description":"Attractiveness at zero distance."},
+            {"key":"gamma_","label":"Light absorption","type":"number","default":1.0,"min":0,"max":10,"step":0.1,"description":"Distance decay coefficient."},
+        ]),
+        ("BA", BatAlgorithm, "Bat Algorithm (BA)", "swarm", "Yang (2010), A new metaheuristic bat-inspired algorithm, NICSO 2010", [
+            {"key":"population_size","label":"Population size","type":"integer","default":25,"min":2,"max":500,"step":1,"description":"Number of bats."},
+            {"key":"frequency_min","label":"Minimum frequency","type":"number","default":0.0,"min":0,"max":10,"step":0.1,"description":"Minimum frequency."},
+            {"key":"frequency_max","label":"Maximum frequency","type":"number","default":2.0,"min":0.01,"max":20,"step":0.1,"description":"Maximum frequency."},
+            {"key":"loudness","label":"Initial loudness","type":"number","default":0.9,"min":0.01,"max":1,"step":0.01,"description":"Initial loudness."},
+            {"key":"pulse_rate","label":"Pulse rate","type":"number","default":0.5,"min":0,"max":1,"step":0.01,"description":"Initial pulse rate."},
+        ]),
+        ("SCA", SineCosineAlgorithm, "Sine Cosine Algorithm (SCA)", "mathematics-based", "Mirjalili (2016), SCA: A Sine Cosine Algorithm, DOI:10.1016/j.knosys.2015.12.022", [
+            {"key":"population_size","label":"Population size","type":"integer","default":30,"min":2,"max":500,"step":1,"description":"Number of search agents."},
+            {"key":"a","label":"Control parameter","type":"number","default":2.0,"min":0.01,"max":10,"step":0.1,"description":"Initial amplitude of the control parameter."},
+        ]),
+        ("HS", HarmonySearch, "Harmony Search (HS)", "music-inspired", "Mahdavi et al. (2007), An improved harmony search algorithm, DOI:10.1016/j.amc.2006.11.033", [
+            {"key":"population_size","label":"Harmony memory size","type":"integer","default":30,"min":2,"max":500,"step":1,"description":"Number of stored harmonies."},
+            {"key":"harmony_memory_rate","label":"Harmony memory rate","type":"number","default":0.95,"min":0,"max":1,"step":0.01,"description":"Probability of memory consideration."},
+            {"key":"pitch_adjustment_rate","label":"Pitch adjustment rate","type":"number","default":0.3,"min":0,"max":1,"step":0.01,"description":"Probability of pitch adjustment."},
+            {"key":"bandwidth","label":"Bandwidth","type":"number","default":0.01,"min":0,"max":1,"step":0.001,"description":"Pitch adjustment scale as a fraction of range."},
+        ]),
+        ("CS", CuckooSearch, "Cuckoo Search (CS)", "swarm", "Yang & Deb (2009), Cuckoo Search via Levy flights, NaBIC 2009", [
+            {"key":"population_size","label":"Nest count","type":"integer","default":25,"min":2,"max":500,"step":1,"description":"Number of nests."},
+            {"key":"abandonment_probability","label":"Abandonment probability","type":"number","default":0.25,"min":0,"max":1,"step":0.01,"description":"Fractional probability of nest replacement."},
+            {"key":"levy_beta","label":"Levy exponent","type":"number","default":1.5,"min":1.01,"max":1.99,"step":0.01,"description":"Stable Levy-flight exponent."},
+        ]),
+        ("MFO", MothFlameOptimizer, "Moth-Flame Optimizer (MFO)", "swarm", "Mirjalili (2015), Moth-flame optimization, DOI:10.1016/j.knosys.2015.07.006", [
+            {"key":"population_size","label":"Population size","type":"integer","default":30,"min":2,"max":500,"step":1,"description":"Number of moths."},
+            {"key":"spiral_constant","label":"Spiral constant","type":"number","default":1.0,"min":0.01,"max":10,"step":0.1,"description":"Logarithmic spiral shape constant."},
+        ]),
+        ("SSA", SalpSwarmAlgorithm, "Salp Swarm Algorithm (SSA)", "swarm", "Mirjalili et al. (2017), Salp Swarm Algorithm, DOI:10.1016/j.advengsoft.2017.07.002", [
+            {"key":"population_size","label":"Population size","type":"integer","default":30,"min":2,"max":500,"step":1,"description":"Number of salps."},
+        ]),
+        ("ALO", AntLionOptimizer, "Ant Lion Optimizer (ALO)", "swarm", "Mirjalili (2015), The ant lion optimizer, DOI:10.1016/j.advengsoft.2015.01.010", [
+            {"key":"population_size","label":"Population size","type":"integer","default":30,"min":2,"max":500,"step":1,"description":"Number of ants and antlions."},
+        ]),
+    ]
+    method_details = {
+        "FA": ("xᵢ ← xᵢ + β₀ exp(−γrᵢⱼ²)(xⱼ−xᵢ) + αε", "Less bright fireflies move toward brighter fireflies; attractiveness decays with squared normalized distance.", ["Initialize and evaluate fireflies.", "For each less-fit firefly, visit brighter fireflies.", "Move toward each brighter firefly with distance-decaying attraction and randomization.", "Repair bounds, evaluate candidates and retain improvements.", "Return the best-so-far firefly." ]),
+        "BA": ("fᵢ ∈ [fmin,fmax]; vᵢ ← vᵢ +(xᵢ−x*)fᵢ; xᵢ ← xᵢ+vᵢ", "Update frequency and velocity; use local random walks according to pulse rate, and accept improvements according to loudness.", ["Initialize bats, velocities, loudness and pulse rates.", "Sample a frequency and update velocity and position.", "With low pulse probability, generate a local walk around the best bat.", "Accept improved solutions using loudness; adapt loudness and pulse rate.", "Return the best bat." ]),
+        "SCA": ("Xᵢ(t+1)=Xᵢ(t)+r₁·sin/cos(r₂)·|r₃Pᵢ−Xᵢ(t)|", "A control amplitude decreases linearly; random sine/cosine updates move agents relative to the incumbent.", ["Initialize and evaluate search agents.", "Decrease the control amplitude with evaluation progress.", "Update each coordinate with a sine or cosine displacement around the best position.", "Repair bounds and evaluate the new position.", "Return the best-so-far agent." ]),
+        "HS": ("x_newⱼ ∈ HMⱼ with HMCR; pitch adjust with PAR; otherwise random", "Construct a new harmony coordinate-wise from memory consideration, pitch adjustment or random selection; replace the worst harmony if improved.", ["Initialize harmony memory.", "Construct a new harmony coordinate by coordinate.", "Apply pitch adjustment to selected memory coordinates.", "Evaluate the harmony and replace the worst memory member if better.", "Return the best harmony." ]),
+        "CS": ("x_new = xᵢ + λ·Levy(β)·(upper−lower)", "Generate Lévy-flight nest proposals, perform greedy replacement, and probabilistically abandon a subset of nests.", ["Initialize nests and evaluate them.", "Choose a nest and generate a Lévy-flight proposal.", "Compare against a randomly selected nest and keep the better solution.", "Abandon a probabilistic subset and reinitialize those nests.", "Return the best nest." ]),
+        "MFO": ("Mᵢ = Dᵢ·eᵇᵗ·cos(2πt)+Fⱼ", "Moths move on logarithmic spirals around ranked flames; the number of active flames decreases over time.", ["Initialize moths and rank flame positions.", "Decrease the active flame count as the budget is consumed.", "Move each moth on a logarithmic spiral around its assigned flame.", "Evaluate and update the best-so-far solution and ranked flames.", "Return the best flame." ]),
+        "SSA": ("X₁ⱼ ← Fⱼ ± c₁((ubⱼ−lbⱼ)c₂+lbⱼ); Xᵢ ← (Xᵢ+Xᵢ₋₁)/2", "The leader explores around the food source with a decaying coefficient; followers update by averaging with the preceding salp.", ["Initialize and evaluate the salp chain.", "Update the leader around the current food source using a decaying coefficient.", "Update each follower from the midpoint of its position and predecessor.", "Repair bounds, evaluate positions and update the food source.", "Return the best food-source position." ]),
+        "ALO": ("Ant position = mean(random walk around selected antlion, random walk around elite)", "Select an antlion using rank-based roulette and guide ant random walks around the selected antlion and current elite.", ["Initialize ants and antlions and evaluate them.", "Select an antlion using rank-based selection.", "Generate random-walk candidates around the selected antlion and elite.", "Evaluate ants and replace weaker antlions when improved.", "Return the best antlion/elite position." ]),
+    }
+    for key, factory, display_name, family, citation, parameters in expanded:
+        equation, update_rule, pseudocode = method_details[key]
+        registry.register(
+            key, factory, family=family, description=factory.description,
+            display_name=display_name, parameters=parameters,
+            equation=equation, update_rule=update_rule, pseudocode=pseudocode,
+            complexity="O(ND) update/storage per population cycle, excluding objective evaluation; implementation-specific loops may add method-dependent factors.",
+            scientific_note=(f"MORP first-party implementation based on the published method. Reference: {citation}. "
+                            "This is the specific variant described by the update rule above; verify settings and report the variant when publishing results."),
+        )
     if discover_plugins:
         registry._load_entry_point_plugins()
     return registry

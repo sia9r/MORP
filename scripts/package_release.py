@@ -17,7 +17,7 @@ from pathlib import Path, PurePosixPath
 EXCLUDED_DIRS = {
     ".git", ".pytest_cache", ".ruff_cache", ".mypy_cache", "__pycache__",
     ".venv", "venv", "node_modules", "dist", "build", "coverage", "artifacts",
-    "results", "results_reports", "outputs", ".tox", ".nox",
+    "results", "results_reports", "outputs", "user_data", "runtime", ".morp_runtime", ".tox", ".nox",
 }
 EXCLUDED_SUFFIXES = {".pyc", ".pyo", ".log", ".tmp", ".tsbuildinfo"}
 FORBIDDEN_NAMES = {
@@ -57,6 +57,13 @@ REQUIRED_FILES = (
     "docs/RELEASE_VALIDATION_V0.20.md",
     "docs/UNIFIED_OPTIMIZATION_V1.0.md",
     "docs/RELEASE_VALIDATION_V1.0.md",
+    "docs/RELEASE_VALIDATION_V1.1.md",
+    "docs/ALGORITHM_STUDIO_V1.1.md",
+    "docs/ALGORITHM_CATALOG_V1.1.md",
+    "docs/MATLAB_CONVERTER_SCOPE_V1.1.md",
+    "docs/audits/v1.1/classical/release_audit.json",
+    "docs/audits/v1.1/classical/release_audit.md",
+    "docs/audits/v1.1/classical/provenance.json",
     "docs/audits/v1.0/classical/release_audit.json",
     "docs/audits/v1.0/classical/release_audit.md",
     "docs/audits/v1.0/classical/provenance.json",
@@ -100,6 +107,17 @@ REQUIRED_FILES = (
     "src/metaheuristic_lab/engineering/benchmark_audit.py",
     "src/metaheuristic_lab/engineering/catalog.json",
     "src/metaheuristic_lab/validation/release_audit.py",
+    "src/metaheuristic_lab/algorithm_studio.py",
+    "src/metaheuristic_lab/operators.py",
+    "src/metaheuristic_lab/algorithms/expanded.py",
+    "src/metaheuristic_lab/stop.py",
+    "apps/web/src/components/AlgorithmStudio.tsx",
+    "morp-start-windows.bat",
+    "morp-start-macos.command",
+    "morp-start-linux.sh",
+    "morp-stop-windows.bat",
+    "morp-stop-macos.command",
+    "morp-stop-linux.sh",
 )
 
 

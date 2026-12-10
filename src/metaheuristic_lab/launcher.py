@@ -396,6 +396,13 @@ def main() -> int:
             **_process_group_options(),
         )
         processes.append(web_process)
+        runtime_dir = PROJECT_ROOT / ".morp_runtime"
+        runtime_dir.mkdir(parents=True, exist_ok=True)
+        pid_file = runtime_dir / "processes.json"
+        pid_file.write_text(
+            __import__("json").dumps({"pids": [api_process.pid, web_process.pid], "created_at": time.time()}, indent=2),
+            encoding="utf-8",
+        )
 
         if not _wait_for_url(f"{api_url}/api/v1/health", api_process):
             raise RuntimeError("The MORP API did not become ready. Check the API output above.")
@@ -428,6 +435,10 @@ def main() -> int:
     finally:
         for process in reversed(processes):
             _stop_process_tree(process)
+        try:
+            (PROJECT_ROOT / ".morp_runtime" / "processes.json").unlink(missing_ok=True)
+        except OSError:
+            pass
 
     return return_code
 
