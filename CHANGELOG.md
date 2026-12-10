@@ -6,6 +6,18 @@ MORP-File-ID: MORP-FILE-890AED548D8D944A
 
 # Changelog
 
+## 0.11.0 — Advanced Experimental Research
+
+- Added a general Research Lab engine for algorithm-parameter sensitivity studies, bounded candidate tuning, two-factor interaction designs, generic configuration ablation and seed robustness.
+- Added deterministic shared-seed protocols and per-task atomic checkpoints with configuration-hash-verified resume.
+- Added bounded 1–16 thread workers to standard batch experiments, PSO ablation jobs and Research Lab studies.
+- Added percentile-bootstrap confidence intervals for group means and paired mean differences.
+- Added paired Cohen's dz and Hedges' gz, independent-sample Cohen's d/Hedges' g helpers and Wilcoxon rank-biserial effect reporting.
+- Extended archived Analytics JSON, Markdown and GUI tables with confidence intervals and standardized paired effects.
+- Added Research API create/status/resume endpoints and a dedicated Research Lab GUI.
+- Added study design, statistical interpretation and release validation documentation.
+- Added tests for all five research designs, deterministic parallel results, checkpoint interruption/resume, configuration drift, inference helpers and API provenance.
+
 ## 0.10.0 — Engineering Optimization Lab
 
 - Replaced the engineering roadmap placeholder with six executable constrained engineering design formulations.

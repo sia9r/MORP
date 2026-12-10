@@ -10,7 +10,7 @@ import {
   Github, LayoutDashboard, Play, RefreshCw, Settings2, Sigma, SlidersHorizontal,
   Sparkles, Target, Zap, Save, Copy, Trash2, Search, BookOpen, Code2,
   GitCompare, LineChart, Trophy, FileText, Layers, ShieldCheck, Fingerprint, Wrench,
-  FileCheck2, ClipboardCheck, AlertTriangle, Network,
+  FileCheck2, ClipboardCheck, AlertTriangle, Network, Microscope, Gauge, Workflow,
 } from "lucide-react";
 
 type AlgorithmParameter = {
@@ -129,7 +129,8 @@ type AnalyticsCurve = {
 type AnalyticsSummaryRow = {
   algorithm_id: string; algorithm: string; benchmark: string; runs: number;
   best_fitness: number; worst_fitness: number; mean_fitness: number; median_fitness: number;
-  std_fitness: number; success_count: number; success_rate: number;
+  std_fitness: number; mean_ci: { lower: number; upper: number; confidence: number; n: number };
+  success_count: number; success_rate: number;
   mean_runtime_seconds: number; benchmark_rank: number;
 };
 type AnalyticsPayload = {
@@ -146,7 +147,8 @@ type AnalyticsPayload = {
   pairwise: { benchmark: string; algorithm_a: string; algorithm_b: string; n: number;
     mean_difference_a_minus_b: number; median_difference_a_minus_b: number;
     statistic: number | null; p_value: number | null; p_value_holm: number | null;
-    rank_biserial: number | null }[];
+    rank_biserial: number | null; cohen_dz: number | null; hedges_gz: number | null;
+    mean_difference_ci: { lower: number; upper: number; confidence: number; n: number } }[];
   curves: AnalyticsCurve[];
   diversity_definition: string;
   warnings: string[];
@@ -179,7 +181,29 @@ type EngineeringResult = {
   pareto_front?: EngineeringParetoPoint[]; front_size?: number;
   feasible_front_available?: boolean; artifact_id?: string; scientific_note?: string;
 };
-type View = "Overview" | "Experiments" | "Algorithms" | "Benchmarks" | "Engineering" | "Statistics" | "Analytics" | "Ablation" | "Reports" | "Provenance";
+
+type ResearchStudyType = "sensitivity" | "tuning" | "interaction" | "ablation" | "robustness";
+type ResearchGroup = {
+  variant_id: string; label: string; parameters: Record<string, number>;
+  effective_parameters: Record<string, number>;
+  runs: number; best_fitness: number; worst_fitness: number; mean_fitness: number;
+  median_fitness: number; std_fitness: number;
+  mean_ci: { n: number; confidence: number; lower: number; upper: number };
+  success_count: number; success_rate: number; mean_runtime_seconds: number; mean_nfe: number;
+};
+type ResearchStudyResult = {
+  study_id: string; study_type: ResearchStudyType; algorithm: string; benchmark: string;
+  protocol: { dimension: number; max_evals: number; population_size: number;
+    runs_per_variant: number; base_seed: number; seed_policy: string; workers: number;
+    confidence_level: number };
+  variant_count: number; task_count: number; groups: ResearchGroup[];
+  analysis: Record<string, any>; scientific_cautions: string[];
+};
+type ResearchStudyResponse = {
+  study_id: string; status: string; result: ResearchStudyResult;
+  artifact_manifest?: { file_count: number; merkle_root: string; content_id: string };
+};
+type View = "Overview" | "Experiments" | "Algorithms" | "Benchmarks" | "Engineering" | "Research Lab" | "Statistics" | "Analytics" | "Ablation" | "Reports" | "Provenance";
 const API = "/api/v1";
 
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
@@ -194,6 +218,30 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
 
 const fmt = (n: number | null | undefined, digits = 5) =>
   n == null ? "—" : Number(n).toLocaleString(undefined, { maximumFractionDigits: digits });
+
+
+const researchSpecTemplates: Record<ResearchStudyType, string> = {
+  sensitivity: JSON.stringify({ parameter: "social", values: [0.5, 1, 2, 3] }, null, 2),
+  tuning: JSON.stringify({
+    parameter_space: { inertia_start: [0.7, 0.9, 1.1], inertia_end: [0.2, 0.4], cognitive: [1, 2], social: [1, 2] },
+    trials: 12,
+  }, null, 2),
+  interaction: JSON.stringify({
+    parameter_a: "cognitive", values_a: [1, 2],
+    parameter_b: "social", values_b: [1, 2],
+  }, null, 2),
+  ablation: JSON.stringify({
+    variants: [
+      { id: "baseline", label: "Baseline", parameters: {} },
+      { id: "no_cognitive", label: "No cognitive component", parameters: { cognitive: 0 } },
+      { id: "no_social", label: "No social component", parameters: { social: 0 } },
+    ],
+  }, null, 2),
+  robustness: JSON.stringify({
+    parameters: { inertia_start: 0.9, inertia_end: 0.4, cognitive: 2, social: 2 },
+    seeds: [2026, 2027, 2028, 2029, 2030, 2031],
+  }, null, 2),
+};
 
 
 function heatColor(value: number, min: number, max: number): string {
@@ -455,6 +503,23 @@ export default function App() {
   const [engineeringCustomBusy, setEngineeringCustomBusy] = useState(false);
 
 
+  const [researchStudyType, setResearchStudyType] = useState<ResearchStudyType>("sensitivity");
+  const [researchAlgorithm, setResearchAlgorithm] = useState("PSO");
+  const [researchBenchmark, setResearchBenchmark] = useState("Sphere");
+  const [researchDimension, setResearchDimension] = useState(30);
+  const [researchMaxEvals, setResearchMaxEvals] = useState(5000);
+  const [researchPopulation, setResearchPopulation] = useState(30);
+  const [researchRuns, setResearchRuns] = useState(5);
+  const [researchSeed, setResearchSeed] = useState(2026);
+  const [researchWorkers, setResearchWorkers] = useState(2);
+  const [researchSpecJson, setResearchSpecJson] = useState(researchSpecTemplates.sensitivity);
+  const [researchBusy, setResearchBusy] = useState(false);
+  const [researchError, setResearchError] = useState("");
+  const [researchResult, setResearchResult] = useState<ResearchStudyResult | null>(null);
+  const [researchStudyId, setResearchStudyId] = useState("");
+  const [researchResumeId, setResearchResumeId] = useState("");
+
+
   const [ablationName, setAblationName] = useState("pso_component_ablation");
   const [ablationBenchmarks, setAblationBenchmarks] = useState<string[]>([]);
   const [ablationProfileId, setAblationProfileId] = useState("");
@@ -685,7 +750,7 @@ export default function App() {
 
   const nav = [
     ["Overview", LayoutDashboard], ["Experiments", FlaskConical],
-    ["Algorithms", BrainCircuit], ["Benchmarks", Boxes], ["Engineering", Wrench], ["Statistics", Sigma],
+    ["Algorithms", BrainCircuit], ["Benchmarks", Boxes], ["Engineering", Wrench], ["Research Lab", Microscope], ["Statistics", Sigma],
     ["Analytics", LineChart], ["Ablation", GitCompare], ["Reports", FileText], ["Provenance", ShieldCheck],
   ] as const;
 
@@ -711,6 +776,68 @@ export default function App() {
     } finally { setStarting(false); }
   };
 
+
+
+  const runResearchStudy = async () => {
+    setResearchBusy(true);
+    setResearchError("");
+    setResearchResult(null);
+    setResearchStudyId("");
+    try {
+      const specification = JSON.parse(researchSpecJson);
+      if (!specification || Array.isArray(specification) || typeof specification !== "object") {
+        throw new Error("Study specification must be a JSON object.");
+      }
+      const studyId = crypto.randomUUID().replace(/-/g, "").slice(0, 12);
+      setResearchStudyId(studyId);
+      setResearchResumeId(studyId);
+      const payload = {
+        study_id: studyId,
+        study_type: researchStudyType,
+        algorithm: researchAlgorithm,
+        benchmark: researchBenchmark,
+        dimension: researchDimension,
+        max_evals: researchMaxEvals,
+        population_size: researchPopulation,
+        runs: researchRuns,
+        seed: researchSeed,
+        workers: researchWorkers,
+        confidence: 0.95,
+        ...specification,
+      };
+      const response = await api<ResearchStudyResponse>("/research/studies", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+      setResearchResult(response.result);
+      setResearchStudyId(response.study_id);
+      setResearchResumeId(response.study_id);
+    } catch (error) {
+      setResearchError(error instanceof Error ? error.message : "Research study failed");
+    } finally {
+      setResearchBusy(false);
+    }
+  };
+
+  const resumeResearchStudy = async () => {
+    if (!/^[a-f0-9]{12}$/.test(researchResumeId)) {
+      setResearchError("Enter a valid 12-character study ID.");
+      return;
+    }
+    setResearchBusy(true);
+    setResearchError("");
+    try {
+      const response = await api<ResearchStudyResponse>(`/research/studies/${researchResumeId}/resume`, {
+        method: "POST",
+      });
+      setResearchResult(response.result);
+      setResearchStudyId(response.study_id);
+    } catch (error) {
+      setResearchError(error instanceof Error ? error.message : "Could not resume research study");
+    } finally {
+      setResearchBusy(false);
+    }
+  };
 
   const runEngineering = async () => {
     setEngineeringBusy(true);
@@ -1438,11 +1565,11 @@ export default function App() {
               yLabel="Normalized spread" series={diversitySeries}/>
             <div className="panel analytics-table-panel">
               <div className="section-heading results-heading"><div><small>DESCRIPTIVE PERFORMANCE</small><h3>Per-benchmark summary</h3></div><span>{analyticsData.experiment_name}</span></div>
-              <div className="table-wrap"><table><thead><tr><th>ALGORITHM</th><th>BENCHMARK</th><th>MEAN FITNESS</th><th>MEDIAN</th><th>SD</th><th>SUCCESS</th><th>RANK</th></tr></thead>
+              <div className="table-wrap"><table><thead><tr><th>ALGORITHM</th><th>BENCHMARK</th><th>MEAN FITNESS</th><th>MEDIAN</th><th>SD</th><th>95% CI</th><th>SUCCESS</th><th>RANK</th></tr></thead>
                 <tbody>{analyticsData.summary.filter(row => row.benchmark === analyticsBenchmark).map((row,index) =>
                   <tr key={`${row.algorithm_id}-${row.benchmark}-${index}`}><td><b>{row.algorithm}</b></td><td>{row.benchmark}</td>
                     <td className="mono">{fmt(row.mean_fitness,7)}</td><td className="mono">{fmt(row.median_fitness,7)}</td>
-                    <td className="mono">{fmt(row.std_fitness,5)}</td><td>{row.success_count}/{row.runs} ({fmt(row.success_rate*100,1)}%)</td>
+                    <td className="mono">{fmt(row.std_fitness,5)}</td><td className="mono">[{fmt(row.mean_ci.lower,6)}, {fmt(row.mean_ci.upper,6)}]</td><td>{row.success_count}/{row.runs} ({fmt(row.success_rate*100,1)}%)</td>
                     <td><span className="rank-chip">{fmt(row.benchmark_rank,2)}</span></td></tr>
                 )}</tbody></table></div>
             </div>
@@ -1464,14 +1591,14 @@ export default function App() {
             </div>
             <div className="panel analytics-table-panel">
               <div className="section-heading results-heading"><div><small>PAIRED POST-HOC TESTS</small><h3>Wilcoxon + Holm correction</h3></div><GitCompare size={18}/></div>
-              <div className="table-wrap"><table><thead><tr><th>BENCHMARK</th><th>ALGORITHM A</th><th>ALGORITHM B</th><th>N</th><th>p-VALUE</th><th>HOLM p</th><th>RANK-BISERIAL</th></tr></thead>
+              <div className="table-wrap"><table><thead><tr><th>BENCHMARK</th><th>ALGORITHM A</th><th>ALGORITHM B</th><th>N</th><th>p-VALUE</th><th>HOLM p</th><th>RANK-BISERIAL</th><th>HEDGES gz</th><th>95% CI · A−B</th></tr></thead>
                 <tbody>{analyticsData.pairwise.filter(row => row.benchmark === analyticsBenchmark).length > 0
                   ? analyticsData.pairwise.filter(row => row.benchmark === analyticsBenchmark).map((row,index) =>
                     <tr key={`${row.algorithm_a}-${row.algorithm_b}-${index}`}><td>{row.benchmark}</td><td>{row.algorithm_a}</td><td>{row.algorithm_b}</td>
                       <td>{row.n}</td><td className="mono">{fmt(row.p_value,5)}</td><td className="mono">{fmt(row.p_value_holm,5)}</td>
-                      <td className="mono">{fmt(row.rank_biserial,4)}</td></tr>
+                      <td className="mono">{fmt(row.rank_biserial,4)}</td><td className="mono">{fmt(row.hedges_gz,4)}</td><td className="mono">[{fmt(row.mean_difference_ci.lower,6)}, {fmt(row.mean_difference_ci.upper,6)}]</td></tr>
                   )
-                  : <tr><td colSpan={7}>No eligible paired comparisons (requires at least 2 common seeds per pair).</td></tr>}</tbody></table></div>
+                  : <tr><td colSpan={9}>No eligible paired comparisons (requires at least 2 common seeds per pair).</td></tr>}</tbody></table></div>
               <p className="table-note">Difference = A − B. Positive rank-biserial values indicate A had higher (worse) objective values for minimization. Holm correction is applied within each benchmark.</p>
             </div>
             <div className="analytics-download-row">
@@ -1808,6 +1935,109 @@ export default function App() {
               </div>
             </aside>
           </div>
+        </section>}
+
+
+        {view === "Research Lab" && <section className="page-content research-lab-page">
+          <div className="eyebrow">EXPERIMENTAL DESIGN / PARAMETER SCIENCE / REPRODUCIBILITY</div>
+          <div className="page-title-row">
+            <div><h1>Advanced <span>Experimental Research</span></h1>
+              <p className="lead">Study parameter effects, interactions, configuration quality and seed-to-seed stability with reproducible checkpoints.</p></div>
+            <span className="engineering-version">V0.11.0 · RESEARCH</span>
+          </div>
+
+          <div className="research-capability-grid">
+            <article><span><Activity size={17}/></span><b>Sensitivity</b><small>One-factor parameter response</small></article>
+            <article><span><Target size={17}/></span><b>Auto tuning</b><small>Bounded candidate search</small></article>
+            <article><span><GitCompare size={17}/></span><b>Interactions</b><small>Two-factor factorial design</small></article>
+            <article><span><Layers size={17}/></span><b>General ablation</b><small>Controlled configuration variants</small></article>
+            <article><span><Gauge size={17}/></span><b>Robustness</b><small>Seed stability and uncertainty</small></article>
+          </div>
+
+          {researchError && <div className="error-banner">{researchError}</div>}
+
+          <div className="research-layout">
+            <div className="research-config-column">
+              <div className="panel research-config-panel">
+                <div className="panel-heading"><div><span className="step">01</span><div><h3>Study protocol</h3><p>Keep the benchmark, budget and seed policy fixed across configurations.</p></div></div><Microscope size={18}/></div>
+                <div className="form-grid research-form-grid">
+                  <label>Study design<select value={researchStudyType} onChange={event => {
+                    const value = event.target.value as ResearchStudyType;
+                    setResearchStudyType(value);
+                    setResearchSpecJson(researchSpecTemplates[value]);
+                    setResearchResult(null);
+                  }}>
+                    <option value="sensitivity">Parameter sensitivity</option>
+                    <option value="tuning">Automatic parameter tuning</option>
+                    <option value="interaction">Parameter interaction · 2-factor</option>
+                    <option value="ablation">General configuration ablation</option>
+                    <option value="robustness">Robustness across random seeds</option>
+                  </select></label>
+                  <label>Algorithm<select value={researchAlgorithm} onChange={event => setResearchAlgorithm(event.target.value)}>
+                    {algorithms.filter(item => !item.is_custom).map(item => <option key={item.id} value={item.id}>{item.display_name || item.name}</option>)}
+                  </select></label>
+                  <label>Benchmark<select value={researchBenchmark} onChange={event => setResearchBenchmark(event.target.value)}>
+                    {benchmarks.map(item => <option key={item.name} value={item.name}>{item.name}</option>)}
+                  </select></label>
+                  <label>Dimension<input type="number" min={2} max={10000} value={researchDimension} onChange={event => setResearchDimension(Number(event.target.value))}/></label>
+                  <label>Objective evaluation budget<input type="number" min={4} max={2000000} value={researchMaxEvals} onChange={event => setResearchMaxEvals(Number(event.target.value))}/></label>
+                  <label>Population size<input type="number" min={2} max={5000} value={researchPopulation} onChange={event => setResearchPopulation(Number(event.target.value))}/></label>
+                  <label>Independent runs per configuration<input type="number" min={2} max={200} value={researchRuns} onChange={event => setResearchRuns(Number(event.target.value))}/></label>
+                  <label>Base random seed<input type="number" value={researchSeed} onChange={event => setResearchSeed(Number(event.target.value))}/></label>
+                  <label>Parallel workers<input type="number" min={1} max={16} value={researchWorkers} onChange={event => setResearchWorkers(Number(event.target.value))}/></label>
+                </div>
+                <div className="research-spec-heading"><div><b>Study-specific design</b><small>JSON values for parameters, candidate space, interaction grid or ablation variants.</small></div>
+                  <button className="text-button" onClick={() => setResearchSpecJson(researchSpecTemplates[researchStudyType])}>Reset example</button></div>
+                <textarea className="research-spec-editor" value={researchSpecJson} onChange={event => setResearchSpecJson(event.target.value)} spellCheck={false}/>
+                <div className="research-protocol-note"><ShieldCheck size={15}/><span>Compared configurations share the same seed sequence. Each completed task is checkpointed atomically; interrupted studies can be resumed with their study ID.</span></div>
+                <div className="launch-row research-launch">
+                  <div><b>Run {researchStudyType.replace("_"," ")} study</b><small>Results include mean, median, standard deviation, 95% bootstrap interval and effect-size diagnostics where applicable.</small></div>
+                  <button className="primary-button launch-button" disabled={researchBusy || !algorithms.length || !benchmarks.length} onClick={runResearchStudy}>
+                    {researchBusy ? <><RefreshCw size={14} className="spin"/> Running study…</> : <><Play size={14}/> Run research study</>}
+                  </button>
+                </div>
+              </div>
+
+              <div className="panel research-resume-panel">
+                <div><b>Resume an interrupted study</b><small>Enter the saved 12-character study ID to continue from its last completed checkpoint.</small></div>
+                <div className="research-resume-controls"><input value={researchResumeId} onChange={event => setResearchResumeId(event.target.value)} placeholder="12-character study ID" maxLength={12}/>
+                  <button className="ghost-button" disabled={researchBusy || researchResumeId.length !== 12} onClick={resumeResearchStudy}><RefreshCw size={13}/> Resume</button></div>
+              </div>
+            </div>
+
+            <aside className="research-side-column">
+              <div className="panel research-side-card">
+                <div className="panel-heading"><div><span className="mini-icon"><Sigma size={16}/></span><div><h3>Statistical evidence</h3><p>Uncertainty is visible, not hidden.</p></div></div></div>
+                <ul><li>Percentile bootstrap confidence intervals for mean fitness.</li><li>Paired Cohen's dz and Hedges' gz for ablation effects.</li><li>Wilcoxon signed-rank p-values and rank-biserial effects.</li><li>Seed dispersion, quantiles and coefficient of variation.</li></ul>
+              </div>
+              <div className="panel research-side-card">
+                <div className="panel-heading"><div><span className="mini-icon"><Workflow size={16}/></span><div><h3>Reproducibility controls</h3><p>Run-level research traceability.</p></div></div></div>
+                <div className="research-side-metrics"><span>COMMON SEEDS <b>ON</b></span><span>CHECKPOINTS <b>ATOMIC</b></span><span>PARALLELISM <b>1–16</b></span><span>ARCHIVE <b>SHA-256</b></span></div>
+                <p>Wall-clock timing may vary with machine load. Objective values remain deterministic for a fixed algorithm, problem and seed.</p>
+              </div>
+            </aside>
+          </div>
+
+          {researchResult && <div className="panel research-results-panel">
+            <div className="panel-heading"><div><span className="step">02</span><div><h3>Research findings</h3><p>{researchResult.algorithm} · {researchResult.benchmark} · {researchResult.task_count} completed runs</p></div></div><span className="engineering-feasibility feasible">CHECKPOINT COMPLETE</span></div>
+            <div className="research-result-kpis">
+              <div><small>CONFIGURATIONS</small><b>{researchResult.variant_count}</b></div>
+              <div><small>COMPLETED TASKS</small><b>{researchResult.task_count}</b></div>
+              <div><small>RUNS / CONFIGURATION</small><b>{researchResult.protocol.runs_per_variant}</b></div>
+              <div><small>PARALLEL WORKERS</small><b>{researchResult.protocol.workers}</b></div>
+            </div>
+            <div className="research-study-id"><span>STUDY ID · {researchStudyId}</span><button className="text-button" onClick={() => navigator.clipboard?.writeText(researchStudyId)}><Copy size={12}/> Copy ID</button></div>
+            {researchResult.study_type === "tuning" && <div className="research-best-config"><small>BEST CONFIGURATION FOUND · CONFIRM ON FRESH SEEDS</small><b>{JSON.stringify(researchResult.analysis.best_configuration)}</b><span>Mean fitness: {fmt(researchResult.analysis.best_mean_fitness,8)}</span></div>}
+            {researchResult.study_type === "robustness" && <div className="research-best-config"><small>ROBUSTNESS SUMMARY</small><b>Q10 {fmt(researchResult.analysis.q10_fitness,7)} · Q90 {fmt(researchResult.analysis.q90_fitness,7)}</b><span>Coefficient of variation: {fmt(researchResult.analysis.coefficient_of_variation,5)}</span></div>}
+            <div className="table-wrap research-results-table"><table><thead><tr><th>CONFIGURATION</th><th>PARAMETERS</th><th>MEAN FITNESS</th><th>SD</th><th>95% CI</th><th>SUCCESS</th></tr></thead>
+              <tbody>{researchResult.groups.map(group => <tr key={group.variant_id}><td><b>{group.label}</b></td><td className="mono">{JSON.stringify(group.parameters)}</td><td className="mono">{fmt(group.mean_fitness,8)}</td><td className="mono">{fmt(group.std_fitness,6)}</td><td className="mono">[{fmt(group.mean_ci.lower,7)}, {fmt(group.mean_ci.upper,7)}]</td><td>{group.success_count}/{group.runs}</td></tr>)}</tbody></table></div>
+            {researchResult.analysis.paired_effects && <div className="research-effect-list"><h4>Paired ablation effects · baseline minus variant</h4>
+              {researchResult.analysis.paired_effects.map((effect: any) => <div key={effect.variant_id}><b>{effect.variant_id}</b><span>Δ {fmt(effect.mean_difference_a_minus_b,7)}</span><span>Hedges gz {fmt(effect.hedges_gz,4)}</span><span>Wilcoxon p {fmt(effect.wilcoxon_p_value,5)}</span></div>)}
+            </div>}
+            {researchResult.analysis.spearman_rho_parameter_vs_mean_fitness != null && <p className="research-analysis-note">Spearman ρ ({researchResult.analysis.parameter} vs mean fitness): <b>{fmt(researchResult.analysis.spearman_rho_parameter_vs_mean_fitness,4)}</b>. {researchResult.analysis.interpretation}</p>}
+            {researchResult.analysis.difference_in_differences_2x2 != null && <p className="research-analysis-note">2×2 difference-in-differences interaction contrast: <b>{fmt(researchResult.analysis.difference_in_differences_2x2,7)}</b>.</p>}
+            <div className="research-cautions"><b>Interpretation cautions</b><ul>{researchResult.scientific_cautions.map((note,index) => <li key={index}>{note}</li>)}</ul></div>
+          </div>}
         </section>}
 
         {view === "Statistics" && <section className="page-content"><div className="eyebrow">ANALYSIS / NON-PARAMETRIC METHODS</div><h1>Statistical <span>Lab</span></h1><p className="lead">Non-parametric tests and multiple-comparison procedures for paired optimization experiments.</p><div className="catalog-grid"><article className="catalog-card"><div className="module-icon"><Sigma size={19}/></div><h3>Paired Wilcoxon</h3><p>Paired samples are matched by seed within each benchmark. The analysis reports a signed rank-biserial effect size.</p></article><article className="catalog-card"><div className="module-icon"><BarChart3 size={19}/></div><h3>Friedman test</h3><p>Three or more related algorithms are compared across common seed blocks within each benchmark.</p></article><article className="catalog-card"><div className="module-icon"><Layers size={19}/></div><h3>Holm correction</h3><p>Family-wise multiplicity adjustment is applied to pairwise Wilcoxon p-values within each benchmark.</p></article></div><div className="honesty-note"><CheckCircle2 size={17}/> Statistical tests are run only when the archived experiment contains sufficient paired data. Friedman uses seeds common to every treatment. Tests are not pooled across benchmarks with different objective scales.</div></section>}

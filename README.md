@@ -46,13 +46,21 @@ MORP-File-ID: MORP-FILE-9BD82326960A7C3B
 
 ---
 
-## Current release: v0.10.0 — Engineering Optimization Lab
+## Current release: v0.11.0 — Advanced Experimental Research
 
-v0.10.0 adds a constrained engineering-design layer connected to MORP's eight built-in optimizers. The executable catalog contains six benchmark formulations: pressure vessel, tension/compression spring, welded beam, three-bar truss, cantilever beam and speed reducer. Design variables support real, integer, binary and stepped-discrete repair; constraints preserve their raw function values and use declared scales for normalized violation reporting.
+v0.11.0 adds a general research-study engine for algorithm hyperparameters. It supports one-factor sensitivity studies, bounded automatic parameter tuning over a declared numeric grid, two-factor interaction designs, configuration-level ablation studies and seed-based robustness analysis. Compared configurations use common seed sequences, and every completed task is atomically checkpointed so an interrupted study can resume without repeating recorded runs. Research tasks can execute with 1–16 bounded thread workers.
 
-The Engineering API exposes problem discovery, single-objective constrained optimization, NSGA-II Pareto search for multiobjective models, and a safe expression-based custom-problem builder. The welded-beam formulation exposes fabrication cost and tip deflection as two objectives. NSGA-II uses feasibility-first constraint domination and reports the final population's non-dominated set; it does not claim a globally certified Pareto front. Engineering runs are archived with a provenance manifest.
+Statistical outputs now include percentile-bootstrap confidence intervals for mean fitness, paired Cohen's dz and Hedges' gz, paired mean-difference intervals and Wilcoxon rank-biserial effects. The existing archived Analytics pipeline also exposes mean confidence intervals and standardized paired effects alongside Friedman, Wilcoxon and Holm results. These are descriptive/inferential summaries under the declared design, not automatic causal conclusions.
 
-The GUI adds an Engineering Optimization Lab with problem selection, variable and constraint definitions, solver settings, feasibility audit, Pareto plot and custom-model editor. Formulations and limitations are documented in [`docs/ENGINEERING_OPTIMIZATION_LAB_V0.10.md`](docs/ENGINEERING_OPTIMIZATION_LAB_V0.10.md); executed and pending checks are listed in [`docs/RELEASE_VALIDATION_V0.10.md`](docs/RELEASE_VALIDATION_V0.10.md).
+The API adds `/api/v1/research/studies` with status and resume endpoints. The new Research Lab GUI provides sensitivity, tuning, interaction, general ablation and robustness workflows, configuration JSON editing, parallel worker control and resumable study IDs. Standard batch experiments and the existing PSO ablation job also accept a bounded worker count.
+
+See [`docs/ADVANCED_EXPERIMENTAL_RESEARCH_V0.11.md`](docs/ADVANCED_EXPERIMENTAL_RESEARCH_V0.11.md) for study designs, checkpoint semantics, statistical methods and interpretation cautions. Release checks are recorded in [`docs/RELEASE_VALIDATION_V0.11.md`](docs/RELEASE_VALIDATION_V0.11.md).
+
+### Previous release: v0.10.0 — Engineering Optimization Lab
+
+v0.10.0 added a constrained engineering-design layer connected to MORP's eight built-in optimizers. The executable catalog contains six benchmark formulations: pressure vessel, tension/compression spring, welded beam, three-bar truss, cantilever beam and speed reducer. Design variables support real, integer, binary and stepped-discrete repair; constraints preserve raw residuals and use declared scales for normalized violation reporting.
+
+The Engineering API provides problem discovery, constrained single-objective search, NSGA-II Pareto search and a safe expression-based custom-problem builder. The Engineering Optimization Lab GUI includes problem selection, variable and constraint definitions, solver settings, feasibility audit, Pareto plot and custom-model editor. Formulations and limitations are documented in [`docs/ENGINEERING_OPTIMIZATION_LAB_V0.10.md`](docs/ENGINEERING_OPTIMIZATION_LAB_V0.10.md).
 
 ### Previous release: v0.9.0 — Algorithm & Benchmark Ecosystem
 
@@ -104,9 +112,9 @@ It is intended for researchers and developers working in:
 
 ## Project status — read this before using results
 
-**This repository is an early development platform (v0.10.0), not yet a complete optimization research suite.** The current release adds an executable constrained engineering-design layer with six built-in formulations, mixed design-variable repair, constraint diagnostics, NSGA-II Pareto search for multiobjective engineering models and safe custom mathematical expressions. It retains the eight optimizers, 17 classical benchmarks, optional CEC adapter, ProofMark reports, provenance, analytics and PSO ablation from earlier releases. The roadmap below still describes intended work, not functionality that is already available.
+**This repository is an early development platform (v0.11.0), not yet a complete optimization research suite.** The current release adds parameter sensitivity, bounded candidate-based tuning, two-factor interaction studies, general configuration ablation, seed robustness analysis, bootstrap confidence intervals, standardized paired effect sizes, atomic task checkpoints and bounded parallel execution. It retains the eight optimizers, 17 classical benchmarks, optional CEC adapter, six engineering formulations, ProofMark reports and provenance features. The roadmap below still describes intended work, not functionality that is already available.
 
-| Area | Available in v0.10.0 | Not yet delivered |
+| Area | Available in v0.11.0 | Not yet delivered |
 |---|---|---|
 | Scientific core | Continuous optimizer contract plus engineering design-variable model; real, integer, binary and stepped-discrete repair; inequality/equality constraints and normalized violation diagnostics | General-purpose mixed-variable and multiobjective core shared by every benchmark family |
 | Algorithms | Eight built-ins: Random Search, PSO, DE/rand/1/bin, GWO, WOA, ABC, real-coded GA and SA; mathematical metadata; editable numerical profiles; Python entry-point plugins | Broadly validated algorithm collection, generic in-GUI source editor and independent implementation verification |
@@ -114,14 +122,14 @@ It is intended for researchers and developers working in:
 | CEC suites | Optional OPFUNU adapter for CEC 2005/2014/2017/2019/2020/2022 when separately installed and dimension-compatible; provider and license disclosed | Bundled CEC data, full reference-value certification, and a permissively licensed in-tree provider |
 | Engineering | Six executable constrained models: pressure vessel, spring, welded beam, three-bar truss, cantilever beam and speed reducer; three penalty strategies; NSGA-II on welded-beam cost/deflection; safe custom formulas | Independent validation of every formulation, broader electrical/energy/process domains and full finite-element models |
 | Provenance & ownership | SPDX file attribution; SHA-256 file digests; path-bound Merkle manifests; verification of changed/missing/unexpected files; optional Ed25519 signatures; Provenance Center | Hosted transparency-log integration and automated release attestations |
-| Experiments | Multi-algorithm × multi-benchmark × multi-seed runner; background jobs; NFE progress; run, convergence and summary CSV; JSON protocol snapshots | Database-backed history, parallel scheduling, cooperative cancellation and WebSocket streaming |
-| Statistics | Paired Wilcoxon, Friedman, Holm adjustment, paired rank-biserial effect size; seed-matched tests in Analytics | Cross-benchmark inferential procedures, broader post-hoc methods and full diagnostic reporting |
-| Analysis | Aligned convergence summaries; normalized population diversity for population-based methods (PSO, DE, GWO, WOA, ABC and GA); per-benchmark and average ranks; paired Wilcoxon + within-benchmark Holm; Friedman on common seeds; Markdown/JSON analysis artifacts | Sensitivity analysis, population-level diagnostics beyond scalar diversity, publication figure export and broader benchmark-level inference |
-| Ablation | Four-variant global-best PSO component ablation with a saved design and controlled seed protocol | Generic ablation framework for all algorithms and automated causal claims |
+| Experiments | Multi-algorithm × multi-benchmark × multi-seed runner; background jobs; NFE progress; run/convergence/summary archives; 1–16 thread workers; atomic task checkpoints and resume for Research Lab studies | Database-backed history, distributed scheduling, cooperative cancellation and WebSocket streaming |
+| Statistics | Paired Wilcoxon, Friedman, Holm adjustment, rank-biserial effects, bootstrap confidence intervals for means, paired mean-difference intervals, Cohen's dz and Hedges' gz | Cross-benchmark inferential procedures, broader post-hoc methods and full diagnostic reporting |
+| Analysis | Aligned convergence summaries; normalized population diversity; per-benchmark and average ranks; sensitivity, candidate tuning, two-factor interactions, general ablation, seed robustness; resumable studies; Markdown/JSON analysis artifacts | Population-level diagnostics beyond scalar diversity, publication figure export and broader benchmark-level inference |
+| Ablation | Existing four-variant PSO component ablation plus generic algorithm-configuration variants with paired seed effects | Factorial multi-component causal designs and automatic causal claims |
 | Research reports | PDF report from integrity-verified experiment archives; visible page watermark; report ID; QR proof payload; PDF SHA-256 sidecar; report-folder manifest; PNG/JPEG ProofMark utility | PAdES signatures, C2PA credentials, PDF/A archival conformance and hosted verification service |
-| Web interface | Experiment Studio, Function Explorer, Algorithm Explorer/Designer, Engineering Optimization Lab, Analytics, PSO Ablation, Provenance Center and Reports | Full localization, accessibility audit, advanced interactive diagnostics and broader experiment orchestration |
+| Web interface | Experiment Studio, Function Explorer, Algorithm Explorer/Designer, Engineering Optimization Lab, Advanced Research Lab, Analytics, PSO Ablation, Provenance Center and Reports | Full localization, accessibility audit, advanced interactive diagnostics and broader experiment orchestration |
 | Cross-platform runtime | One Python launcher for Windows, macOS and Linux; Python 3.10+ and Node.js 20+ required | Packaged standalone desktop installers and managed remote deployment |
-| Exports | Runs, convergence/diversity, summary and configuration CSV/JSON; ablation design; analytics JSON/Markdown; engineering design JSON and provenance manifests; integrity-checked PDF reports | Batch XLSX export, journal-specific figure/table templates, PDF/A and PAdES long-term signatures |
+| Exports | Runs, convergence/diversity, summary and configuration CSV/JSON; research study results and checkpoints; ablation design; analytics JSON/Markdown; engineering design JSON and provenance manifests; integrity-checked PDF reports | Batch XLSX export, journal-specific figure/table templates, PDF/A and PAdES long-term signatures |
 
 ### What this means in practice
 
@@ -135,7 +143,7 @@ It is intended for researchers and developers working in:
 - The Python launcher is cross-platform, but the application is still a local browser-based web app and requires Python 3.10+ and Node.js 20+.
 - Analytics matches runs by seed within each benchmark. Reusing the same seed is an explicit pairing policy in this runner, but researchers must still justify that pairing for their scientific question.
 - Population diversity is mean normalized Euclidean distance to the population centroid, divided by sqrt(D). It is a spread diagnostic, not a solution-quality metric; it is unavailable for Random Search and single-solution SA.
-- The current Ablation Studio removes one of three PSO components at a time. Results are conditional on this PSO implementation and the chosen benchmark/protocol, not universal causal effects.
+- The original PSO Ablation Studio remains PSO-specific. The new Research Lab also supports general configuration variants for registered algorithms, but those comparisons remain conditional on the selected design and do not establish universal causal effects.
 
 This explicit status boundary is intentional: the project should earn its scientific claims through validation rather than imply completeness prematurely.
 
@@ -404,6 +412,9 @@ This example verifies the current execution path. It is **not** a recommended ex
 | `POST` | `/api/v1/statistics/friedman` | Run the Friedman helper |
 | `POST` | `/api/v1/statistics/holm` | Apply Holm p-value adjustment |
 | `POST` | `/api/v1/experiments/ablation` | Start a controlled four-variant PSO component-ablation job |
+| `POST` | `/api/v1/research/studies` | Run sensitivity, tuning, interaction, ablation or robustness study |
+| `GET` | `/api/v1/research/studies/{study_id}` | Inspect completed study or checkpoint status |
+| `POST` | `/api/v1/research/studies/{study_id}/resume` | Resume a checkpointed study with the saved configuration |
 | `GET` | `/api/v1/analytics/jobs/{job_id}` | Generate aligned curves, ranks, paired tests and analysis artifacts for a completed job |
 | `GET` | `/api/v1/engineering/problems` | List built-in and saved custom engineering models |
 | `GET` | `/api/v1/engineering/problems/{problem_id}` | Inspect variables, objectives, constraints and references |

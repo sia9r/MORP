@@ -7,7 +7,7 @@ MORP-File-ID: MORP-FILE-92CB0847671B4167
 # Architecture
 The scientific core is independent of the GUI. Algorithms implement a common interface. Benchmark problems expose objective, bounds, dimension, and reference metadata. Engineering problems return objective and explicit constraint diagnostics. Experiments preserve raw runs and provenance. The API and GUI are clients of the core.
 
-Current implementation (v0.10.0): eight built-in optimizers, 17 built-in classical functions, entry-point discovery for algorithms/benchmarks/engineering models, an optional external OPFUNU adapter for selected CEC years, background experiment jobs, non-parametric statistics, analytics, provenance manifests, ProofMark reports and six executable constrained engineering formulations. CEC provider code/data are external and have not been independently certified by MORP. Engineering formulations have limited regression coverage; only two reference-scale points are currently tested.
+Current implementation (v0.11.0): eight built-in optimizers, 17 built-in classical functions, entry-point discovery for algorithms/benchmarks/engineering models, an optional external OPFUNU adapter for selected CEC years, background experiment jobs, bounded threaded batch execution, a checkpointed Research Lab for sensitivity/tuning/interactions/ablation/robustness, bootstrap confidence intervals and paired effect sizes, provenance manifests, ProofMark reports and six executable constrained engineering formulations. CEC provider code/data are external and have not been independently certified by MORP. Engineering formulations have limited regression coverage; only two reference-scale points are currently tested.
 
 
 ## Experiment job lifecycle (v0.3.0)
@@ -18,7 +18,7 @@ current algorithm/function/run/seed and NFE progress, and exposes the state thro
 polling endpoints. The batch runner emits run-started, optimizer-progress and run-completed
 events. The completed run archive is written to CSV/JSON, with a final `job_status.json`
 manifest. Active state is in memory; completed and failed manifests are loaded on API restart.
-This is a local single-process execution model, not a distributed queue or parallel scheduler.
+This remains a local single-process job manager; the batch runner can dispatch independent run tasks to a bounded local thread pool, but this is not a distributed queue or cluster scheduler.
 
 
 ## v0.8.0 Research Report Studio
@@ -71,3 +71,14 @@ The single-objective adapter maps a design vector to the existing optimizer cont
 Custom models are persisted separately in `configs/custom_engineering_problems.json`. Their objective and constraint expressions are parsed through a restricted AST expression language; imports, attributes, comprehensions, statements and arbitrary function calls are rejected.
 
 Engineering search artifacts are written beneath `results/engineering/` with an `engineering_result.json` and a directory provenance manifest. This is a local archive with tamper-evident hashes, not a publisher signature.
+
+
+## v0.11.0 Advanced Experimental Research
+
+The `research` package runs parameter studies independently from the classical batch archive. A study expands its declared factor values into deterministic configuration variants and pairs each variant with a common seed sequence. The algorithm constructor signature is the source of truth for supported parameter names; constructor validation is not bypassed.
+
+`run_research_study` supports five designs: one-factor sensitivity, finite candidate tuning, two-factor interaction grids, general configuration ablation and seed robustness. Independent tasks may run through a bounded `ThreadPoolExecutor`. The main thread collects completed tasks and atomically updates `checkpoint.json`, preserving deterministic task ordering in final observations. Resume verifies a SHA-256 hash of the saved normalized configuration and skips completed task indices.
+
+`statistics.inference` provides percentile bootstrap intervals for means and paired mean differences, paired Cohen's dz/Hedges' gz, and independent-sample effect-size helpers. Archived experiment Analytics uses these helpers to extend the existing Wilcoxon/Friedman/Holm/rank-biserial evidence. Small samples and finite candidate tuning remain subject to the limitations documented in `ADVANCED_EXPERIMENTAL_RESEARCH_V0.11.md`.
+
+Parallelism is thread-based and local. The checkpoint format is a recoverable file protocol for a single writer, not a distributed queue or multi-process transactional database.
