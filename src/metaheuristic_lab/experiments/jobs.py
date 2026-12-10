@@ -154,6 +154,7 @@ class ExperimentJobManager:
                 progress_callback=on_progress,
                 algorithm_configurations=dict(config.get("algorithm_configurations", {})),
                 experiment_metadata=experiment_metadata,
+                workers=int(config.get("workers", 1)),
             )
             with self._lock:
                 state = self._jobs[job_id]

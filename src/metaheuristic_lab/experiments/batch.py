@@ -12,6 +12,8 @@ from collections import defaultdict
 from pathlib import Path
 from statistics import mean, median, stdev
 from typing import Callable, Any
+from concurrent.futures import ThreadPoolExecutor
+from threading import Lock
 
 from metaheuristic_lab.algorithms.registry import get_algorithm_registry
 from metaheuristic_lab.benchmarks.registry import get_benchmark_registry
@@ -42,6 +44,7 @@ def run_experiment_suite(
     progress_callback: Callable[[dict[str, Any]], None] | None = None,
     algorithm_configurations: dict[str, dict[str, Any]] | None = None,
     experiment_metadata: dict[str, Any] | None = None,
+    workers: int = 1,
 ) -> dict[str, Any]:
     """Execute a reproducible algorithm × benchmark × seed experiment matrix.
 
@@ -76,6 +79,13 @@ def run_experiment_suite(
                 raise ValueError(f"{base_name} requires max_evals >= {minimum}")
     if success_tolerance < 0:
         raise ValueError("success_tolerance must be non-negative")
+    if not 1 <= int(workers) <= 16:
+        raise ValueError("workers must be between 1 and 16")
+    planned_runs = len(algorithm_names) * len(benchmark_names) * int(runs)
+    if planned_runs > 10000:
+        raise ValueError("experiment exceeds the 10,000-run safety limit")
+    if planned_runs * int(max_evals) > 100_000_000:
+        raise ValueError("experiment exceeds the 100,000,000 aggregate-NFE safety limit")
 
     algorithm_registry = get_algorithm_registry()
     benchmark_registry = get_benchmark_registry(dimension)
@@ -90,10 +100,14 @@ def run_experiment_suite(
 
     destination = Path(output_dir)
     destination.mkdir(parents=True, exist_ok=True)
+
     run_rows: list[dict[str, Any]] = []
     convergence_rows: list[dict[str, Any]] = []
     total = len(algorithm_names) * len(benchmark_names) * runs
-    completed = 0
+    completed_state = {"count": 0}
+    progress_lock = Lock()
+    tasks: list[dict[str, Any]] = []
+    task_index = 0
 
     for benchmark_name in benchmark_names:
         problem = benchmark_registry[benchmark_name]
@@ -107,8 +121,6 @@ def run_experiment_suite(
                 base_algorithm = algorithm_name
                 algorithm_label = algorithm_name
                 kwargs = {}
-                if base_algorithm not in algorithm_registry.names():
-                    raise ValueError(f"unknown base algorithm for {algorithm_name}: {base_algorithm}")
                 try:
                     factory_parameters = inspect.signature(
                         algorithm_registry.factory(base_algorithm)
@@ -121,85 +133,119 @@ def run_experiment_suite(
                 raise ValueError(f"unknown base algorithm for {algorithm_name}: {base_algorithm}")
 
             for run_index in range(runs):
-                seed = int(base_seed + run_index)
-                algorithm = algorithm_registry.create(base_algorithm, **kwargs)
-                if progress_callback:
-                    progress_callback({
-                        "event": "run_started",
-                        "completed_runs": completed,
-                        "total_runs": total,
-                        "algorithm": algorithm_label,
-                        "algorithm_id": algorithm_name,
-                        "function": benchmark_name,
-                        "run": run_index + 1,
-                        "seed": seed,
-                        "nfe": 0,
-                        "max_evals": max_evals,
-                    })
+                tasks.append({
+                    "task_index": task_index,
+                    "problem": problem,
+                    "benchmark_name": benchmark_name,
+                    "algorithm_name": algorithm_name,
+                    "algorithm_label": algorithm_label,
+                    "base_algorithm": base_algorithm,
+                    "kwargs": kwargs,
+                    "run_index": run_index,
+                    "seed": int(base_seed + run_index),
+                })
+                task_index += 1
 
-                def optimizer_progress(point):
-                    if progress_callback:
-                        progress_callback({
-                            "event": "optimizer_progress",
-                            "completed_runs": completed,
-                            "total_runs": total,
-                            "algorithm": algorithm_label,
-                            "algorithm_id": algorithm_name,
-                            "function": benchmark_name,
-                            "run": run_index + 1,
-                            "seed": seed,
-                            **point,
-                        })
+    def execute(task: dict[str, Any]):
+        problem = task["problem"]
+        algorithm_name = task["algorithm_name"]
+        algorithm_label = task["algorithm_label"]
+        benchmark_name = task["benchmark_name"]
+        run_index = task["run_index"]
+        seed = task["seed"]
+        with progress_lock:
+            completed = completed_state["count"]
+        if progress_callback:
+            progress_callback({
+                "event": "run_started",
+                "completed_runs": completed,
+                "total_runs": total,
+                "algorithm": algorithm_label,
+                "algorithm_id": algorithm_name,
+                "function": benchmark_name,
+                "run": run_index + 1,
+                "seed": seed,
+                "nfe": 0,
+                "max_evals": max_evals,
+            })
 
-                result = algorithm.optimize(
-                    problem, seed=seed, max_evals=max_evals,
-                    progress_callback=optimizer_progress if progress_callback else None,
-                )
+        algorithm = algorithm_registry.create(task["base_algorithm"], **task["kwargs"])
 
-                run_rows.append({
+        def optimizer_progress(point):
+            if progress_callback:
+                with progress_lock:
+                    completed_snapshot = completed_state["count"]
+                progress_callback({
+                    "event": "optimizer_progress",
+                    "completed_runs": completed_snapshot,
+                    "total_runs": total,
                     "algorithm": algorithm_label,
                     "algorithm_id": algorithm_name,
-                    "base_algorithm": base_algorithm,
-                    "algorithm_parameters": json.dumps(result.metadata, sort_keys=True),
                     "function": benchmark_name,
                     "run": run_index + 1,
                     "seed": seed,
-                    "best_fitness": result.best_fitness,
-                    "reference_optimum": problem.optimum,
-                    "absolute_error": abs(result.best_fitness - problem.optimum),
-                    "success": int(abs(result.best_fitness - problem.optimum) <= success_tolerance),
-                    "nfe": result.nfe,
-                    "runtime_seconds": result.runtime_seconds,
-                    "best_position": json.dumps(result.best_position.tolist()),
+                    **point,
                 })
-                for point in result.convergence:
-                    convergence_rows.append({
-                        "algorithm": algorithm_label,
-                        "algorithm_id": algorithm_name,
-                        "function": benchmark_name,
-                        "run": run_index + 1,
-                        "seed": seed,
-                        "nfe": point["nfe"],
-                        "best_so_far": point["best_so_far"],
-                        "population_diversity": point.get("population_diversity"),
-                    })
 
-                completed += 1
-                if progress_callback:
-                    progress_callback({
-                        "event": "run_completed",
-                        "completed_runs": completed,
-                        "total_runs": total,
-                        "algorithm": algorithm_label,
-                        "algorithm_id": algorithm_name,
-                        "function": benchmark_name,
-                        "run": run_index + 1,
-                        "seed": seed,
-                        "nfe": result.nfe,
-                        "max_evals": max_evals,
-                        "best_fitness": result.best_fitness,
-                        "runtime_seconds": result.runtime_seconds,
-                    })
+        result = algorithm.optimize(
+            problem, seed=seed, max_evals=max_evals,
+            progress_callback=optimizer_progress if progress_callback else None,
+        )
+        run_row = {
+            "algorithm": algorithm_label,
+            "algorithm_id": algorithm_name,
+            "base_algorithm": task["base_algorithm"],
+            "algorithm_parameters": json.dumps(result.metadata, sort_keys=True),
+            "function": benchmark_name,
+            "run": run_index + 1,
+            "seed": seed,
+            "best_fitness": result.best_fitness,
+            "reference_optimum": problem.optimum,
+            "absolute_error": abs(result.best_fitness - problem.optimum),
+            "success": int(abs(result.best_fitness - problem.optimum) <= success_tolerance),
+            "nfe": result.nfe,
+            "runtime_seconds": result.runtime_seconds,
+            "best_position": json.dumps(result.best_position.tolist()),
+        }
+        convergence = [{
+            "algorithm": algorithm_label,
+            "algorithm_id": algorithm_name,
+            "function": benchmark_name,
+            "run": run_index + 1,
+            "seed": seed,
+            "nfe": point["nfe"],
+            "best_so_far": point["best_so_far"],
+            "population_diversity": point.get("population_diversity"),
+        } for point in result.convergence]
+        with progress_lock:
+            completed_state["count"] += 1
+            completed = completed_state["count"]
+        if progress_callback:
+            progress_callback({
+                "event": "run_completed",
+                "completed_runs": completed,
+                "total_runs": total,
+                "algorithm": algorithm_label,
+                "algorithm_id": algorithm_name,
+                "function": benchmark_name,
+                "run": run_index + 1,
+                "seed": seed,
+                "nfe": result.nfe,
+                "max_evals": max_evals,
+                "best_fitness": result.best_fitness,
+                "runtime_seconds": result.runtime_seconds,
+            })
+        return task["task_index"], run_row, convergence
+
+    if int(workers) == 1:
+        completed_results = [execute(task) for task in tasks]
+    else:
+        with ThreadPoolExecutor(max_workers=int(workers), thread_name_prefix="morp-batch") as pool:
+            completed_results = list(pool.map(execute, tasks))
+
+    for _, run_row, convergence in sorted(completed_results, key=lambda item: item[0]):
+        run_rows.append(run_row)
+        convergence_rows.extend(convergence)
 
     grouped: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
     for row in run_rows:
@@ -233,6 +279,7 @@ def run_experiment_suite(
         "runs": runs,
         "max_evals": max_evals,
         "population_size": population_size,
+        "workers": int(workers),
         "base_seed": base_seed,
         "success_tolerance_absolute": success_tolerance,
         "algorithms": algorithm_names,
@@ -267,6 +314,7 @@ def run_experiment_suite(
             "dimension": dimension,
             "runs": runs,
             "max_evals": max_evals,
+            "workers": int(workers),
             "base_seed": base_seed,
             "algorithms": algorithm_names,
             "benchmarks": benchmark_names,

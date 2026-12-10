@@ -17,6 +17,7 @@ def test_health():
     response = client.get("/api/v1/health")
     assert response.status_code == 200
     assert response.json()["status"] == "ok"
+    assert response.json()["version"] == "0.11.0"
 
 
 def test_benchmarks():
@@ -35,6 +36,7 @@ def test_background_experiment_api_and_download():
         "population_size": 4,
         "seed": 13,
         "experiment_name": "api_job_test",
+        "workers": 2,
     }
     created = client.post("/api/v1/experiments/jobs", json=payload)
     assert created.status_code == 202
@@ -54,6 +56,9 @@ def test_background_experiment_api_and_download():
     downloaded = client.get(f"/api/v1/experiments/jobs/{job_id}/files/runs.csv")
     assert downloaded.status_code == 200
     assert "best_fitness" in downloaded.text
+    config_download = client.get(f"/api/v1/experiments/jobs/{job_id}/files/experiment_config.json")
+    assert config_download.status_code == 200
+    assert config_download.json()["workers"] == 2
     provenance_download = client.get(
         f"/api/v1/experiments/jobs/{job_id}/files/provenance.json"
     )

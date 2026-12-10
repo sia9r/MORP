@@ -83,6 +83,9 @@ def test_analytics_generates_ranks_paired_tests_and_convergence_curves(tmp_path)
     assert len(payload["friedman"]) == 2
     assert len(payload["pairwise"]) == 6
     assert all(item["p_value_holm"] is not None for item in payload["pairwise"])
+    assert all("mean_ci" in item and item["mean_ci"]["lower"] <= item["mean_fitness"] <= item["mean_ci"]["upper"]
+               for item in payload["summary"])
+    assert all("hedges_gz" in item and "mean_difference_ci" in item for item in payload["pairwise"])
     assert payload["curves"]
     assert all(len(curve["points"]) == 40 for curve in payload["curves"])
 
@@ -92,6 +95,9 @@ def test_analytics_generates_ranks_paired_tests_and_convergence_curves(tmp_path)
     assert random_curve["diversity_available"] is False
     assert (output / "analytics.json").is_file()
     assert (output / "analysis_report.md").is_file()
+    report_text = (output / "analysis_report.md").read_text(encoding="utf-8")
+    assert "95% bootstrap CI" in report_text
+    assert "95% CI (A−B)" in report_text
     from metaheuristic_lab.provenance import verify_manifest
     provenance = verify_manifest(output)
     assert provenance["integrity_valid"] is True

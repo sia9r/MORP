@@ -20,6 +20,7 @@ from metaheuristic_lab.statistics.nonparametric import (
     holm_adjust,
     wilcoxon_paired,
 )
+from metaheuristic_lab.statistics.inference import bootstrap_mean_ci, paired_effect_size
 
 
 def _read_csv(path: Path) -> list[dict[str, str]]:
@@ -87,13 +88,14 @@ def _build_report(payload: dict[str, Any]) -> str:
         "",
         "## Per-benchmark descriptive summary",
         "",
-        "| Benchmark | Algorithm | Runs | Mean final fitness | SD | Success rate |",
-        "|---|---|---:|---:|---:|---:|",
+        "| Benchmark | Algorithm | Runs | Mean final fitness | SD | 95% bootstrap CI | Success rate |",
+        "|---|---|---:|---:|---:|---:|---:|",
     ])
     for item in payload["summary"]:
         lines.append(
             f"| {item['benchmark']} | {item['algorithm']} | {item['runs']} | "
             f"{item['mean_fitness']:.8g} | {item['std_fitness']:.5g} | "
+            f"[{item['mean_ci']['lower']:.7g}, {item['mean_ci']['upper']:.7g}] | "
             f"{item['success_rate']:.1%} |"
         )
 
@@ -120,20 +122,22 @@ def _build_report(payload: dict[str, Any]) -> str:
         "",
         "Difference is first algorithm minus second algorithm. Since this is minimization, a positive difference favours the second algorithm. Positive rank-biserial effect size has the same direction.",
         "",
-        "| Benchmark | First | Second | Paired n | p-value | Holm p | Rank-biserial |",
-        "|---|---|---|---:|---:|---:|---:|",
+        "| Benchmark | First | Second | Paired n | p-value | Holm p | Rank-biserial | Hedges gz | 95% CI (A−B) |",
+        "|---|---|---|---:|---:|---:|---:|---:|---:|",
     ])
     if payload["pairwise"]:
         for item in payload["pairwise"]:
             def fmt(value):
                 return "—" if value is None else f"{value:.5g}"
+            ci = item.get("mean_difference_ci", {})
+            ci_text = f"[{fmt(ci.get('lower'))}, {fmt(ci.get('upper'))}]"
             lines.append(
                 f"| {item['benchmark']} | {item['algorithm_a']} | {item['algorithm_b']} | "
                 f"{item['n']} | {fmt(item['p_value'])} | {fmt(item['p_value_holm'])} | "
-                f"{fmt(item['rank_biserial'])} |"
+                f"{fmt(item['rank_biserial'])} | {fmt(item.get('hedges_gz'))} | {ci_text} |"
             )
     else:
-        lines.append("| No eligible paired comparisons | — | — | — | — | — | — |")
+        lines.append("| No eligible paired comparisons | — | — | — | — | — | — | — | — |")
 
     if payload.get("study_type") == "pso_component_ablation":
         design = payload.get("experiment_metadata", {})
@@ -226,6 +230,12 @@ def analyze_experiment_directory(directory: str | Path) -> dict[str, Any]:
                 "mean_fitness": mean(values),
                 "median_fitness": median(values),
                 "std_fitness": stdev(values) if len(values) > 1 else 0.0,
+                "mean_ci": bootstrap_mean_ci(
+                    values,
+                    seed=int(config.get("base_seed", 2026)) + sum(
+                        ord(char) for char in f"{benchmark}:{algorithm_id}"
+                    ),
+                ),
                 "mean_absolute_error": mean(errors),
                 "success_count": sum(success),
                 "success_rate": mean(success),
@@ -308,6 +318,10 @@ def analyze_experiment_directory(directory: str | Path) -> dict[str, Any]:
             sample_a = [values_a[seed] for seed in common_seeds]
             sample_b = [values_b[seed] for seed in common_seeds]
             test = _safe_stat(wilcoxon_paired, sample_a, sample_b)
+            effect = paired_effect_size(
+                sample_a, sample_b,
+                seed=int(config.get("base_seed", 2026)) + len(current_pairwise),
+            )
             current_pairwise.append({
                 "benchmark": benchmark,
                 "algorithm_a_id": algorithm_a,
@@ -321,6 +335,9 @@ def analyze_experiment_directory(directory: str | Path) -> dict[str, Any]:
                 "p_value": test.get("p_value") if test else None,
                 "p_value_holm": None,
                 "rank_biserial": test.get("rank_biserial") if test else None,
+                "cohen_dz": effect["cohen_dz"],
+                "hedges_gz": effect["hedges_gz"],
+                "mean_difference_ci": effect["mean_difference_ci"],
             })
         eligible = [
             (index, row["p_value"])

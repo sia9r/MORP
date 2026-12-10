@@ -36,9 +36,10 @@ from metaheuristic_lab.engineering.registry import get_engineering_registry
 from metaheuristic_lab.engineering.store import load_custom_problems, save_custom_definition
 from metaheuristic_lab.engineering.solver import solve_engineering_problem
 from metaheuristic_lab.engineering.multiobjective import run_nsga2
+from metaheuristic_lab.research.studies import run_research_study
 
 ROOT = Path(__file__).resolve().parents[2]
-app = FastAPI(title="MORP API", version="0.10.0")
+app = FastAPI(title="MORP API", version="0.11.0")
 job_manager = ExperimentJobManager(ROOT)
 profile_store = AlgorithmProfileStore(ROOT)
 app.add_middleware(
@@ -77,6 +78,7 @@ class ExperimentRequest(BaseModel):
     seed: int = 2026
     experiment_name: str = Field(default="experiment", min_length=1, max_length=64)
     success_tolerance: float = Field(default=1e-8, ge=0)
+    workers: int = Field(default=1, ge=1, le=16)
 
 
 
@@ -106,6 +108,34 @@ class AblationRequest(BaseModel):
     cognitive: float = Field(default=2.0, ge=0, le=10)
     social: float = Field(default=2.0, ge=0, le=10)
     profile_id: str | None = None
+    workers: int = Field(default=1, ge=1, le=16)
+
+
+
+class ResearchStudyRequest(BaseModel):
+    study_id: str | None = Field(default=None, pattern=r"^[a-f0-9]{12}$")
+    study_type: Literal["sensitivity", "tuning", "interaction", "ablation", "robustness"]
+    algorithm: str = Field(min_length=1, max_length=100)
+    benchmark: str = Field(min_length=1, max_length=100)
+    dimension: int = Field(default=30, ge=2, le=10000)
+    max_evals: int = Field(default=5000, ge=4, le=2_000_000)
+    population_size: int = Field(default=30, ge=2, le=5000)
+    runs: int = Field(default=5, ge=2, le=200)
+    seed: int = 2026
+    workers: int = Field(default=1, ge=1, le=16)
+    confidence: float = Field(default=0.95, ge=0.8, lt=1.0)
+    success_tolerance: float = Field(default=1e-8, ge=0)
+    parameter: str | None = None
+    values: list[int | float] | None = None
+    parameter_space: dict[str, list[int | float]] | None = None
+    trials: int = Field(default=20, ge=1, le=200)
+    parameter_a: str | None = None
+    values_a: list[int | float] | None = None
+    parameter_b: str | None = None
+    values_b: list[int | float] | None = None
+    variants: list[dict[str, Any]] | None = None
+    parameters: dict[str, int | float] | None = None
+    seeds: list[int] | None = None
 
 
 class EngineeringSolveRequest(BaseModel):
@@ -404,6 +434,106 @@ def _validate_experiment_request(
     return configurations
 
 
+
+def _research_study_directory(study_id: str) -> Path:
+    if not re.fullmatch(r"[a-f0-9]{12}", study_id):
+        raise HTTPException(422, "invalid research study identifier")
+    destination = (ROOT / "results" / "research" / study_id).resolve()
+    if not destination.is_relative_to((ROOT / "results" / "research").resolve()):
+        raise HTTPException(400, "research study path is outside the results archive")
+    return destination
+
+
+def _run_saved_research_study(study_id: str, config: dict[str, Any], *, resume: bool):
+    destination = _research_study_directory(study_id)
+    destination.mkdir(parents=True, exist_ok=True)
+    config_path = destination / "study_config.json"
+    if not config_path.exists():
+        config_path.write_text(json.dumps(config, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    try:
+        result = run_research_study(config, destination, resume=resume)
+        manifest = write_manifest(
+            destination,
+            artifact_type="research_parameter_study",
+            context={
+                "study_id": study_id,
+                "study_type": config["study_type"],
+                "algorithm": config["algorithm"],
+                "benchmark": config["benchmark"],
+                "tasks": result["task_count"],
+                "workers": config.get("workers", 1),
+            },
+        )
+        return {
+            "study_id": study_id,
+            "status": "completed",
+            "result": result,
+            "artifact_manifest": manifest["artifact"],
+        }
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@app.post("/api/v1/research/studies")
+def create_research_study(req: ResearchStudyRequest):
+    payload = req.model_dump(exclude={"study_id"}, exclude_none=True)
+    study_id = req.study_id or uuid4().hex[:12]
+    destination = _research_study_directory(study_id)
+    if req.study_id and destination.exists():
+        if not (destination / "study_config.json").is_file():
+            raise HTTPException(404, "Research study checkpoint not found")
+        saved = json.loads((destination / "study_config.json").read_text(encoding="utf-8"))
+        if saved != payload:
+            raise HTTPException(409, "Submitted configuration differs from the saved study; use the original configuration to resume")
+        if (destination / "research_result.json").is_file():
+            result = json.loads((destination / "research_result.json").read_text(encoding="utf-8"))
+            manifest = verify_manifest(destination)
+            return {"study_id": study_id, "status": "completed", "result": result,
+                    "artifact_manifest": manifest.get("manifest", {}).get("artifact")}
+        return _run_saved_research_study(study_id, saved, resume=True)
+    if destination.exists():
+        raise HTTPException(409, "Research study identifier already exists")
+    return _run_saved_research_study(study_id, payload, resume=False)
+
+
+@app.get("/api/v1/research/studies/{study_id}")
+def get_research_study(study_id: str):
+    destination = _research_study_directory(study_id)
+    if not destination.is_dir():
+        raise HTTPException(404, "Research study not found")
+    result_path = destination / "research_result.json"
+    checkpoint_path = destination / "checkpoint.json"
+    if result_path.is_file():
+        return {
+            "study_id": study_id,
+            "status": "completed",
+            "result": json.loads(result_path.read_text(encoding="utf-8")),
+            "integrity": verify_manifest(destination),
+        }
+    if checkpoint_path.is_file():
+        checkpoint = json.loads(checkpoint_path.read_text(encoding="utf-8"))
+        return {
+            "study_id": study_id,
+            "status": checkpoint.get("status", "running"),
+            "completed_tasks": checkpoint.get("completed_count", len(checkpoint.get("completed_tasks", []))),
+            "total_tasks": checkpoint.get("total_tasks"),
+            "updated_at_utc": checkpoint.get("updated_at_utc"),
+        }
+    raise HTTPException(404, "Research study checkpoint not found")
+
+
+@app.post("/api/v1/research/studies/{study_id}/resume")
+def resume_research_study(study_id: str):
+    destination = _research_study_directory(study_id)
+    config_path = destination / "study_config.json"
+    if not config_path.is_file():
+        raise HTTPException(404, "Research study configuration not found")
+    if (destination / "research_result.json").is_file():
+        raise HTTPException(409, "Research study is already complete")
+    config = json.loads(config_path.read_text(encoding="utf-8"))
+    return _run_saved_research_study(study_id, config, resume=True)
+
+
 def _engineering_problem(problem_id: str):
     registry = get_engineering_registry()
     try:
@@ -533,6 +663,7 @@ def run_experiment(req: ExperimentRequest):
             output_dir=destination,
             success_tolerance=req.success_tolerance,
             algorithm_configurations=algorithm_configurations,
+            workers=req.workers,
         )
     except (ValueError, KeyError) as exc:
         raise HTTPException(422, str(exc)) from exc
@@ -651,6 +782,7 @@ def create_pso_ablation_job(req: AblationRequest):
         "algorithm_configurations": algorithm_configurations,
         "experiment_metadata": design,
         "study_type": "pso_component_ablation",
+        "workers": req.workers,
     }
     try:
         return job_manager.start(config)
