@@ -46,7 +46,15 @@ MORP-File-ID: MORP-FILE-9BD82326960A7C3B
 
 ---
 
-## Current release: v0.9.0 — Algorithm & Benchmark Ecosystem
+## Current release: v0.10.0 — Engineering Optimization Lab
+
+v0.10.0 adds a constrained engineering-design layer connected to MORP's eight built-in optimizers. The executable catalog contains six benchmark formulations: pressure vessel, tension/compression spring, welded beam, three-bar truss, cantilever beam and speed reducer. Design variables support real, integer, binary and stepped-discrete repair; constraints preserve their raw function values and use declared scales for normalized violation reporting.
+
+The Engineering API exposes problem discovery, single-objective constrained optimization, NSGA-II Pareto search for multiobjective models, and a safe expression-based custom-problem builder. The welded-beam formulation exposes fabrication cost and tip deflection as two objectives. NSGA-II uses feasibility-first constraint domination and reports the final population's non-dominated set; it does not claim a globally certified Pareto front. Engineering runs are archived with a provenance manifest.
+
+The GUI adds an Engineering Optimization Lab with problem selection, variable and constraint definitions, solver settings, feasibility audit, Pareto plot and custom-model editor. Formulations and limitations are documented in [`docs/ENGINEERING_OPTIMIZATION_LAB_V0.10.md`](docs/ENGINEERING_OPTIMIZATION_LAB_V0.10.md); executed and pending checks are listed in [`docs/RELEASE_VALIDATION_V0.10.md`](docs/RELEASE_VALIDATION_V0.10.md).
+
+### Previous release: v0.9.0 — Algorithm & Benchmark Ecosystem
 
 v0.9.0 expands the executable optimizer library to eight built-in methods: Random Search, global-best PSO, DE/rand/1/bin, Grey Wolf Optimizer (GWO), Whale Optimization Algorithm (WOA), Artificial Bee Colony (ABC), a documented real-coded Genetic Algorithm (GA), and Simulated Annealing (SA). Each implementation has a shared optimizer contract, deterministic seed handling, exact objective-evaluation accounting, bounds handling, result metadata and a documented parameter schema where applicable.
 
@@ -96,24 +104,24 @@ It is intended for researchers and developers working in:
 
 ## Project status — read this before using results
 
-**This repository is an early development platform (v0.9.0), not yet a complete optimization research suite.** The current release adds eight built-in optimizers, 17 executable classical benchmarks, third-party plugin discovery and an optional external CEC provider adapter. It retains the v0.8.0 ProofMark report workflow and the v0.7.0 provenance, analytics and scoped PSO ablation features. The roadmap below still describes intended work, not functionality that is already available.
+**This repository is an early development platform (v0.10.0), not yet a complete optimization research suite.** The current release adds an executable constrained engineering-design layer with six built-in formulations, mixed design-variable repair, constraint diagnostics, NSGA-II Pareto search for multiobjective engineering models and safe custom mathematical expressions. It retains the eight optimizers, 17 classical benchmarks, optional CEC adapter, ProofMark reports, provenance, analytics and PSO ablation from earlier releases. The roadmap below still describes intended work, not functionality that is already available.
 
-| Area | Available in v0.9.0 | Not yet delivered |
+| Area | Available in v0.10.0 | Not yet delivered |
 |---|---|---|
-| Scientific core | Continuous problem model, scalar/per-coordinate bounds, finite objective validation, exact NFE evaluator, normalized result model | General mixed-variable and multi-objective problem system |
+| Scientific core | Continuous optimizer contract plus engineering design-variable model; real, integer, binary and stepped-discrete repair; inequality/equality constraints and normalized violation diagnostics | General-purpose mixed-variable and multiobjective core shared by every benchmark family |
 | Algorithms | Eight built-ins: Random Search, PSO, DE/rand/1/bin, GWO, WOA, ABC, real-coded GA and SA; mathematical metadata; editable numerical profiles; Python entry-point plugins | Broadly validated algorithm collection, generic in-GUI source editor and independent implementation verification |
 | Classical benchmarks | 17 executable functions with equations, declared optima, domains, properties and dimension-aware 2D slices | Independent cross-checks against additional trusted implementations and larger reference suites |
 | CEC suites | Optional OPFUNU adapter for CEC 2005/2014/2017/2019/2020/2022 when separately installed and dimension-compatible; provider and license disclosed | Bundled CEC data, full reference-value certification, and a permissively licensed in-tree provider |
-| Engineering | Problem interface and planned-problem catalog | Executable, equation-verified engineering cases |
+| Engineering | Six executable constrained models: pressure vessel, spring, welded beam, three-bar truss, cantilever beam and speed reducer; three penalty strategies; NSGA-II on welded-beam cost/deflection; safe custom formulas | Independent validation of every formulation, broader electrical/energy/process domains and full finite-element models |
 | Provenance & ownership | SPDX file attribution; SHA-256 file digests; path-bound Merkle manifests; verification of changed/missing/unexpected files; optional Ed25519 signatures; Provenance Center | Hosted transparency-log integration and automated release attestations |
 | Experiments | Multi-algorithm × multi-benchmark × multi-seed runner; background jobs; NFE progress; run, convergence and summary CSV; JSON protocol snapshots | Database-backed history, parallel scheduling, cooperative cancellation and WebSocket streaming |
 | Statistics | Paired Wilcoxon, Friedman, Holm adjustment, paired rank-biserial effect size; seed-matched tests in Analytics | Cross-benchmark inferential procedures, broader post-hoc methods and full diagnostic reporting |
 | Analysis | Aligned convergence summaries; normalized population diversity for population-based methods (PSO, DE, GWO, WOA, ABC and GA); per-benchmark and average ranks; paired Wilcoxon + within-benchmark Holm; Friedman on common seeds; Markdown/JSON analysis artifacts | Sensitivity analysis, population-level diagnostics beyond scalar diversity, publication figure export and broader benchmark-level inference |
 | Ablation | Four-variant global-best PSO component ablation with a saved design and controlled seed protocol | Generic ablation framework for all algorithms and automated causal claims |
 | Research reports | PDF report from integrity-verified experiment archives; visible page watermark; report ID; QR proof payload; PDF SHA-256 sidecar; report-folder manifest; PNG/JPEG ProofMark utility | PAdES signatures, C2PA credentials, PDF/A archival conformance and hosted verification service |
-| Web interface | Experiment Studio, Function Explorer, Algorithm Explorer/Designer, Analytics, PSO Ablation, Provenance Center and Reports | Full localization, accessibility audit, advanced interactive diagnostics and broader experiment orchestration |
+| Web interface | Experiment Studio, Function Explorer, Algorithm Explorer/Designer, Engineering Optimization Lab, Analytics, PSO Ablation, Provenance Center and Reports | Full localization, accessibility audit, advanced interactive diagnostics and broader experiment orchestration |
 | Cross-platform runtime | One Python launcher for Windows, macOS and Linux; Python 3.10+ and Node.js 20+ required | Packaged standalone desktop installers and managed remote deployment |
-| Exports | Runs, convergence/diversity, summary and configuration CSV/JSON; ablation design; analytics JSON/Markdown; provenance manifests; integrity-checked PDF reports | Batch XLSX export, journal-specific figure/table templates, PDF/A and PAdES long-term signatures |
+| Exports | Runs, convergence/diversity, summary and configuration CSV/JSON; ablation design; analytics JSON/Markdown; engineering design JSON and provenance manifests; integrity-checked PDF reports | Batch XLSX export, journal-specific figure/table templates, PDF/A and PAdES long-term signatures |
 
 ### What this means in practice
 
@@ -121,7 +129,7 @@ It is intended for researchers and developers working in:
 - PSO, DE, GWO, WOA, ABC, GA and SA are transparent built-in implementations with unit and reproducibility tests; they still require independent cross-checking and careful protocol design before supporting publication-level claims.
 - Seventeen classical functions are executable through the Python registry.
 - CEC functions are exposed only through a separately installed third-party provider. The adapter checks provider optimum metadata when available, but MORP has not independently certified all CEC implementations or data files.
-- Engineering entries in `engineering/catalog.json` are marked **planned**; they are not executable problem implementations.
+- Six engineering models are executable through the Engineering registry and API. Two reference-scale regression points (pressure vessel and welded beam) are tested; the remaining formulations still require independent comparison with authoritative reference solutions before publication-grade claims.
 - The Function Explorer provides equation text, metadata, a 2D heatmap and an isometric 3D surface projection for the 17 built-in functions and active provider-backed functions. It is not a full-dimensional visualization.
 - The Algorithm Designer saves validated numerical parameter profiles for built-in algorithms that expose a safe parameter schema. It does not execute arbitrary user-supplied Python and does not create a new optimizer implementation by itself.
 - The Python launcher is cross-platform, but the application is still a local browser-based web app and requires Python 3.10+ and Node.js 20+.
@@ -397,7 +405,12 @@ This example verifies the current execution path. It is **not** a recommended ex
 | `POST` | `/api/v1/statistics/holm` | Apply Holm p-value adjustment |
 | `POST` | `/api/v1/experiments/ablation` | Start a controlled four-variant PSO component-ablation job |
 | `GET` | `/api/v1/analytics/jobs/{job_id}` | Generate aligned curves, ranks, paired tests and analysis artifacts for a completed job |
-| `GET` | `/api/v1/engineering/catalog` | Read the planned engineering catalog |
+| `GET` | `/api/v1/engineering/problems` | List built-in and saved custom engineering models |
+| `GET` | `/api/v1/engineering/problems/{problem_id}` | Inspect variables, objectives, constraints and references |
+| `GET` | `/api/v1/engineering/plugins` | Inspect engineering entry-point plugin diagnostics |
+| `POST` | `/api/v1/engineering/solve` | Run constrained single-objective engineering search |
+| `POST` | `/api/v1/engineering/multiobjective/run` | Run NSGA-II Pareto search |
+| `GET` / `POST` | `/api/v1/engineering/custom-problems` | List or save safe expression-based custom models |
 
 Interactive request schemas are available through the FastAPI OpenAPI page at `/docs`.
 
@@ -488,16 +501,9 @@ Each executable problem should document:
 - Original paper or authoritative source
 - Independent numerical tests
 
-The current catalog lists the following as **planned**, not executable:
+The v0.10.0 catalog now contains six executable formulations: Pressure Vessel, Tension/Compression Spring, Welded Beam, Three-Bar Truss, Cantilever Beam and Speed Reducer. The Welded Beam model exposes fabrication cost and tip deflection for NSGA-II. A safe custom-expression interface is also available.
 
-- Three-Bar Truss
-- Pressure Vessel
-- Tension-Compression Spring
-- Welded Beam
-- Speed Reducer
-- Rolling Bearing
-
-A problem should move from *planned* to *implemented* only after its equations and constraints are encoded. It should move to *validated* only after independent checks against reliable references.
+Implementation status is not the same as independent validation. Pressure Vessel and Welded Beam include reference-scale regression points; the other formulations still need independent comparison against authoritative implementations and published optimum tables. No engineering model should be described as fully validated until that work is complete.
 
 ---
 
@@ -510,11 +516,11 @@ The roadmap is intentionally ambitious, but each capability must be implemented 
 | 01 | Foundation | Stable problem model, algorithm contract, registries, test conventions |
 | 02 | Algorithm library | Original implementations, parameter metadata, equations, references, tests |
 | 03 | Benchmark library | Expanded classical functions and validated CEC providers |
-| 04 | Engineering library | Verified constrained mechanical and structural problems, then other domains |
+| 04 | Engineering library | Initial six-model constrained mechanical/structural catalog implemented in v0.10; independent validation and additional domains remain |
 | 05 | Experiment manager | Batch runs, seed management, NFE accounting, persistent raw results, progress and cancellation |
 | 06 | Statistical laboratory | Paired/independent designs, Friedman, post-hoc tests, corrections, effect sizes |
 | 07 | Research diagnostics | Convergence, diversity, ablation, sensitivity and parameter interaction analysis |
-| 08 | Multi-objective optimization | Pareto methods, benchmark suites and validated performance indicators |
+| 08 | Multi-objective optimization | NSGA-II is available for engineering models; additional Pareto methods, benchmark suites and validated performance indicators remain |
 | 09 | Research GUI | Algorithm and function explorers, experiment designer, comparisons and report studio |
 | 10 | Publication workflow | Reproducible reports, export bundles, documentation and versioned releases |
 

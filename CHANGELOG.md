@@ -6,6 +6,22 @@ MORP-File-ID: MORP-FILE-890AED548D8D944A
 
 # Changelog
 
+## 0.10.0 — Engineering Optimization Lab
+
+- Replaced the engineering roadmap placeholder with six executable constrained engineering design formulations.
+- Added real, integer, binary and stepped-discrete design-variable types with deterministic bound and grid repair.
+- Added explicit inequality/equality constraint semantics, per-constraint scales, raw residuals and normalized total violation.
+- Connected constrained engineering models to the existing optimizer registry through an inspectable penalty adapter.
+- Added static, adaptive and death-penalty constraint handling strategies.
+- Added NSGA-II with feasibility-first constraint domination, non-dominated sorting, crowding distance, simulated binary crossover and polynomial mutation.
+- Added a welded-beam cost-versus-tip-deflection multiobjective formulation.
+- Added a restricted mathematical-expression parser for user-defined engineering objectives and constraints; arbitrary Python execution is not permitted.
+- Added Engineering API endpoints for catalog discovery, problem detail, single-objective solving, Pareto search and persistent custom problems.
+- Added engineering result archives with SHA-256/Merkle provenance manifests.
+- Added the Engineering Optimization Lab GUI, constraint audit, Pareto visualization and custom problem editor.
+- Added regression and API tests for engineering formulas, variable repair, constraint evaluation, custom expression safety, solver integration and NSGA-II.
+- Recorded the heuristic and formulation limitations in the engineering documentation and release validation report.
+
 ## 0.9.0 — Algorithm & Benchmark Ecosystem
 
 - Expanded the built-in optimizer registry to eight methods: Random Search, PSO, DE/rand/1/bin, GWO, WOA, ABC, real-coded GA and SA.
