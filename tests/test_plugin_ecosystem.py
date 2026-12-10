@@ -17,7 +17,7 @@ from metaheuristic_lab.benchmarks.opfunu_provider import (
     load_opfunu_cec_benchmarks,
 )
 from metaheuristic_lab.benchmarks.cec_audit import run_cec_audit
-from metaheuristic_lab.benchmarks.registry import get_benchmark_registry
+from metaheuristic_lab.benchmarks.registry import get_benchmark_registry, get_benchmark_suite_status
 from metaheuristic_lab.core.problem import ContinuousProblem
 from metaheuristic_lab.core.result import OptimizationResult
 
@@ -174,3 +174,41 @@ def test_cec_audit_checks_reference_and_deterministic_probes(monkeypatch):
     assert report["status"] == "passed"
     assert report["summary"]["passed_function_count"] == 1
     assert report["functions"][0]["reference_vector_matches_f_global"] is True
+
+
+def test_cec_adapter_reports_partial_coverage_when_some_functions_are_skipped(monkeypatch):
+    fake = types.ModuleType("opfunu")
+    fake.__version__ = "test-version"
+
+    class F12017:
+        name = "F1: Compatible sphere"
+        lb = -10.0
+        ub = 10.0
+        f_global = 0.0
+
+        def __init__(self, ndim):
+            self.x_global = np.zeros(ndim)
+
+        def evaluate(self, x):
+            return float(np.dot(x, x))
+
+    class F22017:
+        def __init__(self, ndim):
+            raise ValueError("unsupported dimension for this function")
+
+    fake.get_functions_based_classname = lambda year: [F12017, F22017] if year == "2017" else []
+    monkeypatch.setitem(sys.modules, "opfunu", fake)
+
+    problems, diagnostics = load_opfunu_cec_benchmarks(5, years=(2017,))
+    assert list(problems) == ["CEC2017-F01"]
+    assert diagnostics[0]["status"] == "partial"
+    assert diagnostics[0]["function_count"] == 1
+    assert diagnostics[0]["discovered_count"] == 2
+    assert diagnostics[0]["skipped_count"] == 1
+
+    suites = get_benchmark_suite_status(5, cec_years=(2017,))
+    cec = next(item for item in suites if item["id"] == "cec-2017")
+    assert cec["status"] == "partial"
+    assert cec["is_executable"] is True
+    assert cec["function_count"] == 1
+    assert cec["skipped_count"] == 1

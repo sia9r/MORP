@@ -96,7 +96,7 @@ v0.9.0 expands the executable optimizer library to eight built-in methods: Rando
 
 The built-in classical suite now contains 17 executable functions, including Schwefel, Zakharov, Levy, Dixon–Price, Styblinski–Tang, Sum Squares, Bent Cigar, Discus, Salomon, Alpine 1, HappyCat and Elliptic in addition to the original five. Each function has an explicit domain, reference optimum and explorer metadata; the Dixon–Price, Schwefel and Styblinski–Tang reference vectors/values are calculated or checked against their implemented formula.
 
-The extension mechanism discovers third-party Python entry points in `morp.algorithms` and `morp.benchmarks`. The optional `morp[cec]` extra installs the separate `opfunu-core` provider for its documented CEC years: 2005, 2008, 2010, 2013, 2014, 2015, 2017, 2019, 2020, 2021 and 2022, subject to provider and dimension compatibility. Provider code/data are **not bundled** with MORP; the provider is GPL-3.0 and users must review its license and cite its source as applicable. The adapter checks provider-declared global values against supplied optimum vectors when available. Provider-backed CEC implementations remain identified as third-party and are not represented as MORP-authored or independently certified benchmark code.
+The extension mechanism discovers third-party Python entry points in `morp.algorithms` and `morp.benchmarks`. The one-click launcher offers to install the separate `opfunu-core` provider on first run (or it can be installed with `pip install -e ".[cec]"`). After approval, all provider-documented CEC years are selected in the Explorer by default: 2005, 2008, 2010, 2013, 2014, 2015, 2017, 2019, 2020, 2021 and 2022, subject to provider and dimension compatibility. Provider code/data are **not bundled** with MORP; the provider is GPL-3.0-only and users must review its license and cite its source as applicable. MORP's adapter currently exposes compatible continuous scalar single-objective functions, not every CEC track. The adapter checks provider-declared global values against supplied optimum vectors when available. Provider-backed CEC implementations remain identified as third-party and are not represented as MORP-authored or independently certified benchmark code.
 
 See [`docs/ALGORITHM_BENCHMARK_ECOSYSTEM_V0.9.md`](docs/ALGORITHM_BENCHMARK_ECOSYSTEM_V0.9.md) for the algorithms, classical functions, optional CEC provider, plugin contracts and scientific limitations. The executed checks and pending validations are recorded in [`docs/RELEASE_VALIDATION_V0.9.md`](docs/RELEASE_VALIDATION_V0.9.md).
 
@@ -151,7 +151,7 @@ MORP v1.0.0 is the first integrated release after the v0.20.0 Plugin Manager. It
 | Experiments and workflows | Preflight experiment matrix, multiple algorithms/benchmarks/dimensions, per-algorithm parameter schemas, background jobs, reusable workflow library and plugin activation manager | No distributed scheduler, collaborative cancellation, cloud multi-user workspace or universal workflow graph executor |
 | Statistics and research analysis | Paired Wilcoxon, Friedman, Holm adjustment, bootstrap intervals, paired effect sizes, sensitivity/tuning/interaction/ablation/robustness studies and run-level analytics | Inference remains protocol- and benchmark-dependent; cross-benchmark pooling is not automatically justified |
 | Reporting and provenance | ProofMark research PDF workflow, SHA-256 manifests, path-bound Merkle roots, optional Ed25519 signatures, release and engineering audits | Hosted transparency logs, PAdES/C2PA and long-term archival certification are not included |
-| Web workspace | Local React/TypeScript workspace, Experiment Studio, Workflow Library, Plugin Manager, analytics and shell localization/theme support | Persian localization is not complete across every scientific page; browser E2E and external CI are environment-dependent |
+| Web workspace | Local React/TypeScript workspace, Experiment Studio, Workflow Library, Plugin Manager, analytics and Persian RTL localization across the main scientific pages | Provider-authored descriptions and scientific identifiers may remain in their source language; full browser E2E and CI remain environment-dependent |
 
 ### Scientific and release interpretation
 
@@ -334,9 +334,9 @@ When MORP is ready, the browser opens at <http://127.0.0.1:5173>. API documentat
 
 For a manual/developer setup, create a virtual environment, install `python -m pip install -e ".[dev]"`, run `npm install` from `apps/web`, and then start with `python -m metaheuristic_lab`.
 
-### Optional: enable CEC benchmark suites
+### CEC benchmark suites — first-run setup
 
-The CEC provider is a separate GPL-3.0-only package and is not installed by the default MORP setup. If its license and redistribution terms are suitable for your environment, install it explicitly:
+The one-click launcher offers to install the separate OPFUNU-core GPL-3.0-only provider on first run, after displaying its license and supported coverage. Approve the prompt to install it into MORP's isolated `.venv`; if you decline or the download fails, MORP still starts without provider-backed CEC functions. The provider code is not vendored in the MORP source archive. Manual installation is available if you prefer:
 
 ```bash
 python -m pip install -e ".[cec]"

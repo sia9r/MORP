@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import importlib
+import importlib.metadata
 import os
 import shutil
 import signal
@@ -22,6 +24,8 @@ from pathlib import Path
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 MIN_PYTHON = (3, 10)
 MIN_NODE_MAJOR = 20
+CEC_PROVIDER_DISTRIBUTION = "opfunu-core"
+CEC_PROVIDER_VERSION = "2026.0"
 
 
 def _venv_python(project_root: Path = PROJECT_ROOT, *, windows: bool | None = None) -> Path:
@@ -196,6 +200,68 @@ def _ensure_frontend_dependencies(web_dir: Path) -> int:
     return 0
 
 
+
+def _cec_provider_ready() -> bool:
+    """Return true only when the pinned OPFUNU-core provider is importable."""
+    try:
+        installed_version = importlib.metadata.version(CEC_PROVIDER_DISTRIBUTION)
+        importlib.import_module("opfunu")
+        return installed_version == CEC_PROVIDER_VERSION
+    except (ImportError, importlib.metadata.PackageNotFoundError):
+        return False
+
+
+def _ensure_cec_provider(*, skip_install: bool = False) -> int:
+    """Offer the third-party GPL provider on first run; keep the MORP core independent."""
+    if _cec_provider_ready():
+        print(f"CEC provider ready: {CEC_PROVIDER_DISTRIBUTION} {CEC_PROVIDER_VERSION}.")
+        return 0
+
+    if skip_install:
+        print("CEC provider installation skipped by command-line option.")
+        return 0
+
+    print("\nMORP can enable its CEC benchmark catalog by installing OPFUNU-core.")
+    print(f"  Package: {CEC_PROVIDER_DISTRIBUTION}=={CEC_PROVIDER_VERSION}")
+    print("  Source:  https://pypi.org/project/opfunu-core/")
+    print("  License: GPL-3.0-only (third-party; not bundled in the MORP source archive)")
+    print("  Coverage: provider-documented CEC years 2005, 2008, 2010, 2013, 2014, 2015, 2017, 2019, 2020, 2021 and 2022.")
+    print("  MORP currently adapts compatible continuous, single-objective functions; this is not every CEC track.")
+
+    if not sys.stdin.isatty():
+        print("CEC provider not installed because this launch has no interactive terminal.")
+        print("Run MORP again from its launcher to approve the one-time provider installation.")
+        return 0
+
+    try:
+        answer = input("Install the CEC provider now? [Y/n]: ").strip().casefold()
+    except EOFError:
+        answer = "n"
+    if answer in {"n", "no"}:
+        print("CEC provider installation declined. MORP will start without provider-backed CEC functions.")
+        return 0
+
+    print("Installing the CEC provider into MORP's isolated Python environment...")
+    try:
+        completed = subprocess.run(
+            [sys.executable, "-m", "pip", "install", "-e", ".[cec]"],
+            cwd=PROJECT_ROOT,
+            check=False,
+        )
+    except OSError as exc:
+        print(f"Could not run the CEC provider installation: {exc}", file=sys.stderr)
+        print("MORP will continue without provider-backed CEC functions.", file=sys.stderr)
+        return 0
+
+    if completed.returncode != 0:
+        print("CEC provider installation failed. MORP will continue; provider-backed CEC functions remain unavailable.", file=sys.stderr)
+        return 0
+    if not _cec_provider_ready():
+        print("The CEC provider package was installed but could not be imported or its version did not match. MORP will continue without it.", file=sys.stderr)
+        return 0
+    print("CEC provider installed and verified.")
+    return 0
+
 def _wait_for_url(url: str, process: subprocess.Popen, timeout: float = 45.0) -> bool:
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
@@ -258,6 +324,7 @@ def main() -> int:
     parser.add_argument("--api-port", type=int, default=8000)
     parser.add_argument("--web-port", type=int, default=5173)
     parser.add_argument("--no-browser", action="store_true", help="Do not open a browser window")
+    parser.add_argument("--skip-cec-install", action="store_true", help="Skip the optional third-party CEC provider installation prompt")
     args = parser.parse_args()
 
     web_dir = PROJECT_ROOT / "apps" / "web"
@@ -275,6 +342,10 @@ def main() -> int:
     python_setup_result = _ensure_python_environment()
     if python_setup_result is not None:
         return python_setup_result
+
+    cec_setup_result = _ensure_cec_provider(skip_install=args.skip_cec_install)
+    if cec_setup_result != 0:
+        return cec_setup_result
 
     frontend_setup_result = _ensure_frontend_dependencies(web_dir)
     if frontend_setup_result != 0:

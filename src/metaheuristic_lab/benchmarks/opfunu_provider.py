@@ -321,7 +321,11 @@ def load_opfunu_cec_benchmarks(
 
         diagnostics.append({
             "suite": suite_name,
-            "status": "available" if loaded else "no_compatible_functions",
+            "status": (
+                "partial" if loaded and skipped
+                else "available" if loaded
+                else "no_compatible_functions"
+            ),
             "function_count": loaded,
             "discovered_count": len(classes),
             "skipped_count": len(skipped),

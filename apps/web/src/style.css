@@ -704,3 +704,34 @@ button:disabled{cursor:not-allowed}
 .theme-light .plugin-suite-details b{color:#29465d}
 .theme-light .plugin-install-hint{color:#95601e}
 @media(max-width:720px){.plugin-suite-grid{grid-template-columns:1fr}}
+
+/* Persian localization and RTL layout */
+html[lang="fa"], html[lang="fa"] body, html[lang="fa"] button,
+html[lang="fa"] input, html[lang="fa"] textarea, html[lang="fa"] select {
+  font-family: "Vazirmatn", Tahoma, "Segoe UI", sans-serif;
+}
+[dir="rtl"] .sidebar { border-right: 0; border-left: 1px solid #1d2c40; }
+[dir="rtl"] .nav-item { text-align: right; }
+[dir="rtl"] .nav-item.active { box-shadow: inset -2px 0 #68dfd0; }
+[dir="rtl"] .nav-live { margin-left: 0; margin-right: auto; }
+[dir="rtl"] .github-link svg:last-child { margin-left: 0; margin-right: auto; }
+[dir="rtl"] .sidebar-note { text-align: right; }
+[dir="rtl"] .page-content { text-align: right; }
+[dir="rtl"] .section-heading, [dir="rtl"] .page-title-row,
+[dir="rtl"] .panel-heading, [dir="rtl"] .workflow-actions,
+[dir="rtl"] .launch-row, [dir="rtl"] .topbar,
+[dir="rtl"] .topbar-leading, [dir="rtl"] .topbar-actions { direction: rtl; }
+[dir="rtl"] .breadcrumbs { direction: rtl; }
+[dir="rtl"] .nav-item, [dir="rtl"] .command-dialog-list button { flex-direction: row; }
+[dir="rtl"] .form-grid label, [dir="rtl"] .workflow-field,
+[dir="rtl"] .explorer-search, [dir="rtl"] .function-id-filter,
+[dir="rtl"] .dimension-control { text-align: right; }
+[dir="rtl"] .choice-copy, [dir="rtl"] .module-card,
+[dir="rtl"] .catalog-card, [dir="rtl"] .honesty-note { text-align: right; }
+[dir="rtl"] .choice-symbol { margin-right: auto; margin-left: 0; }
+[dir="rtl"] .suite-status-card > div { direction: rtl; }
+[dir="rtl"] .table-wrap { direction: rtl; }
+[dir="rtl"] .mono, [dir="rtl"] code, [dir="rtl"] pre,
+[dir="rtl"] .engineering-json, [dir="rtl"] .research-spec-editor { direction: ltr; text-align: left; }
+
+.suite-status-pill.partial { color: #f0c47a; border-color: #8a6935; background: #3a2b17; }

@@ -70,3 +70,67 @@ def test_python_and_frontend_manifests_include_launcher_dependencies():
     assert "@types/react" in package["devDependencies"]
     assert "@types/react-dom" in package["devDependencies"]
     assert (launcher.PROJECT_ROOT / "pyproject.toml").is_file()
+
+
+def test_cec_provider_ready_requires_pinned_distribution_and_import(monkeypatch):
+    monkeypatch.setattr(launcher.importlib.metadata, "version", lambda name: "2026.0")
+    monkeypatch.setattr(launcher.importlib, "import_module", lambda name: object())
+    assert launcher._cec_provider_ready() is True
+
+
+def test_cec_provider_install_uses_project_extra_after_user_approval(monkeypatch):
+    import builtins
+    import types
+
+    readiness = iter([False, True])
+    monkeypatch.setattr(launcher, "_cec_provider_ready", lambda: next(readiness))
+    monkeypatch.setattr(builtins, "input", lambda prompt: "y")
+
+    class InteractiveStdin:
+        @staticmethod
+        def isatty():
+            return True
+
+    monkeypatch.setattr(launcher.sys, "stdin", InteractiveStdin())
+    calls = []
+
+    def fake_run(command, **kwargs):
+        calls.append(command)
+        return types.SimpleNamespace(returncode=0)
+
+    monkeypatch.setattr(launcher.subprocess, "run", fake_run)
+    assert launcher._ensure_cec_provider() == 0
+    assert calls == [[launcher.sys.executable, "-m", "pip", "install", "-e", ".[cec]"]]
+
+
+def test_cec_provider_install_can_be_declined_without_blocking_morp(monkeypatch):
+    import builtins
+
+    monkeypatch.setattr(launcher, "_cec_provider_ready", lambda: False)
+    monkeypatch.setattr(builtins, "input", lambda prompt: "n")
+
+    class InteractiveStdin:
+        @staticmethod
+        def isatty():
+            return True
+
+    monkeypatch.setattr(launcher.sys, "stdin", InteractiveStdin())
+    monkeypatch.setattr(launcher.subprocess, "run", lambda *args, **kwargs: (_ for _ in ()).throw(AssertionError("must not install")))
+    assert launcher._ensure_cec_provider() == 0
+
+
+def test_cec_provider_install_failure_does_not_block_morp(monkeypatch):
+    import builtins
+    import types
+
+    monkeypatch.setattr(launcher, "_cec_provider_ready", lambda: False)
+    monkeypatch.setattr(builtins, "input", lambda prompt: "y")
+
+    class InteractiveStdin:
+        @staticmethod
+        def isatty():
+            return True
+
+    monkeypatch.setattr(launcher.sys, "stdin", InteractiveStdin())
+    monkeypatch.setattr(launcher.subprocess, "run", lambda *args, **kwargs: types.SimpleNamespace(returncode=1))
+    assert launcher._ensure_cec_provider() == 0

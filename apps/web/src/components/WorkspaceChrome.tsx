@@ -4,6 +4,7 @@
 // MORP-File-ID: MORP-FILE-UI-WORKSPACE-CHROME-V018
 
 import type { LucideIcon } from "lucide-react";
+import { tr, type AppLocale } from "../i18n";
 import {
   Activity, Atom, BrainCircuit, Boxes, ChevronRight, Command, Database, Github, Languages, Menu,
   Moon, Search, Sparkles, Sun, X,
@@ -38,8 +39,8 @@ export function WorkspaceSidebar({
     <aside className="sidebar" aria-label={locale === "fa" ? "ناوبری اصلی" : "Primary navigation"}>
       <div className="brand">
         <div className="brand-mark"><Atom size={22}/></div>
-        <div><b>MORP</b><small>OPTIMIZATION RESEARCH</small></div>
-        <button className="mobile-sidebar-close" onClick={onClose} aria-label="Close menu"><X size={18}/></button>
+        <div><b>MORP</b><small>{locale === "fa" ? "پژوهش بهینه‌سازی" : "OPTIMIZATION RESEARCH"}</small></div>
+        <button className="mobile-sidebar-close" onClick={onClose} aria-label={tr("Close menu", locale)}><X size={18}/></button>
       </div>
       <div className="workspace-chip"><span className="live-dot"/> {locale === "fa" ? "فضای کاری محلی" : "LOCAL WORKSPACE"} <span className="version">v{version}</span></div>
       <div className="nav-label">{locale === "fa" ? "فضای پژوهش" : "WORKSPACE"}</div>
@@ -48,7 +49,7 @@ export function WorkspaceSidebar({
           <button key={item.id} className={`nav-item ${activePage === item.id ? "active" : ""}`}
             onClick={() => onNavigate(item.id)} aria-current={activePage === item.id ? "page" : undefined} title={item.label}>
             <item.icon size={17} aria-hidden="true"/><span>{item.label}</span>
-            {item.live && <i className="nav-live" aria-label="Experiment running"/>}
+            {item.live && <i className="nav-live" aria-label={locale === "fa" ? "آزمایش در حال اجرا" : "Experiment running"}/> }
           </button>
         ))}
       </nav>
@@ -86,18 +87,18 @@ export function WorkspaceToolbar({
         <div className="breadcrumbs">MORP <ChevronRight size={13}/> <b>{pageLabel}</b></div>
       </div>
       <div className="topbar-actions">
-        <button className="command-trigger" onClick={onOpenPalette} aria-label="Open quick navigation">
+        <button className="command-trigger" onClick={onOpenPalette} aria-label={tr("Open quick navigation", locale)}>
           <Search size={14}/><span>{locale === "fa" ? "رفتن به بخش" : "Jump to"}</span><kbd>Ctrl K</kbd>
         </button>
         <button className="toolbar-icon-button" onClick={onToggleTheme}
-          title={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
-          aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}>
+          title={tr(theme === "dark" ? "Switch to light theme" : "Switch to dark theme", locale)}
+          aria-label={tr(theme === "dark" ? "Switch to light theme" : "Switch to dark theme", locale)}>
           {theme === "dark" ? <Sun size={16}/> : <Moon size={16}/>}
         </button>
-        <button className="toolbar-locale-button" onClick={onToggleLocale} title="Switch interface language">
+        <button className="toolbar-locale-button" onClick={onToggleLocale} title={tr("Switch interface language", locale)}>
           <Languages size={15}/><span>{locale === "en" ? "FA" : "EN"}</span>
         </button>
-        <div className={`api-status ${status === "API connected" ? "ok" : "offline"}`}><span/> {status}</div>
+        <div className={`api-status ${status === "API connected" ? "ok" : "offline"}`}><span/> {tr(status, locale)}</div>
       </div>
     </header>
   );
@@ -133,7 +134,7 @@ export function CommandPalette({
           {matches.map(item => <button key={item.id} onClick={() => onNavigate(item.id)}>
             <item.icon size={16}/><span>{item.label}</span><ChevronRight size={14}/>
           </button>)}
-          {matches.length === 0 && <p className="command-empty">{locale === "fa" ? "بخشی پیدا نشد." : "No matching workspace page."}</p>}
+          {matches.length === 0 && <p className="command-empty">{tr("No matching workspace page.", locale)}</p>}
         </div>
         <div className="command-dialog-footer"><span><Command size={12}/> Ctrl / ⌘ + K</span><span>{locale === "fa" ? "برای بستن Escape را بزنید" : "Esc to close"}</span></div>
       </section>
@@ -148,13 +149,13 @@ type OverviewMetricsProps = {
   job: { status: string; completed_runs: number; total_runs: number } | null;
 };
 
-export function OverviewMetrics({ algorithmCount, benchmarkCount, suiteCount, job }: OverviewMetricsProps) {
+export function OverviewMetrics({ algorithmCount, benchmarkCount, suiteCount, job, locale = "en" }: OverviewMetricsProps & { locale?: AppLocale }) {
   return (
-    <div className="overview-metrics" aria-label="Platform inventory">
-      <article><span><BrainCircuit size={15}/> REGISTERED ALGORITHMS</span><b>{algorithmCount}</b><small>Discoverable optimizers</small></article>
-      <article><span><Boxes size={15}/> EXECUTABLE FUNCTIONS</span><b>{benchmarkCount}</b><small>Loaded benchmark functions</small></article>
-      <article><span><Database size={15}/> BENCHMARK SUITES</span><b>{suiteCount}</b><small>Known suite providers</small></article>
-      <article><span><Activity size={15}/> CURRENT JOB</span><b>{job ? job.status.toUpperCase() : "READY"}</b><small>{job ? `${job.completed_runs}/${job.total_runs} runs completed` : "No active experiment selected"}</small></article>
+    <div className="overview-metrics" aria-label={tr("Platform inventory", locale)}>
+      <article><span><BrainCircuit size={15}/> {tr("REGISTERED ALGORITHMS", locale)}</span><b>{algorithmCount}</b><small>{tr("Discoverable optimizers", locale)}</small></article>
+      <article><span><Boxes size={15}/> {tr("EXECUTABLE FUNCTIONS", locale)}</span><b>{benchmarkCount}</b><small>{tr("Loaded benchmark functions", locale)}</small></article>
+      <article><span><Database size={15}/> {tr("BENCHMARK SUITES", locale)}</span><b>{suiteCount}</b><small>{tr("Known suite providers", locale)}</small></article>
+      <article><span><Activity size={15}/> {tr("CURRENT JOB", locale)}</span><b>{job ? tr(job.status, locale).toUpperCase() : tr("READY", locale)}</b><small>{job ? `${job.completed_runs}/${job.total_runs} ${locale === "fa" ? "اجرا تکمیل شد" : "runs completed"}` : tr("No active experiment selected", locale)}</small></article>
     </div>
   );
 }

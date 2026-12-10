@@ -18,7 +18,11 @@ MORP-File-ID: MORP-FILE-890AED548D8D944A
 - Maintenance follow-up: added the missing React 18 type packages required by the TypeScript JSX build.
 - Added Windows, macOS and Linux one-click launchers. The shared launcher creates a project-local Python environment, installs Python/npm dependencies on first launch or after manifest changes, waits for API/frontend readiness, opens the browser and stops service process trees on shutdown.
 - Updated release packaging to preserve executable permissions for shell-based launchers.
-- Validation of this maintenance update: 434 Python tests passed. The frontend dependency install/build could not be completed in the isolated build environment because npm registry DNS resolution was unavailable; verify `npm install` and `npm run build` on a network-enabled machine before publishing the refreshed release.
+- Added a first-run CEC provider offer to the one-click launcher. After explicit user approval, it installs the pinned OPFUNU-core provider into MORP's isolated `.venv` through the declared `cec` extra; the provider remains a separately downloaded GPL-3.0-only third-party package and is not vendored in the MORP archive.
+- The Benchmark & CEC Explorer now selects all provider-documented years by default (2005, 2008, 2010, 2013, 2014, 2015, 2017, 2019, 2020, 2021 and 2022). Suite diagnostics distinguish complete provider load from partial dimension/function compatibility; skipped functions are counted instead of being hidden behind a generic `available` status.
+- Expanded Persian localization from the workspace shell to the scientific pages, forms, status labels, chart controls, reports, analytics, engineering and research workspaces; added RTL layout adjustments while retaining English names for algorithms, identifiers and formulas.
+- Added `THIRD_PARTY_NOTICES.md` with OPFUNU-core licensing and citation details. CEC scope remains limited to provider-documented, compatible continuous scalar single-objective functions; this does not claim every CEC year or multiobjective/constrained/discrete track.
+- Python regression validation: 441 tests passed. TypeScript/TSX syntax transpilation passed for the changed frontend files. Full `npm install`/`npm run build`, a live first-run provider installation and live CEC catalog audit still require a network-enabled Windows environment before publishing.
 
 ## 0.20.0 — Plugin Ecosystem & Provider Manager
 

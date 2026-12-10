@@ -212,7 +212,7 @@ def get_benchmark_suite_status(
             "name": name,
             "family": "cec",
             "status": status,
-            "is_executable": status == "available",
+            "is_executable": status in {"available", "partial"},
             "function_count": int(diagnostic.get("function_count", 0)),
             "discovered_count": int(diagnostic.get("discovered_count", 0)),
             "skipped_count": int(diagnostic.get("skipped_count", 0)),

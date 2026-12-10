@@ -28,7 +28,7 @@ def test_quick_switcher_supports_keyboard_open_enter_and_escape():
 def test_navigation_exposes_current_page_and_accessible_controls():
     assert 'aria-current={activePage === item.id ? "page" : undefined}' in CHROME
     assert 'aria-label={locale === "fa" ? "ناوبری اصلی" : "Primary navigation"}' in CHROME
-    assert 'aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}' in CHROME
+    assert 'aria-label={tr(theme === "dark" ? "Switch to light theme" : "Switch to dark theme", locale)}' in CHROME
 
 
 def test_mobile_navigation_is_an_off_canvas_drawer_with_backdrop():
@@ -59,3 +59,20 @@ def test_workspace_chrome_is_extracted_into_reusable_components():
     assert 'export function CommandPalette' in CHROME
     assert 'export function OverviewMetrics' in CHROME
     assert 'from "./components/WorkspaceChrome"' in APP
+
+
+def test_persian_translation_covers_scientific_workspaces_and_rtl_layout():
+    I18N = (ROOT / "apps/web/src/i18n.ts").read_text(encoding="utf-8")
+    assert "localizeNode(appContent, locale)" in APP
+    assert '"Choose algorithms": "انتخاب الگوریتم‌ها"' in I18N
+    assert '"Benchmark & CEC": "بنچمارک و CEC"' in I18N
+    assert '"Statistical Lab": "آزمایشگاه آمار"' in I18N
+    assert '[dir="rtl"] .page-content' in CSS
+    assert 'html[lang="fa"]' in CSS
+
+
+def test_cec_catalog_years_are_selected_by_default_and_partial_status_is_visible():
+    assert 'const DEFAULT_CEC_YEARS = [2005, 2008, 2010, 2013, 2014, 2015, 2017, 2019, 2020, 2021, 2022]' in APP
+    assert '["classical", ...DEFAULT_CEC_YEARS.map(year => `cec-${year}`)]' in APP
+    assert 'suite.status === "partial"' in APP
+    assert 'item.status === "partial"' in APP

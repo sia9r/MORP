@@ -124,7 +124,7 @@ def test_benchmark_suite_status_reports_optional_cec_providers():
     }
     assert all(
         item["status"] in {
-            "not_installed", "available", "no_compatible_functions", "error", "incompatible"
+            "not_installed", "available", "partial", "no_compatible_functions", "error", "incompatible"
         }
         for item in suites[1:]
     )

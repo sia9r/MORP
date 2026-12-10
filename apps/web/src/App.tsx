@@ -4,6 +4,7 @@
 // MORP-File-ID: MORP-FILE-583E6388855EF5C3
 
 import { useEffect, useMemo, useState } from "react";
+import { localizeNode, tr } from "./i18n";
 import {
   Activity, Atom, BarChart3, Boxes, BrainCircuit, Check, Database,
   CheckCircle2, ChevronRight, CircleDot, Clock3, Download, FlaskConical,
@@ -77,7 +78,7 @@ type CecCatalog = {
   provider: { available: boolean; distribution: string; version: string; license: string };
   selected_years: number[]; functions: Benchmark[]; tracks: string[];
   track_metadata_available: boolean; track_note: string;
-  diagnostics: { suite: string; status: string; function_count: number; message?: string }[];
+  diagnostics: { suite: string; status: string; function_count: number; discovered_count?: number; skipped_count?: number; message?: string }[];
 };
 type Meta = { name: string; author: string; version: string };
 type ProvenanceManifest = {
@@ -271,6 +272,7 @@ const viewLabelsFa: Record<View, string> = {
   Statistics: "تحلیل آماری", Analytics: "تحلیل نتایج", Ablation: "تحلیل مؤلفه‌ها",
   Reports: "گزارش‌های پژوهشی", Provenance: "منشأ و تمامیت", Workflows: "کتابخانه گردش‌کارها", Plugins: "مدیریت افزونه‌ها",
 };
+const DEFAULT_CEC_YEARS = [2005, 2008, 2010, 2013, 2014, 2015, 2017, 2019, 2020, 2021, 2022] as const;
 const API = "/api/v1";
 
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
@@ -321,9 +323,9 @@ function heatColor(value: number, min: number, max: number): string {
 }
 
 function FunctionPlot({
-  surface, mode, compact = false,
+  surface, mode, compact = false, locale = "en",
 }: {
-  surface: SurfaceData; mode: "heatmap" | "surface"; compact?: boolean;
+  surface: SurfaceData; mode: "heatmap" | "surface"; compact?: boolean; locale?: "en" | "fa";
 }) {
   const [rotation, setRotation] = useState(34);
   const rows = surface.z_grid.length;
@@ -332,7 +334,7 @@ function FunctionPlot({
   const min = flat.length ? Math.min(...flat) : 0;
   const max = flat.length ? Math.max(...flat) : 1;
 
-  if (!rows || !cols) return <div className="plot-empty">No surface data available.</div>;
+  if (!rows || !cols) return <div className="plot-empty">{tr("No surface data available.", locale)}</div>;
 
   if (mode === "heatmap") {
     const width = 480;
@@ -342,7 +344,7 @@ function FunctionPlot({
     return (
       <div className={`function-plot ${compact ? "compact" : ""}`}>
         <svg viewBox={`0 0 ${width} ${height}`} role="img"
-          aria-label={`${surface.name} two-dimensional objective landscape`}>
+          aria-label={`${surface.name} ${locale === "fa" ? "چشم‌انداز دوبعدی تابع هدف" : "two-dimensional objective landscape"}`}>
           <rect width={width} height={height} rx="8" fill="#0b1623"/>
           {surface.z_grid.map((line, j) => line.map((value, i) => (
             <rect key={`${i}-${j}`} x={i * cellW} y={height - (j + 1) * cellH}
@@ -354,8 +356,8 @@ function FunctionPlot({
           <text x="8" y="16" fill="#d9e8ef" fontSize="10">x₂</text>
           <text x="455" y="258" fill="#d9e8ef" fontSize="10">x₁</text>
         </svg>
-        <div className="plot-legend"><span>Lower objective</span><i/><span>Higher objective</span></div>
-        {!compact && <div className="plot-range">Plot window: [{fmt(surface.plot_bounds[0], 3)}, {fmt(surface.plot_bounds[1], 3)}] · min {fmt(min, 5)} · max {fmt(max, 5)}</div>}
+        <div className="plot-legend"><span>{tr("Lower objective", locale)}</span><i/><span>{tr("Higher objective", locale)}</span></div>
+        {!compact && <div className="plot-range">{tr("Plot window:", locale)} [{fmt(surface.plot_bounds[0], 3)}, {fmt(surface.plot_bounds[1], 3)}] · {tr("min", locale)} {fmt(min, 5)} · {tr("max", locale)} {fmt(max, 5)}</div>}
       </div>
     );
   }
@@ -395,7 +397,7 @@ function FunctionPlot({
   return (
     <div className={`function-plot ${compact ? "compact" : ""}`}>
       <svg viewBox={`0 0 ${width} ${height}`} role="img"
-        aria-label={`${surface.name} three-dimensional objective surface`}>
+        aria-label={`${surface.name} ${locale === "fa" ? "سطح سه‌بعدی تابع هدف" : "three-dimensional objective surface"}`}>
         <rect width={width} height={height} rx="8" fill="#0b1623"/>
         {polygons}
         <path d="M55 247 L430 247" stroke="#7894a4" strokeWidth="1"/>
@@ -405,23 +407,24 @@ function FunctionPlot({
         <text x="244" y="278" fill="#8da7b7" fontSize="10" textAnchor="middle">x₂ · isometric projection</text>
       </svg>
       {!compact && <label className="rotation-control">
-        <span>Rotate surface</span>
+        <span>{tr("Rotate surface", locale)}</span>
         <input type="range" min={0} max={90} value={rotation}
           onChange={event => setRotation(Number(event.target.value))}/>
         <b>{rotation}°</b>
       </label>}
-      {!compact && <div className="plot-range">Log-scaled height for visibility · raw objective values are retained in the API.</div>}
+      {!compact && <div className="plot-range">{tr("Log-scaled height for visibility · raw objective values are retained in the API.", locale)}</div>}
     </div>
   );
 }
 
 
 function MetricLineChart({
-  title, subtitle, series, yLabel,
+  title, subtitle, series, yLabel, locale = "en",
 }: {
   title: string;
   subtitle: string;
   yLabel: string;
+  locale?: "en" | "fa";
   series: { label: string; values: { x: number; y: number; lower?: number | null; upper?: number | null }[] }[];
 }) {
   const width = 760;
@@ -433,7 +436,7 @@ function MetricLineChart({
   const values = series.flatMap(item => item.values.map(point => point.y)).filter(Number.isFinite);
   const xValues = series.flatMap(item => item.values.map(point => point.x)).filter(Number.isFinite);
   if (!values.length || !xValues.length) {
-    return <div className="analytics-chart panel"><h3>{title}</h3><p>{subtitle}</p><div className="plot-empty">No data available for this chart.</div></div>;
+    return <div className="analytics-chart panel"><h3>{title}</h3><p>{subtitle}</p><div className="plot-empty">{tr("No data available for this chart.", locale)}</div></div>;
   }
   let minY = Math.min(...values);
   let maxY = Math.max(...values);
@@ -504,13 +507,14 @@ export default function App() {
   const [algorithms, setAlgorithms] = useState<Algorithm[]>([]);
   const [benchmarks, setBenchmarks] = useState<Benchmark[]>([]);
   const [benchmarkSuites, setBenchmarkSuites] = useState<BenchmarkSuite[]>([]);
-  const [selectedSuites, setSelectedSuites] = useState<string[]>(["classical"]);
+  const [selectedSuites, setSelectedSuites] = useState<string[]>(["classical", ...DEFAULT_CEC_YEARS.map(year => `cec-${year}`)]);
   const [benchmarkTagDefinitions, setBenchmarkTagDefinitions] = useState<BenchmarkTagDefinition[]>([]);
   const [benchmarkTagFilters, setBenchmarkTagFilters] = useState<string[]>([]);
   const [benchmarkTrackFilters, setBenchmarkTrackFilters] = useState<string[]>([]);
   const [functionIdFilter, setFunctionIdFilter] = useState("");
   const [catalogLoading, setCatalogLoading] = useState(false);
   const [catalogError, setCatalogError] = useState("");
+  const [catalogNotice, setCatalogNotice] = useState("");
   const [catalogInitialized, setCatalogInitialized] = useState(false);
 
   const [selectedAlgorithms, setSelectedAlgorithms] = useState<string[]>([]);
@@ -755,6 +759,7 @@ export default function App() {
     const loadCatalog = async () => {
       setCatalogLoading(true);
       setCatalogError("");
+      setCatalogNotice("");
       try {
         const [base, suites, tagCatalog] = await Promise.all([
           api<Benchmark[]>(`/benchmarks?dimension=${dimension}&include_cec=false`),
@@ -773,11 +778,17 @@ export default function App() {
           const cec = await api<CecCatalog>(`/cec/catalog?${params.toString()}`);
           if (!alive) return;
           cecFunctions = cec.functions;
-          const unavailable = cec.diagnostics.filter(item => item.status !== "available");
+          const providerErrors = cec.diagnostics.filter(item => ["error", "incompatible"].includes(item.status));
+          const coverageNotices = cec.diagnostics.filter(item => ["partial", "no_compatible_functions"].includes(item.status));
           if (!cec.provider.available) {
-            setCatalogError('CEC provider is not installed. Install the optional extra with: pip install "morp[cec]". CEC years remain selectable, but no functions can be executed until the provider is available.');
-          } else if (unavailable.length) {
-            setCatalogError(unavailable.map(item => `${item.suite}: ${item.status} (${item.message || "no compatible functions"})`).join(" · "));
+            setCatalogError('CEC provider is not installed. Use the MORP launcher and accept the one-time OPFUNU-core installation prompt.');
+          } else if (providerErrors.length) {
+            setCatalogError(providerErrors.map(item => `${item.suite}: ${item.status} (${item.message || "provider error"})`).join(" · "));
+          }
+          if (coverageNotices.length) {
+            setCatalogNotice(coverageNotices.map(item => item.status === "partial"
+              ? `${item.suite}: ${item.function_count} loaded, ${item.skipped_count || 0} skipped for this dimension.`
+              : `${item.suite}: no_compatible_functions (${item.message || `${item.discovered_count || 0} functions discovered`})`).join(" · "));
           }
         }
         const all = [...base, ...cecFunctions];
@@ -1480,7 +1491,7 @@ export default function App() {
       })),
   }));
 
-  return (
+  const appContent = (
     <div className={`app-shell ${theme === "light" ? "theme-light" : ""} ${mobileNavOpen ? "nav-open" : ""}`} data-theme={theme} dir={locale === "fa" ? "rtl" : "ltr"}>
       {mobileNavOpen && <button className="mobile-nav-backdrop" aria-label="Close navigation" onClick={() => setMobileNavOpen(false)}/>}
       <WorkspaceSidebar navItems={navItems} activePage={view} locale={locale}
@@ -1505,7 +1516,7 @@ export default function App() {
           <div className="eyebrow">SCIENTIFIC COMPUTING ENVIRONMENT / V1.0.0</div>
           <div className="page-title-row"><div><h1>{meta.name} <span>Research Platform</span></h1><p className="lead">Design algorithms. Build controlled experiments. Inspect search behavior. Evaluate evidence.</p></div><button className="primary-button" onClick={() => setView("Experiments")}><Play size={16}/> Open Experiment Studio</button></div>
           <OverviewMetrics algorithmCount={algorithms.length} benchmarkCount={benchmarks.length}
-            suiteCount={benchmarkSuites.length} job={job}/>
+            suiteCount={benchmarkSuites.length} job={job} locale={locale}/>
           <div className="hero-panel"><div className="hero-copy"><span className="hero-tag"><Zap size={13}/> EXPERIMENT ANALYTICS IS LIVE</span><h2>From algorithm idea<br/>to <em>reproducible evidence.</em></h2><p>Run controlled experiments, compare convergence and population spread, inspect paired statistical tests, and perform PSO component ablations.</p><button className="hero-link" onClick={() => setView("Experiments")}>Configure an experiment <ChevronRight size={16}/></button></div><div className="hero-visual"><div className="orbit orbit-a"/><div className="orbit orbit-b"/><div className="orbit-core"><Atom size={54}/></div><span className="orbit-node node-a"/><span className="orbit-node node-b"/><span className="orbit-node node-c"/></div></div>
           <div className="section-heading"><div><small>PLATFORM SNAPSHOT</small><h3>Research modules</h3></div><span>Modular · Extensible · Reproducible</span></div>
           <div className="module-grid">
@@ -1557,12 +1568,12 @@ export default function App() {
           {pluginError && <div className="error-banner">{pluginError}</div>}
           {pluginRecords.length === 0 && !pluginLoading && <div className="panel empty-workflows"><div className="empty-icon"><Plug size={24}/></div><b>{locale === "fa" ? "افزونه شخص ثالثی شناسایی نشد" : "No third-party plugins discovered"}</b><p>{locale === "fa" ? "یک بسته Python دارای یکی از Entry Pointهای پشتیبانی‌شده MORP نصب کنید و سپس فهرست را بازخوانی کنید." : "Install a Python package that declares one of MORP's supported entry-point groups, then refresh this inventory."}</p></div>}
           <div className="plugin-card-list">{pluginRecords.map(plugin => <article className="panel plugin-card" key={plugin.id}>
-            <div className="plugin-card-main"><div className="plugin-icon"><Plug size={18}/></div><div className="plugin-card-copy"><div className="plugin-title-line"><h3>{plugin.name}</h3><span className={`plugin-state ${plugin.enabled ? "enabled" : "disabled"}`}>{locale === "fa" ? (plugin.enabled ? "فعال" : "غیرفعال") : (plugin.enabled ? "ENABLED" : "DISABLED")}</span></div><p>{plugin.summary || plugin.entry_point}</p><div className="plugin-metadata"><span>{plugin.kind}</span><span>{plugin.distribution || "Unknown distribution"}{plugin.version ? ` · ${plugin.version}` : ""}</span><span>{plugin.license || "License not declared"}</span></div><small className="plugin-entry-point">{plugin.entry_point_group} → {plugin.entry_point}</small></div></div>
+            <div className="plugin-card-main"><div className="plugin-icon"><Plug size={18}/></div><div className="plugin-card-copy"><div className="plugin-title-line"><h3>{plugin.name}</h3><span className={`plugin-state ${plugin.enabled ? "enabled" : "disabled"}`}>{locale === "fa" ? (plugin.enabled ? "فعال" : "غیرفعال") : (plugin.enabled ? "ENABLED" : "DISABLED")}</span></div><p>{tr(plugin.summary || plugin.entry_point, locale)}</p><div className="plugin-metadata"><span>{tr(plugin.kind, locale)}</span><span>{plugin.distribution || "Unknown distribution"}{plugin.version ? ` · ${plugin.version}` : ""}</span><span>{plugin.license || "License not declared"}</span></div><small className="plugin-entry-point">{plugin.entry_point_group} → {plugin.entry_point}</small></div></div>
             <div className="plugin-card-actions"><button className={plugin.enabled ? "danger-ghost-button" : "primary-button small-button"} disabled={pluginBusyId === plugin.id} onClick={() => setPluginActivation(plugin)}>{pluginBusyId === plugin.id ? <RefreshCw size={13} className="spin"/> : <Plug size={13}/>} {locale === "fa" ? (plugin.enabled ? "غیرفعال‌سازی" : "فعال‌سازی") : (plugin.enabled ? "Disable" : "Enable")}</button></div>
           </article>)}</div>
           <div className="section-heading plugin-provider-heading"><div><small>{locale === "fa" ? "وضعیت ارائه‌دهنده‌ها" : "PROVIDER AVAILABILITY"}</small><h3>{locale === "fa" ? "مجموعه‌های بنچمارک و CEC" : "Benchmark & CEC Providers"}</h3></div><span className="workflow-count">{pluginSuites.length} {locale === "fa" ? "مجموعه شناسایی‌شده" : "DISCOVERED SUITES"}</span></div>
           <div className="plugin-suite-grid">{pluginSuites.map(suite => <article className="panel plugin-suite-card" key={suite.id}>
-            <div className="plugin-suite-top"><b>{suite.name}</b><span className={`plugin-state ${suite.is_executable ? "enabled" : "disabled"}`}>{locale === "fa" ? (suite.is_executable ? "قابل اجرا" : suite.status === "not_installed" ? "نصب نشده" : suite.status) : (suite.is_executable ? "EXECUTABLE" : suite.status.toUpperCase())}</span></div>
+            <div className="plugin-suite-top"><b>{suite.name}</b><span className={`plugin-state ${suite.is_executable ? "enabled" : "disabled"}`}>{locale === "fa" ? (suite.is_executable ? "قابل اجرا" : suite.status === "not_installed" ? "نصب نشده" : tr(suite.status, locale)) : (suite.is_executable ? "EXECUTABLE" : suite.status.toUpperCase())}</span></div>
             <div className="plugin-suite-details"><span><b>{suite.function_count}</b> {locale === "fa" ? "تابع" : "functions"}</span><span>{suite.provider}{suite.provider_version ? ` · ${suite.provider_version}` : ""}</span><span>{suite.license_note}</span></div>
             {!suite.is_executable && suite.install_hint && <small className="plugin-install-hint">{suite.install_hint}</small>}
           </article>)}</div>
@@ -1577,12 +1588,12 @@ export default function App() {
             <div className="studio-main">
               <div className="panel selection-panel">
                 <div className="panel-heading"><div><span className="step">01</span><div><h3>Choose algorithms</h3><p>Select one or more registered optimizers.</p></div></div><div className="selection-actions"><button onClick={() => { setExperimentPlan(null); setSelectedAlgorithms(algorithms.map(x => x.id)); }}>Select all</button><button onClick={() => { setExperimentPlan(null); setSelectedAlgorithms([]); }}>Clear</button></div></div>
-                <div className="choice-grid algorithms-grid">{algorithms.map(a => <label key={a.id} className={`choice-card ${selectedAlgorithms.includes(a.id) ? "checked" : ""}`}><input type="checkbox" checked={selectedAlgorithms.includes(a.id)} onChange={() => toggle(a.id, selectedAlgorithms, setSelectedAlgorithms)}/><span className="custom-check"><Check size={12}/></span><span className="choice-copy"><b>{a.display_name || a.name}</b><small>{a.family} · {a.role}{a.is_custom ? " · CUSTOM PROFILE" : ""}</small><em>{a.description}</em></span><BrainCircuit size={17} className="choice-symbol"/></label>)}</div>
+                <div className="choice-grid algorithms-grid">{algorithms.map(a => <label key={a.id} className={`choice-card ${selectedAlgorithms.includes(a.id) ? "checked" : ""}`}><input type="checkbox" checked={selectedAlgorithms.includes(a.id)} onChange={() => toggle(a.id, selectedAlgorithms, setSelectedAlgorithms)}/><span className="custom-check"><Check size={12}/></span><span className="choice-copy"><b>{a.display_name || a.name}</b><small>{tr(a.family, locale)} · {tr(a.role, locale)}{a.is_custom ? (locale === "fa" ? " · پروفایل سفارشی" : " · CUSTOM PROFILE") : ""}</small><em>{tr(a.description, locale)}</em></span><BrainCircuit size={17} className="choice-symbol"/></label>)}</div>
               </div>
 
               <div className="panel selection-panel">
                 <div className="panel-heading"><div><span className="step">02</span><div><h3>Choose benchmarks</h3><p>All functions are instantiated at the selected dimension.</p></div></div><div className="selection-actions"><button onClick={() => { setExperimentPlan(null); setSelectedBenchmarks(benchmarks.map(x => x.name)); }}>Select all</button><button onClick={() => { setExperimentPlan(null); setSelectedBenchmarks([]); }}>Clear</button></div></div>
-                <div className="choice-grid benchmark-grid">{benchmarks.map(b => <label key={b.name} className={`choice-card benchmark-choice ${selectedBenchmarks.includes(b.name) ? "checked" : ""}`}><input type="checkbox" checked={selectedBenchmarks.includes(b.name)} onChange={() => toggle(b.name, selectedBenchmarks, setSelectedBenchmarks)}/><span className="custom-check"><Check size={12}/></span><span className="choice-copy"><b>{b.name}</b><small>{b.family}</small><em>Bounds: [{String(b.lower_bound)}, {String(b.upper_bound)}] · f*: {fmt(b.optimum, 4)}</em></span><Target size={17} className="choice-symbol"/></label>)}</div>
+                <div className="choice-grid benchmark-grid">{benchmarks.map(b => <label key={b.name} className={`choice-card benchmark-choice ${selectedBenchmarks.includes(b.name) ? "checked" : ""}`}><input type="checkbox" checked={selectedBenchmarks.includes(b.name)} onChange={() => toggle(b.name, selectedBenchmarks, setSelectedBenchmarks)}/><span className="custom-check"><Check size={12}/></span><span className="choice-copy"><b>{b.name}</b><small>{tr(b.family, locale)}</small><em>Bounds: [{String(b.lower_bound)}, {String(b.upper_bound)}] · f*: {fmt(b.optimum, 4)}</em></span><Target size={17} className="choice-symbol"/></label>)}</div>
               </div>
 
               <div className="panel config-panel">
@@ -1605,7 +1616,7 @@ export default function App() {
                   const selected = algorithms.find(item => item.id === id);
                   if (!selected?.parameters?.length) return null;
                   return <details className="builder-parameter-item" key={id}>
-                    <summary><b>{selected.display_name || selected.name}</b><span>{selected.parameters.length} parameters · {selected.family}</span></summary>
+                    <summary><b>{selected.display_name || selected.name}</b><span>{selected.parameters.length} {locale === "fa" ? "پارامتر" : "parameters"} · {tr(selected.family, locale)}</span></summary>
                     <div className="form-grid">{selected.parameters.map(parameter => {
                       const value = experimentParameterDraft[id]?.[parameter.key] ?? parameter.value ?? parameter.default;
                       const update = (next: number | boolean | string) => {
@@ -1614,7 +1625,7 @@ export default function App() {
                           ...current, [id]: { ...(current[id] || {}), [parameter.key]: next },
                         }));
                       };
-                      return <label key={`${id}-${parameter.key}`}>{parameter.label}
+                      return <label key={`${id}-${parameter.key}`}>{tr(parameter.label, locale)}
                         {parameter.type === "boolean" ? <input type="checkbox" checked={Boolean(value)} onChange={event => update(event.target.checked)}/>
                           : parameter.type === "select" ? <select value={String(value)} onChange={event => update(parameter.options?.find(option => String(option) === event.target.value) ?? event.target.value)}>
                             {(parameter.options || []).map(option => <option key={String(option)} value={String(option)}>{String(option)}</option>)}
@@ -1622,7 +1633,7 @@ export default function App() {
                           : parameter.type === "string" ? <input type="text" value={String(value)} onChange={event => update(event.target.value)}/>
                           : <input type="number" min={parameter.min} max={parameter.max} step={parameter.step || (parameter.type === "integer" ? 1 : 0.01)}
                             value={Number(value)} onChange={event => update(event.target.value === "" ? Number(parameter.default) : Number(event.target.value))}/>}
-                        <small>{parameter.description}</small>
+                        <small>{tr(parameter.description, locale)}</small>
                       </label>;
                     })}</div>
                   </details>;
@@ -1632,7 +1643,7 @@ export default function App() {
               <div className="launch-row"><div><b>{selectedRunCount.toLocaleString()} total runs</b><small>{selectedAlgorithms.length} algorithms × {selectedBenchmarks.length} functions × {selectedDimensions.length} dimensions × {runs} runs</small></div><div className="launch-actions"><button className="ghost-button" disabled={planLoading || !selectedRunCount} onClick={previewExperiment}>{planLoading ? <RefreshCw size={15} className="spin"/> : <ClipboardCheck size={15}/>} Preview matrix</button><button className="primary-button launch-button" disabled={starting || !!isActive || !selectedRunCount || !experimentName.trim()} onClick={startExperiment}>{starting ? <RefreshCw size={16} className="spin"/> : <Play size={16}/>} {starting ? "Starting…" : isActive ? "Experiment running" : "Launch experiment"}</button></div></div>
               {experimentPlan && <div className="panel matrix-preview"><div className="section-heading results-heading"><div><small>SERVER-VALIDATED EXPERIMENT DESIGN</small><h3>Experiment matrix</h3></div><span className={experimentPlan.is_valid ? "plan-valid" : "plan-invalid"}>{experimentPlan.is_valid ? "COMPATIBLE" : "NEEDS ATTENTION"}</span></div>
                 <div className="matrix-metrics"><div><b>{experimentPlan.counts.matrix_cells}</b><small>matrix cells</small></div><div><b>{experimentPlan.counts.total_runs.toLocaleString()}</b><small>total runs</small></div><div><b>{experimentPlan.counts.aggregate_nfe_budget.toLocaleString()}</b><small>aggregate NFE budget</small></div><div><b>{experimentPlan.counts.incompatible_cells}</b><small>incompatible cells</small></div></div>
-                <div className="matrix-cell-list">{experimentPlan.matrix.slice(0, 12).map((cell, index) => <div className="matrix-cell" key={`${cell.algorithm_id}-${cell.benchmark}-${cell.dimension}-${index}`}><span className={cell.status === "ready" ? "matrix-ready" : "matrix-incompatible"}>{cell.status}</span><b>{cell.algorithm_id}</b><span>{cell.benchmark}</span><small>D={cell.dimension}</small></div>)}</div>
+                <div className="matrix-cell-list">{experimentPlan.matrix.slice(0, 12).map((cell, index) => <div className="matrix-cell" key={`${cell.algorithm_id}-${cell.benchmark}-${cell.dimension}-${index}`}><span className={cell.status === "ready" ? "matrix-ready" : "matrix-incompatible"}>{tr(cell.status, locale)}</span><b>{cell.algorithm_id}</b><span>{cell.benchmark}</span><small>D={cell.dimension}</small></div>)}</div>
                 {experimentPlan.matrix.length > 12 && <p className="table-note">Showing 12 of {experimentPlan.matrix.length} matrix cells. The complete matrix is returned by the server-side plan response.</p>}
                 {experimentPlan.issues.length > 0 && <ul className="matrix-issues">{experimentPlan.issues.slice(0, 5).map((issue, index) => <li key={index}>{issue.reasons.join(" ")}</li>)}</ul>}
                 <p className="table-note">{experimentPlan.execution_note}</p>
@@ -1647,7 +1658,7 @@ export default function App() {
                 {job && <>
                   <div className="progress-number">{fmt(job.progress_percent, 1)}<small>%</small></div>
                   <div className="progress-track"><div className="progress-fill" style={{width: `${Math.min(100, job.progress_percent)}%`}}/></div>
-                  <div className="progress-caption"><span>{job.completed_runs} / {job.total_runs} runs completed</span><b>{job.status}</b></div>
+                  <div className="progress-caption"><span>{job.completed_runs} / {job.total_runs} {locale === "fa" ? "اجرا تکمیل شد" : "runs completed"}</span><b>{tr(job.status, locale)}</b></div>
                   <div className="monitor-divider"/>
                   <div className="metric-row"><span>Algorithm</span><b>{job.current_algorithm || "—"}</b></div>
                   <div className="metric-row"><span>Benchmark</span><b>{job.current_function || "—"}</b></div>
@@ -1700,7 +1711,7 @@ export default function App() {
                       setProfileError("");
                     }}>
                     <span className="algorithm-library-icon"><BrainCircuit size={16}/></span>
-                    <span><b>{item.display_name || item.name}</b><small>{item.family} · {item.base_algorithm}</small></span>
+                    <span><b>{item.display_name || item.name}</b><small>{tr(item.family, locale)} · {item.base_algorithm}</small></span>
                     {item.is_custom && <em>PROFILE</em>}
                   </button>
                 ))}
@@ -1717,7 +1728,7 @@ export default function App() {
                   <div>
                     <span className="algorithm-kicker">{selectedAlgorithm.family.toUpperCase()} / {selectedAlgorithm.base_algorithm}</span>
                     <h2>{selectedAlgorithm.display_name || selectedAlgorithm.name}</h2>
-                    <p>{selectedAlgorithm.description}</p>
+                    <p>{tr(selectedAlgorithm.description, locale)}</p>
                   </div>
                   <span className={`algorithm-status ${selectedAlgorithm.is_custom ? "custom" : ""}`}>
                     {selectedAlgorithm.is_custom ? "LOCAL PROFILE" : "IMPLEMENTED"}
@@ -1765,7 +1776,7 @@ export default function App() {
                       const value = algorithmDraft[parameter.key] ?? parameter.value;
                       const update = (next: number | boolean | string) => setAlgorithmDraft(current => ({ ...current, [parameter.key]: next }));
                       return <label className="parameter-field" key={parameter.key}>
-                        <span><b>{parameter.label}</b><em>{parameter.key}</em></span>
+                        <span><b>{tr(parameter.label, locale)}</b><em>{parameter.key}</em></span>
                         {parameter.type === "boolean" ? <input type="checkbox" checked={Boolean(value)} onChange={e => update(e.target.checked)}/>
                           : parameter.type === "select" ? <select value={String(value)} onChange={e => update(parameter.options?.find(option => String(option) === e.target.value) ?? e.target.value)}>
                             {(parameter.options || []).map(option => <option key={String(option)} value={String(option)}>{String(option)}</option>)}
@@ -1773,7 +1784,7 @@ export default function App() {
                           : parameter.type === "string" ? <input type="text" value={String(value)} onChange={e => update(e.target.value)}/>
                           : <input type="number" min={parameter.min} max={parameter.max} step={parameter.step}
                             value={Number(value)} onChange={e => update(e.target.value === "" ? Number(parameter.default) : Number(e.target.value))}/>}
-                        <small>{parameter.description}</small>
+                        <small>{tr(parameter.description, locale)}</small>
                         {(parameter.min != null || parameter.max != null) && <span className="parameter-range">Range: {parameter.min ?? "—"} – {parameter.max ?? "—"} · Default: {String(parameter.default)}</span>}
                       </label>;
                     })}
@@ -1841,19 +1852,24 @@ export default function App() {
                       onChange={() => setSelectedSuites(current => current.includes(suite.id)
                         ? current.filter(id => id !== suite.id) : [...current, suite.id])}/>
                     <b>{suite.name}</b>
-                    <span className={`suite-status-pill ${suite.is_executable ? "ready" : ""}`}>
-                      {suite.is_executable ? "AVAILABLE" : (suite.status || "OPTIONAL").replace(/_/g, " ").toUpperCase()}
+                    <span className={`suite-status-pill ${suite.is_executable ? "ready" : ""} ${suite.status === "partial" ? "partial" : ""}`}>
+                      {suite.status === "partial" ? (locale === "fa" ? "پوشش ناقص" : "PARTIAL")
+                        : suite.is_executable ? (locale === "fa" ? "قابل اجرا" : "AVAILABLE")
+                        : locale === "fa" ? tr((suite.status || "OPTIONAL").replace(/_/g, " "), locale)
+                        : (suite.status || "OPTIONAL").replace(/_/g, " ").toUpperCase()}
                     </span>
                   </div>
-                  <small>{suite.function_count} executable functions{suite.discovered_count != null ? ` · ${suite.discovered_count} discovered` : ""}</small>
+                  <small>{suite.function_count} {locale === "fa" ? "تابع قابل اجرا" : "executable functions"}{suite.discovered_count != null ? ` · ${suite.discovered_count} ${locale === "fa" ? "شناسایی‌شده" : "discovered"}` : ""}{suite.skipped_count ? ` · ${suite.skipped_count} ${locale === "fa" ? "ردشده" : "skipped"}` : ""}</small>
                   <small>{suite.provider} · {suite.license_note}</small>
                 </label>
               ))}
             </div>
             {catalogLoading && <div className="catalog-loading"><RefreshCw size={14} className="spin"/> Loading selected suites and function metadata…</div>}
-            {catalogError && <p className="suite-provider-note">{catalogError}</p>}
-            {benchmarkSuites.some(item => selectedSuites.includes(item.id) && item.id.startsWith("cec-") && !item.is_executable) &&
-              <p className="suite-provider-note">CEC suite choices come from the provider-supported year catalog. Selecting an unavailable year records your intended suite selection, but functions cannot be loaded until its optional provider is installed. Provider code and data are not bundled with MORP.</p>}
+            {catalogError && <p className="suite-provider-note">{locale === "fa" ? tr(catalogError, locale) : catalogError}</p>}
+            {catalogNotice && <p className="suite-provider-note">{locale === "fa" ? tr(catalogNotice, locale) : catalogNotice}</p>}
+            <p className="suite-provider-note">{locale === "fa"
+              ? "تمام سال‌های CEC پشتیبانی‌شده توسط OPFUNU به‌صورت پیش‌فرض انتخاب می‌شوند. فقط توابع پیوسته تک‌هدفه‌ای که ارائه‌دهنده برای بُعد انتخاب‌شده پشتیبانی کند قابل اجرا هستند؛ پوشش تمام Trackهای چندهدفه، مقید و گسسته ادعا نمی‌شود."
+              : "All CEC years documented by OPFUNU are selected by default. Only continuous single-objective functions supported by the provider at the selected dimension are executable; this does not claim coverage of every multiobjective, constrained or discrete CEC track."}</p>
           </div>
 
           <div className="explorer-toolbar panel benchmark-filter-toolbar">
@@ -1882,7 +1898,7 @@ export default function App() {
                   <input type="checkbox" checked={benchmarkTagFilters.includes(tag.id)}
                     onChange={() => setBenchmarkTagFilters(current => current.includes(tag.id)
                       ? current.filter(value => value !== tag.id) : [...current, tag.id])}/>
-                  <span>{tag.label}</span>
+                  <span>{tr(tag.label, locale)}</span>
                 </label>)}
               </div>
             </div>
@@ -1893,7 +1909,7 @@ export default function App() {
                   <input type="checkbox" checked={benchmarkTagFilters.includes(tag.id)}
                     onChange={() => setBenchmarkTagFilters(current => current.includes(tag.id)
                       ? current.filter(value => value !== tag.id) : [...current, tag.id])}/>
-                  <span>{tag.label}</span>
+                  <span>{tr(tag.label, locale)}</span>
                 </label>)}
               </div>
             </div>
@@ -1921,7 +1937,7 @@ export default function App() {
                 <button className="function-card-main" onClick={() => setExplorerName(b.name)}>
                   <span className="function-card-kicker">{b.suite} · EXECUTABLE</span>
                   <b>{b.name}</b>
-                  <span className="function-card-landscape">{b.landscape}</span>
+                  <span className="function-card-landscape">{tr(b.landscape, locale)}</span>
                   <small>Search domain [{fmt(b.lower_bound, 3)}, {fmt(b.upper_bound, 3)}] · f* = {fmt(b.optimum, 5)}</small>
                   {b.track && <small>Track: {b.track}</small>}
                 </button>
@@ -1941,7 +1957,7 @@ export default function App() {
                 </label>
               </article>
             ))}
-            {!catalogLoading && filteredBenchmarks.length === 0 && <div className="empty-monitor"><b>No functions match this selection.</b><p>Select an executable suite or clear the current filters. CEC functions require the optional provider.</p></div>}
+            {!catalogLoading && filteredBenchmarks.length === 0 && <div className="empty-monitor"><b>No functions match this selection.</b><p>Select an executable suite or clear the current filters. Run MORP through its launcher and approve the first-run CEC provider installation.</p></div>}
           </div>
 
           {selectedBenchmark && <div className="explorer-detail panel">
@@ -1949,7 +1965,7 @@ export default function App() {
               <div>
                 <span className="function-card-kicker">FUNCTION PROFILE / {selectedBenchmark.suite.toUpperCase()}</span>
                 <h2>{selectedBenchmark.name}</h2>
-                <p>{selectedBenchmark.description}</p>
+                <p>{tr(selectedBenchmark.description, locale)}</p>
               </div>
               <button className="primary-button" onClick={() => {
                 setSelectedBenchmarks([selectedBenchmark.name]);
@@ -1965,10 +1981,10 @@ export default function App() {
 
             <div className="function-property-grid">
               <div><small>SEARCH DOMAIN</small><b>[{fmt(selectedBenchmark.lower_bound, 3)}, {fmt(selectedBenchmark.upper_bound, 3)}]ᴰ</b></div>
-              <div><small>LANDSCAPE</small><b>{selectedBenchmark.landscape}</b></div>
-              <div><small>SEPARABILITY</small><b>{selectedBenchmark.separability}</b></div>
-              <div><small>CONVEXITY</small><b>{selectedBenchmark.convexity}</b></div>
-              <div><small>REGULARITY</small><b>{selectedBenchmark.smoothness}</b></div>
+              <div><small>LANDSCAPE</small><b>{tr(selectedBenchmark.landscape, locale)}</b></div>
+              <div><small>SEPARABILITY</small><b>{tr(selectedBenchmark.separability, locale)}</b></div>
+              <div><small>CONVEXITY</small><b>{tr(selectedBenchmark.convexity, locale)}</b></div>
+              <div><small>REGULARITY</small><b>{tr(selectedBenchmark.smoothness, locale)}</b></div>
               <div><small>ACTIVE DIMENSION</small><b>D = {dimension}</b></div>
             </div>
 
@@ -1990,17 +2006,17 @@ export default function App() {
               surfaceData[explorerName].resolution === plotResolution && <div className="surface-grid">
                 <div className="surface-card">
                   <div className="surface-card-heading"><b>2D landscape heatmap</b><span>TOP-DOWN VIEW</span></div>
-                  <FunctionPlot surface={surfaceData[explorerName]} mode="heatmap"/>
+                  <FunctionPlot surface={surfaceData[explorerName]} mode="heatmap" locale={locale}/>
                 </div>
                 <div className="surface-card">
                   <div className="surface-card-heading"><b>3D objective surface</b><span>ROTATABLE PROJECTION</span></div>
-                  <FunctionPlot surface={surfaceData[explorerName]} mode="surface"/>
+                  <FunctionPlot surface={surfaceData[explorerName]} mode="surface" locale={locale}/>
                 </div>
               </div>}
             <div className="plot-method-note">
               <b>How to read this plot:</b> the first two coordinates (x₁ and x₂) vary over the visualization window.
               For D greater than 2, all remaining coordinates are fixed at their known global-optimum coordinate.
-              {` ${selectedBenchmark.plot_note}`}
+              {` ${tr(selectedBenchmark.plot_note, locale)}`}
             </div>
           </div>}
 
@@ -2016,7 +2032,7 @@ export default function App() {
                 return <article className="comparison-card" key={name}>
                   <div><b>{name}</b><small>{item?.landscape || "Classical function"}</small></div>
                   {surface && surface.dimension === dimension && surface.resolution === plotResolution
-                    ? <FunctionPlot surface={surface} mode="heatmap" compact/>
+                    ? <FunctionPlot surface={surface} mode="heatmap" compact locale={locale}/>
                     : <div className="plot-empty">{surfaceLoading ? "Loading…" : "Surface not available."}</div>}
                   <button className="text-button" onClick={() => setExplorerName(name)}>Inspect function <ChevronRight size={13}/></button>
                 </article>;
@@ -2074,12 +2090,12 @@ export default function App() {
               <div><small>CONVERGENCE BEHAVIOUR</small><h2>{analyticsBenchmark} · Best-so-far</h2></div>
               <span>Mean across independent runs</span>
             </div>
-            <MetricLineChart title="Convergence comparison"
-              subtitle="Mean best-so-far at a common NFE grid; shaded band shows the interquartile range (25th–75th percentile). Lower is better."
-              yLabel="Mean best fitness" series={convergenceSeries}/>
-            <MetricLineChart title="Population diversity"
-              subtitle="Normalized mean distance from the population centroid. Random Search is excluded because it has no persistent population."
-              yLabel="Normalized spread" series={diversitySeries}/>
+            <MetricLineChart title={locale === "fa" ? "مقایسه همگرایی" : "Convergence comparison"}
+              subtitle={locale === "fa" ? "میانگین بهترین مقدار تا این نقطه روی شبکه مشترک NFE؛ نوار سایه‌دار بازه بین چارکی ۲۵ تا ۷۵ درصد را نشان می‌دهد. مقدار کمتر بهتر است." : "Mean best-so-far at a common NFE grid; shaded band shows the interquartile range (25th–75th percentile). Lower is better."}
+              yLabel={locale === "fa" ? "میانگین بهترین برازندگی" : "Mean best fitness"} series={convergenceSeries} locale={locale}/>
+            <MetricLineChart title={locale === "fa" ? "تنوع جمعیت" : "Population diversity"}
+              subtitle={locale === "fa" ? "میانگین نرمال‌شده فاصله از مرکز جمعیت. جست‌وجوی تصادفی به دلیل نداشتن جمعیت پایدار حذف شده است." : "Normalized mean distance from the population centroid. Random Search is excluded because it has no persistent population."}
+              yLabel={locale === "fa" ? "پراکندگی نرمال‌شده" : "Normalized spread"} series={diversitySeries} locale={locale}/>
             <div className="panel analytics-table-panel">
               <div className="section-heading results-heading"><div><small>DESCRIPTIVE PERFORMANCE</small><h3>Per-benchmark summary</h3></div><span>{analyticsData.experiment_name}</span></div>
               <div className="table-wrap"><table><thead><tr><th>ALGORITHM</th><th>BENCHMARK</th><th>MEAN FITNESS</th><th>MEDIAN</th><th>SD</th><th>95% CI</th><th>SUCCESS</th><th>RANK</th></tr></thead>
@@ -2177,14 +2193,14 @@ export default function App() {
                     onChange={() => setAblationBenchmarks(current => current.includes(item.name)
                       ? current.filter(name => name !== item.name)
                       : current.length < 6 ? [...current, item.name] : current)}/>
-                  <span className="custom-check"><Check size={12}/></span><span className="choice-copy"><b>{item.name}</b><small>{item.family}</small>
+                  <span className="custom-check"><Check size={12}/></span><span className="choice-copy"><b>{item.name}</b><small>{tr(item.family, locale)}</small>
                     <em>Bounds [{fmt(item.lower_bound,2)}, {fmt(item.upper_bound,2)}]</em></span><Target size={17} className="choice-symbol"/>
                 </label>)}
               </div>
               {ablationError && <div className="error-banner">{ablationError}</div>}
               <div className="launch-row"><div><b>{4 * ablationBenchmarks.length * ablationRuns} total runs</b><small>4 PSO variants × {ablationBenchmarks.length} benchmarks × {ablationRuns} seeds</small></div>
                 <button className="primary-button launch-button" disabled={ablationStarting || !!isActive || !ablationBenchmarks.length || !ablationName.trim() || ablationParameterValue("inertia_end",ablationInertiaEnd) > ablationParameterValue("inertia_start",ablationInertiaStart) || ablationMaxEvals <= ablationParameterValue("population_size",ablationPopulationSize)}
-                  onClick={startAblation}>{ablationStarting ? <RefreshCw size={16} className="spin"/> : <Play size={16}/>} {ablationStarting ? "Starting…" : isActive ? "Another job is running" : "Run ablation study"}</button></div>
+                  onClick={startAblation}>{ablationStarting ? <RefreshCw size={16} className="spin"/> : <Play size={16}/>} {ablationStarting ? (locale === "fa" ? "در حال آغاز…" : "Starting…") : isActive ? (locale === "fa" ? "وظیفه دیگری در حال اجراست" : "Another job is running") : (locale === "fa" ? "اجرای مطالعه حذف مؤلفه" : "Run ablation study")}</button></div>
             </div>
             <aside className="ablation-side">
               <div className="panel ablation-variants">
@@ -2196,10 +2212,10 @@ export default function App() {
                 <p>Each variant is a controlled parameterization of the same implemented global-best PSO, not a separate optimizer family.</p>
               </div>
               {job?.study_type === "pso_component_ablation" && <div className="panel live-panel">
-                <div className="live-panel-top"><div><small>ABLATION EXECUTION</small><h3>{job.experiment_name}</h3></div><span className={`status-pill ${job.status}`}>{job.status}</span></div>
+                <div className="live-panel-top"><div><small>ABLATION EXECUTION</small><h3>{job.experiment_name}</h3></div><span className={`status-pill ${job.status}`}>{tr(job.status, locale)}</span></div>
                 <div className="progress-number">{fmt(job.progress_percent,1)}<small>%</small></div>
                 <div className="progress-track"><div className="progress-fill" style={{width:`${Math.min(100,job.progress_percent)}%`}}/></div>
-                <div className="progress-caption"><span>{job.completed_runs} / {job.total_runs} runs</span><b>{job.status}</b></div>
+                <div className="progress-caption"><span>{job.completed_runs} / {job.total_runs} {locale === "fa" ? "اجرا" : "runs"}</span><b>{tr(job.status, locale)}</b></div>
                 <div className="metric-row"><span>Current variant</span><b>{job.current_algorithm || "—"}</b></div>
                 <div className="metric-row"><span>Benchmark</span><b>{job.current_function || "—"}</b></div>
                 <div className="metric-row"><span>Current NFE</span><b>{fmt(job.current_nfe,0)} / {fmt(job.max_evals,0)}</b></div>
@@ -2254,7 +2270,7 @@ export default function App() {
                         <span className={`provenance-state ${verification ? (verification.integrity_valid ? "verified" : "failed") : row.integrity_valid === false ? "failed" : row.report_available ? "legacy" : "neutral"}`}>
                           {verification ? (verification.integrity_valid ? "INTEGRITY VERIFIED" : "INTEGRITY FAILED") : row.report_available ? "REPORT AVAILABLE" : "READY"}
                         </span>
-                        {verification && <small className="provenance-issue">{verification.status}</small>}
+                        {verification && <small className="provenance-issue">{tr(verification.status, locale)}</small>}
                       </td>
                       <td className="mono">{row.report_id || "Not generated"}</td>
                       <td>
@@ -2344,8 +2360,8 @@ export default function App() {
                     className={`engineering-problem-card ${engineeringSelectedId === problem.id ? "selected" : ""}`}
                     onClick={() => { setEngineeringSelectedId(problem.id); setEngineeringResult(null); }}>
                     <span className="engineering-problem-top"><b>{problem.name}</b>{problem.custom && <i>CUSTOM</i>}</span>
-                    <small>{problem.category}</small>
-                    <p>{problem.summary}</p>
+                    <small>{tr(problem.category, locale)}</small>
+                    <p>{tr(problem.summary, locale)}</p>
                     <span className="engineering-problem-meta">{problem.variable_count} VARIABLES · {problem.constraint_count} CONSTRAINTS</span>
                   </button>)}
                   {engineeringProblems.length === 0 && <div className="plot-empty">Loading engineering catalog…</div>}
@@ -2356,11 +2372,11 @@ export default function App() {
                 const selected = engineeringProblems.find(problem => problem.id === engineeringSelectedId);
                 if (!selected) return null;
                 return <div className="panel engineering-detail">
-                  <div className="panel-heading"><div><span className="step">02</span><div><h3>{selected.name}</h3><p>{selected.description}</p></div></div><span className="engineering-count">{selected.problem_type.replace("_", " ").toUpperCase()}</span></div>
+                  <div className="panel-heading"><div><span className="step">02</span><div><h3>{selected.name}</h3><p>{tr(selected.description, locale)}</p></div></div><span className="engineering-count">{tr(selected.problem_type.replace("_", " "), locale).toUpperCase()}</span></div>
                   <div className="engineering-objective"><small>OBJECTIVE{selected.objectives.length > 1 ? "S" : ""}</small><b>{selected.objectives.join(" · ")}</b></div>
                   <div className="engineering-detail-grid">
-                    <div><small>DESIGN VARIABLES</small><div className="engineering-variable-list">{selected.variables.map(variable => <div key={variable.name}><b>{variable.name}</b><span>{variable.lower} – {variable.upper} {variable.unit || ""}</span><i>{variable.kind}{variable.step ? ` · step ${variable.step}` : ""}</i></div>)}</div></div>
-                    <div><small>CONSTRAINTS</small><div className="engineering-constraint-list">{selected.constraints.map(constraint => <div key={constraint.name}><b>{constraint.name}</b><span>{constraint.description}</span><i>{constraint.sense.toUpperCase()} · scale {fmt(constraint.scale, 3)}</i></div>)}</div></div>
+                    <div><small>DESIGN VARIABLES</small><div className="engineering-variable-list">{selected.variables.map(variable => <div key={variable.name}><b>{variable.name}</b><span>{variable.lower} – {variable.upper} {variable.unit || ""}</span><i>{tr(variable.kind, locale)}{variable.step ? ` · ${locale === "fa" ? "گام" : "step"} ${variable.step}` : ""}</i></div>)}</div></div>
+                    <div><small>CONSTRAINTS</small><div className="engineering-constraint-list">{selected.constraints.map(constraint => <div key={constraint.name}><b>{constraint.name}</b><span>{tr(constraint.description, locale)}</span><i>{tr(constraint.sense, locale)} · {locale === "fa" ? "مقیاس" : "scale"} {fmt(constraint.scale, 3)}</i></div>)}</div></div>
                   </div>
                   <p className="engineering-reference">FORMULATION NOTE · {selected.reference}</p>
                 </div>;
@@ -2508,9 +2524,9 @@ export default function App() {
                 <textarea className="research-spec-editor" value={researchSpecJson} onChange={event => setResearchSpecJson(event.target.value)} spellCheck={false}/>
                 <div className="research-protocol-note"><ShieldCheck size={15}/><span>Compared configurations share the same seed sequence. Each completed task is checkpointed atomically; interrupted studies can be resumed with their study ID.</span></div>
                 <div className="launch-row research-launch">
-                  <div><b>Run {researchStudyType.replace("_"," ")} study</b><small>Results include mean, median, standard deviation, 95% bootstrap interval and effect-size diagnostics where applicable.</small></div>
+                  <div><b>{locale === "fa" ? `اجرای مطالعه ${tr(researchStudyType.replace("_", " "), locale)}` : `Run ${researchStudyType.replace("_"," ")} study`}</b><small>{locale === "fa" ? "نتایج شامل میانگین، میانه، انحراف معیار، بازه بوت‌استرپ ۹۵٪ و در صورت کاربرد، شاخص‌های اندازه اثر است." : "Results include mean, median, standard deviation, 95% bootstrap interval and effect-size diagnostics where applicable."}</small></div>
                   <button className="primary-button launch-button" disabled={researchBusy || !algorithms.length || !benchmarks.length} onClick={runResearchStudy}>
-                    {researchBusy ? <><RefreshCw size={14} className="spin"/> Running study…</> : <><Play size={14}/> Run research study</>}
+                    {researchBusy ? <><RefreshCw size={14} className="spin"/> {locale === "fa" ? "مطالعه در حال اجراست…" : "Running study…"}</> : <><Play size={14}/> {locale === "fa" ? "اجرای مطالعه پژوهشی" : "Run research study"}</>}
                   </button>
                 </div>
               </div>
@@ -2563,4 +2579,5 @@ export default function App() {
       </main>
     </div>
   );
+  return localizeNode(appContent, locale) as JSX.Element;
 }
