@@ -297,3 +297,67 @@
 
 .compare-limit-note{display:block;margin:8px 0 0;color:#8da4b7;font-size:9px}
 .compare-check input:disabled{opacity:.35;cursor:not-allowed}
+
+
+/* MORP v0.10.0 — Engineering Optimization Lab */
+.engineering-page{max-width:1550px}
+.engineering-version,.engineering-count{font:8px 'DM Mono';letter-spacing:1px;color:#75d8cc;border:1px solid #2e5960;background:#102b34;border-radius:5px;padding:7px 9px;white-space:nowrap}
+.engineering-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px;margin:22px 0}
+.engineering-kpi{display:grid;gap:7px;padding:15px 16px;border:1px solid #263d50;border-radius:9px;background:linear-gradient(145deg,#122236,#0e1928)}
+.engineering-kpi small,.engineering-objective small,.engineering-detail-grid>div>small{font:8px 'DM Mono';letter-spacing:1px;color:#70cfc4}
+.engineering-kpi b{font:600 23px 'Space Grotesk';color:#edf7fc}
+.engineering-kpi span{font-size:9px;color:#829caf}
+.engineering-layout{display:grid;grid-template-columns:minmax(0,1fr) 315px;gap:15px;align-items:start}
+.engineering-main,.engineering-side{display:grid;gap:14px;min-width:0}
+.engineering-problem-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.engineering-problem-card{min-width:0;text-align:left;border:1px solid #293e53;border-radius:8px;background:#101b2a;padding:13px;color:#e5eff7;transition:.16s}
+.engineering-problem-card:hover{border-color:#559e99;transform:translateY(-1px)}
+.engineering-problem-card.selected{border-color:#59b9ad;background:linear-gradient(120deg,#153640,#112536);box-shadow:inset 2px 0 #6bdfd0}
+.engineering-problem-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.engineering-problem-top b{font:600 12px 'Space Grotesk'}
+.engineering-problem-top i{font:7px 'DM Mono';font-style:normal;color:#a6d8cd;border:1px solid #386a62;padding:3px 5px;border-radius:4px}
+.engineering-problem-card>small{display:block;color:#70cfc4;font:8px 'DM Mono';margin-top:7px;text-transform:uppercase}
+.engineering-problem-card p{color:#8ea4b7;font-size:9px;line-height:1.55;min-height:42px;margin:9px 0}
+.engineering-problem-meta{font:7px 'DM Mono';color:#718da1;letter-spacing:.5px}
+.engineering-objective{display:grid;gap:6px;border:1px solid #2b4d57;background:#102731;border-radius:7px;padding:12px 14px;margin-bottom:15px}
+.engineering-objective b{font:600 12px 'Space Grotesk';color:#e1f4ef}
+.engineering-detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+.engineering-variable-list,.engineering-constraint-list{display:grid;gap:6px;margin-top:9px}
+.engineering-variable-list>div,.engineering-constraint-list>div{display:grid;grid-template-columns:minmax(60px,.6fr) minmax(0,1fr);gap:3px 8px;padding:8px 9px;border:1px solid #23384c;background:#0d1927;border-radius:6px;min-width:0}
+.engineering-variable-list b,.engineering-constraint-list b{font:600 9px 'DM Mono';color:#e0edf5}
+.engineering-variable-list span,.engineering-constraint-list span{font-size:9px;color:#a1b5c5;overflow-wrap:anywhere}
+.engineering-variable-list i,.engineering-constraint-list i{grid-column:1/-1;font:7px 'DM Mono';font-style:normal;color:#6faea8}
+.engineering-reference{display:block;margin-top:13px;color:#738ca0;font-size:8px;line-height:1.6}
+.engineering-mode-tabs{display:flex;gap:6px;padding:4px;border:1px solid #253b4f;background:#0b1725;border-radius:7px;margin-bottom:15px}
+.engineering-mode-tabs button{flex:1;border:1px solid transparent;background:transparent;border-radius:5px;padding:9px 10px;color:#91a7b9;font-size:9px}
+.engineering-mode-tabs button.active{background:#173844;border-color:#376c70;color:#c5f3e9}
+.engineering-form-grid select{width:100%;border:1px solid #2a4056;border-radius:6px;background:#0b1522;color:#e4eef7;padding:10px 11px;font:10px 'DM Mono'}
+.engineering-form-grid select:focus{outline:1px solid #62c5b8}
+.engineering-launch{margin-top:15px}
+.engineering-warning{display:flex;align-items:flex-start;gap:7px;color:#edc18b;background:#34291c;border:1px solid #6d5330;border-radius:6px;padding:10px;font-size:9px;line-height:1.5}
+.engineering-warning svg{flex-shrink:0}
+.engineering-feasibility{font:8px 'DM Mono';letter-spacing:.8px;padding:6px 8px;border-radius:5px;white-space:nowrap}
+.engineering-feasibility.feasible{color:#8ee2c0;background:#14362f;border:1px solid #347e72}
+.engineering-feasibility.infeasible{color:#f0b18b;background:#38261f;border:1px solid #80543e}
+.engineering-result-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:5px 0 17px}
+.engineering-result-metrics>div{display:grid;gap:6px;padding:10px;border:1px solid #243b4e;background:#0d1927;border-radius:6px;min-width:0}
+.engineering-result-metrics small{font:7px 'DM Mono';letter-spacing:.6px;color:#6faea8}
+.engineering-result-metrics b{font:600 12px 'DM Mono';color:#e5f1f7;overflow-wrap:anywhere}
+.engineering-scientific-note{display:flex;gap:7px;align-items:flex-start;color:#8da5b8;font-size:9px;line-height:1.6;margin:14px 0 0;padding-top:12px;border-top:1px solid #25394c}
+.engineering-scientific-note svg{flex-shrink:0;color:#e0b278}
+.engineering-principles ul{padding-left:17px;margin:12px 0;color:#8ea5b8;font-size:9px;line-height:1.8}
+.engineering-principles>p{font-size:9px;line-height:1.6;color:#6f899e;border-top:1px solid #25384b;padding-top:10px;margin-bottom:0}
+.engineering-type-list{display:grid;gap:8px;margin-top:12px}
+.engineering-type-list span{display:flex;justify-content:space-between;gap:8px;font:8px 'DM Mono';color:#6fcfc2;border-bottom:1px solid #23384b;padding-bottom:7px}
+.engineering-type-list b{font:9px 'DM Sans';font-weight:500;color:#a9bdcb;text-align:right}
+.engineering-json{width:100%;min-height:235px;resize:vertical;border:1px solid #2a4056;border-radius:6px;background:#081321;color:#b9d5d9;padding:10px;font:9px/1.6 'DM Mono';outline:none}
+.engineering-json:focus{border-color:#5ab7ac}
+.engineering-save-custom{width:100%;margin-top:9px;justify-content:center}
+.engineering-custom-note{display:block;margin-top:9px;color:#718b9e;font-size:8px;line-height:1.55}
+.engineering-pareto{display:grid;gap:14px}
+.engineering-pareto-plot{border:1px solid #263d50;background:#0b1725;border-radius:7px;padding:12px}
+.engineering-pareto-plot svg{display:block;width:100%;max-height:300px}
+.engineering-axis-note{font:8px 'DM Mono';color:#8098aa;text-align:center;margin-top:5px}
+@media(max-width:1100px){.engineering-layout{grid-template-columns:minmax(0,1fr) 285px}.engineering-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:850px){.engineering-layout{grid-template-columns:1fr}.engineering-side{grid-template-columns:repeat(2,minmax(0,1fr))}.engineering-side .engineering-principles:last-child{grid-column:1/-1}}
+@media(max-width:620px){.engineering-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.engineering-kpi{padding:11px}.engineering-kpi b{font-size:18px}.engineering-problem-grid,.engineering-detail-grid,.engineering-side{grid-template-columns:1fr}.engineering-result-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.engineering-version{display:none}.engineering-side .engineering-principles:last-child{grid-column:auto}.engineering-mode-tabs button{font-size:8px;padding:8px 5px}}

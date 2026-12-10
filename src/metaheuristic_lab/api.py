@@ -9,6 +9,8 @@ import json
 import re
 import inspect
 from pathlib import Path
+from typing import Any, Literal
+from uuid import uuid4
 
 import numpy as np
 from fastapi import FastAPI, HTTPException, Query
@@ -28,11 +30,15 @@ from metaheuristic_lab.experiments.batch import run_experiment_suite
 from metaheuristic_lab.experiments.jobs import ExperimentJobManager
 from metaheuristic_lab.statistics.nonparametric import wilcoxon_paired, friedman_test, holm_adjust
 from metaheuristic_lab.statistics.analytics import analyze_experiment_directory
-from metaheuristic_lab.provenance import build_manifest, verify_manifest
+from metaheuristic_lab.provenance import build_manifest, verify_manifest, write_manifest
 from metaheuristic_lab.reporting.proofmark import generate_research_report, verify_research_report
+from metaheuristic_lab.engineering.registry import get_engineering_registry
+from metaheuristic_lab.engineering.store import load_custom_problems, save_custom_definition
+from metaheuristic_lab.engineering.solver import solve_engineering_problem
+from metaheuristic_lab.engineering.multiobjective import run_nsga2
 
 ROOT = Path(__file__).resolve().parents[2]
-app = FastAPI(title="MORP API", version="0.9.0")
+app = FastAPI(title="MORP API", version="0.10.0")
 job_manager = ExperimentJobManager(ROOT)
 profile_store = AlgorithmProfileStore(ROOT)
 app.add_middleware(
@@ -100,6 +106,29 @@ class AblationRequest(BaseModel):
     cognitive: float = Field(default=2.0, ge=0, le=10)
     social: float = Field(default=2.0, ge=0, le=10)
     profile_id: str | None = None
+
+
+class EngineeringSolveRequest(BaseModel):
+    problem_id: str = Field(min_length=1, max_length=100)
+    algorithm: str = "PSO"
+    seed: int = 2026
+    max_evals: int = Field(default=10000, ge=1, le=2_000_000)
+    population_size: int = Field(default=40, ge=2, le=5000)
+    penalty_method: Literal["static", "adaptive", "death"] = "adaptive"
+    penalty_factor: float = Field(default=1000.0, gt=0, le=1e9)
+
+
+class EngineeringNSGA2Request(BaseModel):
+    problem_id: str = Field(default="welded_beam", min_length=1, max_length=100)
+    seed: int = 2026
+    max_evals: int = Field(default=8000, ge=4, le=2_000_000)
+    population_size: int = Field(default=80, ge=4, le=5000)
+    crossover_probability: float = Field(default=0.9, ge=0, le=1)
+    mutation_probability: float | None = Field(default=None, gt=0, le=1)
+
+
+class CustomEngineeringProblemRequest(BaseModel):
+    problem: dict[str, Any]
 
 
 @app.get("/api/v1/health")
@@ -373,6 +402,118 @@ def _validate_experiment_request(
             if req.max_evals < minimum:
                 raise HTTPException(422, f"{base_algorithm} requires max_evals >= {minimum}")
     return configurations
+
+
+def _engineering_problem(problem_id: str):
+    registry = get_engineering_registry()
+    try:
+        return registry.get(problem_id)
+    except KeyError:
+        custom = load_custom_problems(ROOT / "configs" / "custom_engineering_problems.json")
+        for problem in custom:
+            if problem.id == problem_id:
+                return problem
+    raise HTTPException(404, f"Unknown engineering problem: {problem_id}")
+
+
+def _save_engineering_artifact(result: dict[str, Any], artifact_kind: str) -> dict[str, Any]:
+    safe_name = re.sub(r"[^A-Za-z0-9_-]+", "_", str(result.get("problem_id", "engineering")))
+    artifact_id = uuid4().hex[:12]
+    destination = ROOT / "results" / "engineering" / f"{safe_name}_{artifact_id}"
+    destination.mkdir(parents=True, exist_ok=False)
+    (destination / "engineering_result.json").write_text(
+        json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
+    manifest = write_manifest(
+        destination,
+        artifact_type=artifact_kind,
+        context={
+            "problem_id": result.get("problem_id"),
+            "algorithm": result.get("algorithm"),
+            "seed": result.get("seed"),
+            "nfe": result.get("nfe"),
+        },
+    )
+    result["artifact_id"] = artifact_id
+    result["artifact_manifest"] = manifest
+    result["artifact_relative_path"] = str(destination.relative_to(ROOT))
+    return result
+
+
+@app.get("/api/v1/engineering/problems")
+def engineering_problems():
+    registry = get_engineering_registry()
+    records = [problem.metadata() for problem in registry.list()]
+    custom = load_custom_problems(ROOT / "configs" / "custom_engineering_problems.json")
+    records.extend(problem.metadata() for problem in custom)
+    return records
+
+
+@app.get("/api/v1/engineering/problems/{problem_id}")
+def engineering_problem_detail(problem_id: str):
+    return _engineering_problem(problem_id).metadata()
+
+
+@app.get("/api/v1/engineering/plugins")
+def engineering_plugins():
+    registry = get_engineering_registry()
+    return {
+        "plugins": registry.plugin_diagnostics,
+        "entry_point_group": "morp.engineering",
+    }
+
+
+@app.post("/api/v1/engineering/solve")
+def engineering_solve(req: EngineeringSolveRequest):
+    problem = _engineering_problem(req.problem_id)
+    try:
+        result = solve_engineering_problem(
+            problem,
+            algorithm_name=req.algorithm,
+            seed=req.seed,
+            max_evals=req.max_evals,
+            population_size=req.population_size,
+            penalty_method=req.penalty_method,
+            penalty_factor=req.penalty_factor,
+        )
+        return _save_engineering_artifact(result, "engineering_single_objective_design")
+    except (ValueError, KeyError, ArithmeticError) as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@app.post("/api/v1/engineering/multiobjective/run")
+def engineering_multiobjective(req: EngineeringNSGA2Request):
+    problem = _engineering_problem(req.problem_id)
+    try:
+        result = run_nsga2(
+            problem,
+            seed=req.seed,
+            max_evals=req.max_evals,
+            population_size=req.population_size,
+            crossover_probability=req.crossover_probability,
+            mutation_probability=req.mutation_probability,
+        )
+        return _save_engineering_artifact(result, "engineering_multiobjective_pareto_search")
+    except (ValueError, KeyError, ArithmeticError) as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@app.get("/api/v1/engineering/custom-problems")
+def engineering_custom_problems():
+    return [problem.metadata() for problem in load_custom_problems(
+        ROOT / "configs" / "custom_engineering_problems.json"
+    )]
+
+
+@app.post("/api/v1/engineering/custom-problems", status_code=201)
+def create_engineering_custom_problem(req: CustomEngineeringProblemRequest):
+    try:
+        problem = save_custom_definition(
+            ROOT / "configs" / "custom_engineering_problems.json", req.problem
+        )
+        return problem.metadata()
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
 
 @app.post("/api/v1/experiments/run")
 def run_experiment(req: ExperimentRequest):

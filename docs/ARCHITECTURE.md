@@ -7,7 +7,7 @@ MORP-File-ID: MORP-FILE-92CB0847671B4167
 # Architecture
 The scientific core is independent of the GUI. Algorithms implement a common interface. Benchmark problems expose objective, bounds, dimension, and reference metadata. Engineering problems return objective and explicit constraint diagnostics. Experiments preserve raw runs and provenance. The API and GUI are clients of the core.
 
-Current implementation (v0.9.0): eight built-in optimizers, 17 built-in classical functions, entry-point discovery for third-party algorithms and benchmarks, a separately installed optional OPFUNU adapter for selected CEC years, background experiment jobs, non-parametric statistics, analytics, provenance manifests and ProofMark report generation. Engineering entries remain planned metadata rather than executable engineering problems. CEC provider code/data are external and have not been independently certified by MORP.
+Current implementation (v0.10.0): eight built-in optimizers, 17 built-in classical functions, entry-point discovery for algorithms/benchmarks/engineering models, an optional external OPFUNU adapter for selected CEC years, background experiment jobs, non-parametric statistics, analytics, provenance manifests, ProofMark reports and six executable constrained engineering formulations. CEC provider code/data are external and have not been independently certified by MORP. Engineering formulations have limited regression coverage; only two reference-scale points are currently tested.
 
 
 ## Experiment job lifecycle (v0.3.0)
@@ -58,3 +58,16 @@ API discovery endpoints:
 
 The local API still runs in one process. Entry-point discovery does not make experiment
 execution distributed or parallel; that remains a separate future architecture change.
+
+
+## v0.10.0 Engineering Optimization Lab
+
+The `engineering` package is separate from the classical `ContinuousProblem` benchmark registry. An `EngineeringProblem` declares named `DesignVariable` objects, `ConstraintSpec` objects, objective equations and raw constraint functions. Variable repair supports real, integer, binary and stepped-discrete values. Constraint evaluation retains raw residuals and derives normalized violations using each constraint's declared sense, tolerance and scale.
+
+The single-objective adapter maps a design vector to the existing optimizer contract and minimizes a scaled penalty surrogate. It re-evaluates the final design with the original engineering equations before reporting feasibility. Penalty fitness is not reported as the engineering objective.
+
+`multiobjective.py` provides NSGA-II with non-dominated sorting, crowding distance, simulated binary crossover, polynomial mutation and feasibility-first constraint domination. The welded-beam model supplies fabrication cost and tip deflection as a built-in two-objective trade-off.
+
+Custom models are persisted separately in `configs/custom_engineering_problems.json`. Their objective and constraint expressions are parsed through a restricted AST expression language; imports, attributes, comprehensions, statements and arbitrary function calls are rejected.
+
+Engineering search artifacts are written beneath `results/engineering/` with an `engineering_result.json` and a directory provenance manifest. This is a local archive with tamper-evident hashes, not a publisher signature.

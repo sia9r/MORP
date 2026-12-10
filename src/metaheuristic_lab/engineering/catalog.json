@@ -1,29 +1,555 @@
 {
-  "note": "Roadmap only: these entries are not executable implementations yet.",
+  "schema_version": "1.0",
+  "release": "0.10.0",
   "problems": [
     {
+      "id": "pressure_vessel",
+      "name": "Pressure Vessel Design",
+      "category": "mechanical / pressure equipment",
+      "summary": "Minimize vessel fabrication cost subject to thickness, volume and length constraints.",
+      "description": "Four-variable pressure-vessel benchmark. Shell and head thicknesses are snapped to 0.0625-inch increments; radius and cylindrical length are continuous.",
+      "reference": "Kannan & Kramer (1994), Journal of Mechanical Design, 116(2), 405–411.",
+      "objective_name": "fabrication_cost",
+      "variables": [
+        {
+          "name": "Ts",
+          "lower": 0.0625,
+          "upper": 6.1875,
+          "kind": "discrete",
+          "step": 0.0625,
+          "unit": "in",
+          "description": "Shell thickness"
+        },
+        {
+          "name": "Th",
+          "lower": 0.0625,
+          "upper": 6.1875,
+          "kind": "discrete",
+          "step": 0.0625,
+          "unit": "in",
+          "description": "Head thickness"
+        },
+        {
+          "name": "R",
+          "lower": 10.0,
+          "upper": 200.0,
+          "kind": "real",
+          "step": null,
+          "unit": "in",
+          "description": "Inner radius"
+        },
+        {
+          "name": "L",
+          "lower": 10.0,
+          "upper": 200.0,
+          "kind": "real",
+          "step": null,
+          "unit": "in",
+          "description": "Cylindrical section length"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "shell_thickness",
+          "sense": "le",
+          "scale": 1.0,
+          "description": "0.0193 R - Ts <= 0",
+          "tolerance": 1e-08
+        },
+        {
+          "name": "head_thickness",
+          "sense": "le",
+          "scale": 1.0,
+          "description": "0.00954 R - Th <= 0",
+          "tolerance": 1e-08
+        },
+        {
+          "name": "required_volume",
+          "sense": "le",
+          "scale": 1296000.0,
+          "description": "Required internal volume >= 1,296,000 in³",
+          "tolerance": 1e-08
+        },
+        {
+          "name": "maximum_length",
+          "sense": "le",
+          "scale": 240.0,
+          "description": "L <= 240 in",
+          "tolerance": 1e-08
+        }
+      ],
+      "objectives": [
+        "fabrication_cost"
+      ],
+      "variable_count": 4,
+      "constraint_count": 4,
+      "problem_type": "single_objective",
+      "is_executable": true
+    },
+    {
+      "id": "tension_compression_spring",
+      "name": "Tension / Compression Spring",
+      "category": "mechanical / spring design",
+      "summary": "Minimize spring weight while satisfying stress, surge frequency and geometry constraints.",
+      "description": "Three-variable spring benchmark with an integer number of active coils.",
+      "reference": "Arora (1989), Introduction to Optimum Design; standard spring design benchmark formulation.",
+      "objective_name": "spring_weight",
+      "variables": [
+        {
+          "name": "d",
+          "lower": 0.05,
+          "upper": 2.0,
+          "kind": "real",
+          "step": null,
+          "unit": "in",
+          "description": "Wire diameter"
+        },
+        {
+          "name": "D",
+          "lower": 0.25,
+          "upper": 1.3,
+          "kind": "real",
+          "step": null,
+          "unit": "in",
+          "description": "Mean coil diameter"
+        },
+        {
+          "name": "N",
+          "lower": 2,
+          "upper": 15,
+          "kind": "integer",
+          "step": null,
+          "unit": "coils",
+          "description": "Number of active coils"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "shear_stress",
+          "sense": "le",
+          "scale": 1.0,
+          "description": "1 - D³N/(71785 d⁴) <= 0",
+          "tolerance": 1e-08
+        },
+        {
+          "name": "deflection",
+          "sense": "le",
+          "scale": 1.0,
+          "description": "Spring deflection constraint",
+          "tolerance": 1e-08
+        },
+        {
+          "name": "surge_frequency",
+          "sense": "le",
+          "scale": 1.0,
+          "description": "Surge frequency constraint",
+          "tolerance": 1e-08
+        },
+        {
+          "name": "outside_diameter",
+          "sense": "le",
+          "scale": 1.0,
+          "description": "(D+d)/1.5 - 1 <= 0",
+          "tolerance": 1e-08
+        },
+        {
+          "name": "coil_geometry",
+          "sense": "le",
+          "scale": 1.0,
+          "description": "d-D <= 0 (positive spring geometry)",
+          "tolerance": 1e-08
+        }
+      ],
+      "objectives": [
+        "spring_weight"
+      ],
+      "variable_count": 3,
+      "constraint_count": 5,
+      "problem_type": "single_objective",
+      "is_executable": true
+    },
+    {
+      "id": "welded_beam",
+      "name": "Welded Beam Design",
+      "category": "mechanical / structural design",
+      "summary": "Minimize weld and beam cost subject to shear, normal stress, buckling and deflection constraints.",
+      "description": "Four-variable welded-beam benchmark. The multiobjective view additionally exposes the cost-versus-tip-deflection trade-off for Pareto analysis.",
+      "reference": "Deb (2000), Computer Methods in Applied Mechanics and Engineering, 186, 311–338.",
+      "objective_name": "fabrication_cost",
+      "variables": [
+        {
+          "name": "h",
+          "lower": 0.125,
+          "upper": 2.0,
+          "kind": "real",
+          "step": null,
+          "unit": "in",
+          "description": "Weld thickness"
+        },
+        {
+          "name": "l",
+          "lower": 0.1,
+          "upper": 10.0,
+          "kind": "real",
+          "step": null,
+          "unit": "in",
+          "description": "Weld length"
+        },
+        {
+          "name": "t",
+          "lower": 0.1,
+          "upper": 10.0,
+          "kind": "real",
+          "step": null,
+          "unit": "in",
+          "description": "Beam thickness"
+        },
+        {
+          "name": "b",
+          "lower": 0.1,
+          "upper": 2.0,
+          "kind": "real",
+          "step": null,
+          "unit": "in",
+          "description": "Beam width"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "shear_stress",
+          "sense": "le",
+          "scale": 13600.0,
+          "description": "Calculated shear stress <= 13,600 psi",
+          "tolerance": 1e-08
+        },
+        {
+          "name": "normal_stress",
+          "sense": "le",
+          "scale": 30000.0,
+          "description": "Calculated normal stress <= 30,000 psi",
+          "tolerance": 1e-08
+        },
+        {
+          "name": "weld_geometry",
+          "sense": "le",
+          "scale": 2.0,
+          "description": "h-b <= 0",
+          "tolerance": 1e-08
+        },
+        {
+          "name": "tip_deflection",
+          "sense": "le",
+          "scale": 0.25,
+          "description": "Tip deflection <= 0.25 in",
+          "tolerance": 1e-08
+        },
+        {
+          "name": "buckling_load",
+          "sense": "le",
+          "scale": 6000.0,
+          "description": "Applied load must not exceed critical buckling load",
+          "tolerance": 1e-08
+        }
+      ],
+      "objectives": [
+        "fabrication_cost",
+        "tip_deflection"
+      ],
+      "variable_count": 4,
+      "constraint_count": 5,
+      "problem_type": "multiobjective",
+      "is_executable": true
+    },
+    {
+      "id": "three_bar_truss",
       "name": "Three-Bar Truss",
-      "status": "planned"
+      "category": "structural / truss design",
+      "summary": "Minimize normalized truss volume subject to three stress constraints.",
+      "description": "Two cross-sectional design variables under the classical symmetric three-bar truss formulation.",
+      "reference": "Haftka & Gürdal (1992), Elements of Structural Optimization, 3rd edition.",
+      "objective_name": "structural_weight",
+      "variables": [
+        {
+          "name": "A1",
+          "lower": 0.01,
+          "upper": 1.0,
+          "kind": "real",
+          "step": null,
+          "unit": "area",
+          "description": "Cross-sectional area of bars 1 and 3"
+        },
+        {
+          "name": "A2",
+          "lower": 0.01,
+          "upper": 1.0,
+          "kind": "real",
+          "step": null,
+          "unit": "area",
+          "description": "Cross-sectional area of bar 2"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "stress_bar_1_3",
+          "sense": "le",
+          "scale": 2.0,
+          "description": "Symmetric outer-bar stress <= 2 (normalized units)",
+          "tolerance": 1e-08
+        },
+        {
+          "name": "stress_bar_2",
+          "sense": "le",
+          "scale": 2.0,
+          "description": "Middle-bar stress <= 2 (normalized units)",
+          "tolerance": 1e-08
+        },
+        {
+          "name": "displacement",
+          "sense": "le",
+          "scale": 2.0,
+          "description": "Displacement-derived stress bound <= 2 (normalized units)",
+          "tolerance": 1e-08
+        }
+      ],
+      "objectives": [
+        "structural_weight"
+      ],
+      "variable_count": 2,
+      "constraint_count": 3,
+      "problem_type": "single_objective",
+      "is_executable": true
     },
     {
-      "name": "Pressure Vessel",
-      "status": "planned"
+      "id": "cantilever_beam",
+      "name": "Cantilever Beam",
+      "category": "structural / beam design",
+      "summary": "Minimize beam weight subject to a tip-deflection limit.",
+      "description": "Five-segment cantilever benchmark with independent segment thicknesses.",
+      "reference": "Classic five-segment cantilever beam benchmark; see Coello (2002), ACM Computing Surveys, 32(2), 109–143, for constraint-handling context.",
+      "objective_name": "beam_weight",
+      "variables": [
+        {
+          "name": "x1",
+          "lower": 0.01,
+          "upper": 100.0,
+          "kind": "real",
+          "step": null,
+          "unit": "in",
+          "description": "Segment 1 thickness"
+        },
+        {
+          "name": "x2",
+          "lower": 0.01,
+          "upper": 100.0,
+          "kind": "real",
+          "step": null,
+          "unit": "in",
+          "description": "Segment 2 thickness"
+        },
+        {
+          "name": "x3",
+          "lower": 0.01,
+          "upper": 100.0,
+          "kind": "real",
+          "step": null,
+          "unit": "in",
+          "description": "Segment 3 thickness"
+        },
+        {
+          "name": "x4",
+          "lower": 0.01,
+          "upper": 100.0,
+          "kind": "real",
+          "step": null,
+          "unit": "in",
+          "description": "Segment 4 thickness"
+        },
+        {
+          "name": "x5",
+          "lower": 0.01,
+          "upper": 100.0,
+          "kind": "real",
+          "step": null,
+          "unit": "in",
+          "description": "Segment 5 thickness"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "tip_deflection",
+          "sense": "le",
+          "scale": 1.0,
+          "description": "61/x1³ + 37/x2³ + 19/x3³ + 7/x4³ + 1/x5³ <= 1",
+          "tolerance": 1e-08
+        }
+      ],
+      "objectives": [
+        "beam_weight"
+      ],
+      "variable_count": 5,
+      "constraint_count": 1,
+      "problem_type": "single_objective",
+      "is_executable": true
     },
     {
-      "name": "Tension-Compression Spring",
-      "status": "planned"
-    },
-    {
-      "name": "Welded Beam",
-      "status": "planned"
-    },
-    {
+      "id": "speed_reducer",
       "name": "Speed Reducer",
-      "status": "planned"
-    },
-    {
-      "name": "Rolling Bearing",
-      "status": "planned"
+      "category": "mechanical / gear train",
+      "summary": "Minimize speed-reducer weight subject to gear, shaft, stress and geometric constraints.",
+      "description": "Seven-variable classical speed-reducer design benchmark with eleven inequality constraints.",
+      "reference": "Classic speed-reducer design benchmark; formulation reproduced in engineering design optimization literature.",
+      "objective_name": "reducer_weight",
+      "variables": [
+        {
+          "name": "b",
+          "lower": 2.6,
+          "upper": 3.6,
+          "kind": "real",
+          "step": null,
+          "unit": "in",
+          "description": "Face width"
+        },
+        {
+          "name": "m",
+          "lower": 0.7,
+          "upper": 0.8,
+          "kind": "real",
+          "step": null,
+          "unit": "in",
+          "description": "Module"
+        },
+        {
+          "name": "z",
+          "lower": 17.0,
+          "upper": 28.0,
+          "kind": "integer",
+          "step": null,
+          "unit": "teeth",
+          "description": "Number of teeth"
+        },
+        {
+          "name": "l1",
+          "lower": 7.3,
+          "upper": 8.3,
+          "kind": "real",
+          "step": null,
+          "unit": "in",
+          "description": "Shaft length 1"
+        },
+        {
+          "name": "l2",
+          "lower": 7.8,
+          "upper": 8.3,
+          "kind": "real",
+          "step": null,
+          "unit": "in",
+          "description": "Shaft length 2"
+        },
+        {
+          "name": "d1",
+          "lower": 2.9,
+          "upper": 3.9,
+          "kind": "real",
+          "step": null,
+          "unit": "in",
+          "description": "Shaft diameter 1"
+        },
+        {
+          "name": "d2",
+          "lower": 5.0,
+          "upper": 5.5,
+          "kind": "real",
+          "step": null,
+          "unit": "in",
+          "description": "Shaft diameter 2"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "gear_ratio",
+          "sense": "le",
+          "scale": 1.0,
+          "description": "Gear tooth geometry constraint",
+          "tolerance": 1e-08
+        },
+        {
+          "name": "gear_strength",
+          "sense": "le",
+          "scale": 1.0,
+          "description": "Gear strength constraint",
+          "tolerance": 1e-08
+        },
+        {
+          "name": "shaft_1_bending",
+          "sense": "le",
+          "scale": 1.0,
+          "description": "Shaft 1 bending constraint",
+          "tolerance": 1e-08
+        },
+        {
+          "name": "shaft_2_bending",
+          "sense": "le",
+          "scale": 1.0,
+          "description": "Shaft 2 bending constraint",
+          "tolerance": 1e-08
+        },
+        {
+          "name": "shaft_1_stress",
+          "sense": "le",
+          "scale": 1.0,
+          "description": "Shaft 1 stress constraint",
+          "tolerance": 1e-08
+        },
+        {
+          "name": "shaft_2_stress",
+          "sense": "le",
+          "scale": 1.0,
+          "description": "Shaft 2 stress constraint",
+          "tolerance": 1e-08
+        },
+        {
+          "name": "shaft_spacing",
+          "sense": "le",
+          "scale": 1.0,
+          "description": "Shaft spacing constraint",
+          "tolerance": 1e-08
+        },
+        {
+          "name": "face_width_ratio",
+          "sense": "le",
+          "scale": 1.0,
+          "description": "Face width to module constraint",
+          "tolerance": 1e-08
+        },
+        {
+          "name": "module_ratio",
+          "sense": "le",
+          "scale": 1.0,
+          "description": "Module to face width constraint",
+          "tolerance": 1e-08
+        },
+        {
+          "name": "shaft_1_geometry",
+          "sense": "le",
+          "scale": 1.0,
+          "description": "Shaft 1 length / diameter constraint",
+          "tolerance": 1e-08
+        },
+        {
+          "name": "shaft_2_geometry",
+          "sense": "le",
+          "scale": 1.0,
+          "description": "Shaft 2 length / diameter constraint",
+          "tolerance": 1e-08
+        }
+      ],
+      "objectives": [
+        "reducer_weight"
+      ],
+      "variable_count": 7,
+      "constraint_count": 11,
+      "problem_type": "single_objective",
+      "is_executable": true
     }
   ]
 }

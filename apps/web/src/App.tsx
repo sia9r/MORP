@@ -9,8 +9,8 @@ import {
   CheckCircle2, ChevronRight, CircleDot, Clock3, Download, FlaskConical,
   Github, LayoutDashboard, Play, RefreshCw, Settings2, Sigma, SlidersHorizontal,
   Sparkles, Target, Zap, Save, Copy, Trash2, Search, BookOpen, Code2,
-  GitCompare, LineChart, Trophy, FileText, Layers, ShieldCheck, Fingerprint,
-  FileCheck2, ClipboardCheck, AlertTriangle,
+  GitCompare, LineChart, Trophy, FileText, Layers, ShieldCheck, Fingerprint, Wrench,
+  FileCheck2, ClipboardCheck, AlertTriangle, Network,
 } from "lucide-react";
 
 type AlgorithmParameter = {
@@ -151,7 +151,35 @@ type AnalyticsPayload = {
   diversity_definition: string;
   warnings: string[];
 };
-type View = "Overview" | "Experiments" | "Algorithms" | "Benchmarks" | "Statistics" | "Analytics" | "Ablation" | "Reports" | "Provenance";
+
+type EngineeringVariable = {
+  name: string; lower: number; upper: number; kind: string; step?: number | null;
+  unit?: string; description?: string;
+};
+type EngineeringConstraint = {
+  name: string; sense: string; scale: number; description: string;
+};
+type EngineeringProblemInfo = {
+  id: string; name: string; category: string; summary: string; description: string;
+  reference: string; objective_name: string; variables: EngineeringVariable[];
+  constraints: EngineeringConstraint[]; objectives: string[]; variable_count: number;
+  constraint_count: number; problem_type: string; is_executable: boolean; custom?: boolean;
+};
+type EngineeringParetoPoint = {
+  objectives: Record<string, number>; decision_variables: Record<string, number>;
+  constraint_values: Record<string, number>; total_violation: number; feasible: boolean;
+};
+type EngineeringResult = {
+  problem_id: string; problem_name: string; algorithm?: string; seed: number;
+  nfe: number; runtime_seconds?: number; objective?: number;
+  objectives?: Record<string, number>; decision_variables?: Record<string, number>;
+  constraint_values?: Record<string, number>; normalized_violations?: Record<string, number>;
+  total_violation?: number; feasible?: boolean; penalized_fitness?: number;
+  penalty?: { method: string; factor: number };
+  pareto_front?: EngineeringParetoPoint[]; front_size?: number;
+  feasible_front_available?: boolean; artifact_id?: string; scientific_note?: string;
+};
+type View = "Overview" | "Experiments" | "Algorithms" | "Benchmarks" | "Engineering" | "Statistics" | "Analytics" | "Ablation" | "Reports" | "Provenance";
 const API = "/api/v1";
 
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
@@ -344,7 +372,7 @@ function MetricLineChart({
 }
 
 export default function App() {
-  const [meta, setMeta] = useState<Meta>({ name: "MORP", author: "sia9r", version: "0.9.0" });
+  const [meta, setMeta] = useState<Meta>({ name: "MORP", author: "sia9r", version: "0.10.0" });
   const [status, setStatus] = useState("Connecting");
   const [view, setView] = useState<View>("Overview");
   const [algorithms, setAlgorithms] = useState<Algorithm[]>([]);
@@ -395,6 +423,37 @@ export default function App() {
   const [reportError, setReportError] = useState("");
   const [reportNotice, setReportNotice] = useState("");
   const [reportVerification, setReportVerification] = useState<Record<string, ReportVerification>>({});
+
+  const [engineeringProblems, setEngineeringProblems] = useState<EngineeringProblemInfo[]>([]);
+  const [engineeringSelectedId, setEngineeringSelectedId] = useState("welded_beam");
+  const [engineeringAlgorithm, setEngineeringAlgorithm] = useState("PSO");
+  const [engineeringSeed, setEngineeringSeed] = useState(2026);
+  const [engineeringMaxEvals, setEngineeringMaxEvals] = useState(5000);
+  const [engineeringPopulation, setEngineeringPopulation] = useState(40);
+  const [engineeringPenaltyMethod, setEngineeringPenaltyMethod] = useState("adaptive");
+  const [engineeringPenaltyFactor, setEngineeringPenaltyFactor] = useState(1000);
+  const [engineeringMode, setEngineeringMode] = useState<"single" | "pareto">("single");
+  const [engineeringResult, setEngineeringResult] = useState<EngineeringResult | null>(null);
+  const [engineeringBusy, setEngineeringBusy] = useState(false);
+  const [engineeringError, setEngineeringError] = useState("");
+  const [engineeringNotice, setEngineeringNotice] = useState("");
+  const [engineeringCustomJson, setEngineeringCustomJson] = useState(
+    JSON.stringify({
+      name: "My Beam Design",
+      category: "custom structural design",
+      summary: "A user-defined beam sizing problem.",
+      variables: [
+        { name: "width", lower: 1, upper: 10, unit: "mm" },
+        { name: "height", lower: 1, upper: 20, unit: "mm" }
+      ],
+      objective: "width * height",
+      constraints: [
+        { name: "minimum_area", expression: "25 - width * height", sense: "le", scale: 25 }
+      ]
+    }, null, 2)
+  );
+  const [engineeringCustomBusy, setEngineeringCustomBusy] = useState(false);
+
 
   const [ablationName, setAblationName] = useState("pso_component_ablation");
   const [ablationBenchmarks, setAblationBenchmarks] = useState<string[]>([]);
@@ -605,9 +664,28 @@ export default function App() {
     return () => { alive = false; };
   }, [view, surfaceTargets, plotResolution, dimension, surfaceData]);
 
+
+  useEffect(() => {
+    if (view !== "Engineering") return;
+    let alive = true;
+    setEngineeringError("");
+    api<EngineeringProblemInfo[]>("/engineering/problems")
+      .then(items => {
+        if (!alive) return;
+        setEngineeringProblems(items);
+        if (!items.some(item => item.id === engineeringSelectedId) && items.length) {
+          setEngineeringSelectedId(items[0].id);
+        }
+      })
+      .catch((error: Error) => {
+        if (alive) setEngineeringError(error.message || "Could not load engineering catalog");
+      });
+    return () => { alive = false; };
+  }, [view]);
+
   const nav = [
     ["Overview", LayoutDashboard], ["Experiments", FlaskConical],
-    ["Algorithms", BrainCircuit], ["Benchmarks", Boxes], ["Statistics", Sigma],
+    ["Algorithms", BrainCircuit], ["Benchmarks", Boxes], ["Engineering", Wrench], ["Statistics", Sigma],
     ["Analytics", LineChart], ["Ablation", GitCompare], ["Reports", FileText], ["Provenance", ShieldCheck],
   ] as const;
 
@@ -631,6 +709,65 @@ export default function App() {
     } catch (e) {
       setError(e instanceof Error ? e.message : "Experiment could not be started");
     } finally { setStarting(false); }
+  };
+
+
+  const runEngineering = async () => {
+    setEngineeringBusy(true);
+    setEngineeringError("");
+    setEngineeringNotice("");
+    setEngineeringResult(null);
+    try {
+      const path = engineeringMode === "pareto"
+        ? "/engineering/multiobjective/run"
+        : "/engineering/solve";
+      const payload = engineeringMode === "pareto"
+        ? {
+            problem_id: engineeringSelectedId,
+            seed: engineeringSeed,
+            max_evals: engineeringMaxEvals,
+            population_size: Math.max(4, engineeringPopulation),
+          }
+        : {
+            problem_id: engineeringSelectedId,
+            algorithm: engineeringAlgorithm,
+            seed: engineeringSeed,
+            max_evals: engineeringMaxEvals,
+            population_size: engineeringPopulation,
+            penalty_method: engineeringPenaltyMethod,
+            penalty_factor: engineeringPenaltyFactor,
+          };
+      const result = await api<EngineeringResult>(path, {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+      setEngineeringResult(result);
+      setEngineeringNotice(`Saved engineering artifact ${result.artifact_id || "successfully"}.`);
+    } catch (error) {
+      setEngineeringError(error instanceof Error ? error.message : "Engineering run failed");
+    } finally {
+      setEngineeringBusy(false);
+    }
+  };
+
+  const createEngineeringCustomProblem = async () => {
+    setEngineeringCustomBusy(true);
+    setEngineeringError("");
+    setEngineeringNotice("");
+    try {
+      const problem = JSON.parse(engineeringCustomJson);
+      const created = await api<EngineeringProblemInfo>("/engineering/custom-problems", {
+        method: "POST",
+        body: JSON.stringify({ problem }),
+      });
+      setEngineeringProblems(current => [...current, created]);
+      setEngineeringSelectedId(created.id);
+      setEngineeringNotice(`Custom problem "${created.name}" was saved to the local project configuration.`);
+    } catch (error) {
+      setEngineeringError(error instanceof Error ? error.message : "Custom problem JSON is invalid");
+    } finally {
+      setEngineeringCustomBusy(false);
+    }
   };
 
   const generateResearchReport = async (jobId: string) => {
@@ -879,7 +1016,7 @@ export default function App() {
         </header>
 
         {view === "Overview" && <section className="page-content">
-          <div className="eyebrow">SCIENTIFIC COMPUTING ENVIRONMENT / V0.9.0</div>
+          <div className="eyebrow">SCIENTIFIC COMPUTING ENVIRONMENT / V0.10.0</div>
           <div className="page-title-row"><div><h1>{meta.name} <span>Research Platform</span></h1><p className="lead">Design algorithms. Build controlled experiments. Inspect search behavior. Evaluate evidence.</p></div><button className="primary-button" onClick={() => setView("Experiments")}><Play size={16}/> Open Experiment Studio</button></div>
           <div className="hero-panel"><div className="hero-copy"><span className="hero-tag"><Zap size={13}/> EXPERIMENT ANALYTICS IS LIVE</span><h2>From algorithm idea<br/>to <em>reproducible evidence.</em></h2><p>Run controlled experiments, compare convergence and population spread, inspect paired statistical tests, and perform PSO component ablations.</p><button className="hero-link" onClick={() => setView("Experiments")}>Configure an experiment <ChevronRight size={16}/></button></div><div className="hero-visual"><div className="orbit orbit-a"/><div className="orbit orbit-b"/><div className="orbit-core"><Atom size={54}/></div><span className="orbit-node node-a"/><span className="orbit-node node-b"/><span className="orbit-node node-c"/></div></div>
           <div className="section-heading"><div><small>PLATFORM SNAPSHOT</small><h3>Research modules</h3></div><span>Modular · Extensible · Reproducible</span></div>
@@ -1533,6 +1670,144 @@ export default function App() {
               </tbody></table></div>}
           </div>
           <div className="honesty-note"><AlertTriangle size={16}/><span>Integrity verification confirms consistency with the stored manifest. It does not by itself prove who created the manifest. For publisher authentication, sign releases with an Ed25519 private key and verify against a public key obtained through a separate trusted channel.</span></div>
+        </section>}
+
+
+        {view === "Engineering" && <section className="page-content engineering-page">
+          <div className="eyebrow">CONSTRAINED DESIGN / STRUCTURAL & MECHANICAL SYSTEMS</div>
+          <div className="page-title-row">
+            <div><h1>Engineering <span>Optimization Lab</span></h1>
+              <p className="lead">Model constrained design problems, solve with MORP algorithms, inspect feasibility and explore Pareto trade-offs.</p></div>
+            <span className="engineering-version">V0.10.0 · ENGINEERING</span>
+          </div>
+
+          {engineeringError && <div className="error-banner">{engineeringError}</div>}
+          {engineeringNotice && <div className="success-banner"><CheckCircle2 size={15}/>{engineeringNotice}</div>}
+
+          <div className="engineering-kpis">
+            <article className="engineering-kpi"><small>EXECUTABLE PROBLEMS</small><b>{engineeringProblems.length}</b><span>Built-in + saved custom models</span></article>
+            <article className="engineering-kpi"><small>CONSTRAINT SUPPORT</small><b>≤ ≥ =</b><span>Normalized violation reporting</span></article>
+            <article className="engineering-kpi"><small>VARIABLE TYPES</small><b>4</b><span>Real · Integer · Binary · Discrete</span></article>
+            <article className="engineering-kpi"><small>MULTIOBJECTIVE</small><b>NSGA-II</b><span>Feasibility-first Pareto search</span></article>
+          </div>
+
+          <div className="engineering-layout">
+            <div className="engineering-main">
+              <div className="panel">
+                <div className="panel-heading"><div><span className="step">01</span><div><h3>Engineering problem library</h3><p>Select an executable design formulation.</p></div></div><span className="engineering-count">{engineeringProblems.length} MODELS</span></div>
+                <div className="engineering-problem-grid">
+                  {engineeringProblems.map(problem => <button key={problem.id}
+                    className={`engineering-problem-card ${engineeringSelectedId === problem.id ? "selected" : ""}`}
+                    onClick={() => { setEngineeringSelectedId(problem.id); setEngineeringResult(null); }}>
+                    <span className="engineering-problem-top"><b>{problem.name}</b>{problem.custom && <i>CUSTOM</i>}</span>
+                    <small>{problem.category}</small>
+                    <p>{problem.summary}</p>
+                    <span className="engineering-problem-meta">{problem.variable_count} VARIABLES · {problem.constraint_count} CONSTRAINTS</span>
+                  </button>)}
+                  {engineeringProblems.length === 0 && <div className="plot-empty">Loading engineering catalog…</div>}
+                </div>
+              </div>
+
+              {(() => {
+                const selected = engineeringProblems.find(problem => problem.id === engineeringSelectedId);
+                if (!selected) return null;
+                return <div className="panel engineering-detail">
+                  <div className="panel-heading"><div><span className="step">02</span><div><h3>{selected.name}</h3><p>{selected.description}</p></div></div><span className="engineering-count">{selected.problem_type.replace("_", " ").toUpperCase()}</span></div>
+                  <div className="engineering-objective"><small>OBJECTIVE{selected.objectives.length > 1 ? "S" : ""}</small><b>{selected.objectives.join(" · ")}</b></div>
+                  <div className="engineering-detail-grid">
+                    <div><small>DESIGN VARIABLES</small><div className="engineering-variable-list">{selected.variables.map(variable => <div key={variable.name}><b>{variable.name}</b><span>{variable.lower} – {variable.upper} {variable.unit || ""}</span><i>{variable.kind}{variable.step ? ` · step ${variable.step}` : ""}</i></div>)}</div></div>
+                    <div><small>CONSTRAINTS</small><div className="engineering-constraint-list">{selected.constraints.map(constraint => <div key={constraint.name}><b>{constraint.name}</b><span>{constraint.description}</span><i>{constraint.sense.toUpperCase()} · scale {fmt(constraint.scale, 3)}</i></div>)}</div></div>
+                  </div>
+                  <p className="engineering-reference">FORMULATION NOTE · {selected.reference}</p>
+                </div>;
+              })()}
+
+              <div className="panel">
+                <div className="panel-heading"><div><span className="step">03</span><div><h3>Solver configuration</h3><p>Choose single-objective constrained search or Pareto exploration.</p></div></div></div>
+                <div className="engineering-mode-tabs">
+                  <button className={engineeringMode === "single" ? "active" : ""} onClick={() => setEngineeringMode("single")}>Constrained optimization</button>
+                  <button className={engineeringMode === "pareto" ? "active" : ""} onClick={() => setEngineeringMode("pareto")}>Multiobjective · NSGA-II</button>
+                </div>
+                <div className="form-grid engineering-form-grid">
+                  {engineeringMode === "single" && <label>Algorithm<select value={engineeringAlgorithm} onChange={event => setEngineeringAlgorithm(event.target.value)}>{algorithms.filter(item => !item.is_custom).map(item => <option key={item.id} value={item.id}>{item.display_name || item.name}</option>)}</select></label>}
+                  <label>Random seed<input type="number" value={engineeringSeed} onChange={event => setEngineeringSeed(Number(event.target.value))}/></label>
+                  <label>Maximum NFE<input type="number" min={1} max={2000000} value={engineeringMaxEvals} onChange={event => setEngineeringMaxEvals(Number(event.target.value))}/></label>
+                  <label>Population size<input type="number" min={engineeringMode === "pareto" ? 4 : 2} value={engineeringPopulation} onChange={event => setEngineeringPopulation(Number(event.target.value))}/></label>
+                  {engineeringMode === "single" && <>
+                    <label>Constraint handling<select value={engineeringPenaltyMethod} onChange={event => setEngineeringPenaltyMethod(event.target.value)}><option value="adaptive">Adaptive penalty</option><option value="static">Static penalty</option><option value="death">Death penalty</option></select></label>
+                    <label>Penalty factor<input type="number" min={0.0001} value={engineeringPenaltyFactor} onChange={event => setEngineeringPenaltyFactor(Number(event.target.value))}/></label>
+                  </>}
+                </div>
+                {engineeringMode === "pareto" && (engineeringProblems.find(p => p.id === engineeringSelectedId)?.objectives.length || 0) < 2 &&
+                  <p className="engineering-warning"><AlertTriangle size={14}/> This model currently exposes one objective. Select Welded Beam or create a custom problem with at least two objectives to run NSGA-II.</p>}
+                <div className="launch-row engineering-launch"><div><b>{engineeringMode === "pareto" ? "Launch NSGA-II Pareto search" : "Launch engineering optimization"}</b><small>Results are re-evaluated against the original constraints and archived with a provenance manifest.</small></div>
+                  <button className="primary-button launch-button" disabled={engineeringBusy || !engineeringSelectedId || (engineeringMode === "pareto" && (engineeringProblems.find(p => p.id === engineeringSelectedId)?.objectives.length || 0) < 2)} onClick={runEngineering}>{engineeringBusy ? <><RefreshCw size={14} className="spin"/> Running…</> : <><Play size={14}/> Run design search</>}</button>
+                </div>
+              </div>
+
+              {engineeringResult && <div className="panel engineering-result">
+                <div className="panel-heading"><div><span className="step">04</span><div><h3>Optimization result</h3><p>{engineeringResult.problem_name} · seed {engineeringResult.seed} · {engineeringResult.nfe} objective evaluations</p></div></div>
+                  {engineeringResult.pareto_front ? <span className={`engineering-feasibility ${engineeringResult.feasible_front_available ? "feasible" : "infeasible"}`}>{engineeringResult.feasible_front_available ? "FEASIBLE FRONT" : "NO FEASIBLE FRONT"}</span> :
+                    <span className={`engineering-feasibility ${engineeringResult.feasible ? "feasible" : "infeasible"}`}>{engineeringResult.feasible ? "FEASIBLE DESIGN" : "INFEASIBLE DESIGN"}</span>}
+                </div>
+                {!engineeringResult.pareto_front && <>
+                  <div className="engineering-result-metrics">
+                    <div><small>OBJECTIVE</small><b>{fmt(engineeringResult.objective, 8)}</b></div>
+                    <div><small>NORMALIZED VIOLATION</small><b>{fmt(engineeringResult.total_violation, 8)}</b></div>
+                    <div><small>RUNTIME</small><b>{fmt(engineeringResult.runtime_seconds, 4)} s</b></div>
+                    <div><small>ALGORITHM</small><b>{engineeringResult.algorithm}</b></div>
+                  </div>
+                  <div className="engineering-detail-grid">
+                    <div><small>DESIGN VARIABLES</small><div className="engineering-variable-list">{Object.entries(engineeringResult.decision_variables || {}).map(([name,value]) => <div key={name}><b>{name}</b><span>{fmt(value, 8)}</span></div>)}</div></div>
+                    <div><small>CONSTRAINT AUDIT · RAW g(x)</small><div className="engineering-constraint-list">{Object.entries(engineeringResult.constraint_values || {}).map(([name,value]) => <div key={name}><b>{name}</b><span>{fmt(value, 8)}</span><i>{(engineeringResult.normalized_violations?.[name] || 0) <= 1e-12 ? "SATISFIED" : `VIOLATION ${fmt(engineeringResult.normalized_violations?.[name], 6)}`}</i></div>)}</div></div>
+                  </div>
+                </>}
+                {engineeringResult.pareto_front && <div className="engineering-pareto">
+                  <div className="engineering-pareto-plot">
+                    {(() => {
+                      const points = engineeringResult.pareto_front || [];
+                      const names = Object.keys(points[0]?.objectives || {});
+                      if (!points.length || names.length < 2) return <div className="plot-empty">No Pareto points were returned.</div>;
+                      const xs = points.map(point => point.objectives[names[0]]);
+                      const ys = points.map(point => point.objectives[names[1]]);
+                      const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+                      const x = (value: number) => 38 + ((value - minX) / Math.max(1e-12, maxX - minX)) * 500;
+                      const y = (value: number) => 220 - ((value - minY) / Math.max(1e-12, maxY - minY)) * 185;
+                      return <><svg viewBox="0 0 570 260" role="img" aria-label="Engineering Pareto front">
+                        <line x1="38" y1="220" x2="548" y2="220" stroke="#718a9d"/><line x1="38" y1="20" x2="38" y2="220" stroke="#718a9d"/>
+                        {points.map((point,index) => <circle key={index} cx={x(point.objectives[names[0]])} cy={y(point.objectives[names[1]])} r="5" fill={point.feasible ? "#71ddc8" : "#e5a56d"} stroke="#0a1522" strokeWidth="1.5"/>)}
+                        <text x="290" y="250" fill="#9bb2c4" fontSize="10" textAnchor="middle">{names[0]}</text>
+                        <text x="10" y="15" fill="#9bb2c4" fontSize="10">{names[1]}</text>
+                      </svg><div className="engineering-axis-note">{names[0]} (x) · {names[1]} (y) · {points.length} non-dominated designs</div></>;
+                    })()}
+                  </div>
+                  <div className="table-wrap"><table><thead><tr><th>DESIGN</th><th>OBJECTIVES</th><th>FEASIBILITY</th><th>VIOLATION</th></tr></thead><tbody>
+                    {(engineeringResult.pareto_front || []).slice(0, 20).map((point,index) => <tr key={index}><td>#{index+1}</td><td>{Object.entries(point.objectives).map(([name,value]) => `${name}: ${fmt(value,5)}`).join(" · ")}</td><td>{point.feasible ? "Feasible" : "Infeasible"}</td><td>{fmt(point.total_violation,6)}</td></tr>)}
+                  </tbody></table></div>
+                </div>}
+                <p className="engineering-scientific-note"><AlertTriangle size={14}/>{engineeringResult.scientific_note}</p>
+                {engineeringResult.artifact_id && <small className="engineering-reference">ARCHIVED ARTIFACT · {engineeringResult.artifact_id}</small>}
+              </div>}
+            </div>
+
+            <aside className="engineering-side">
+              <div className="panel engineering-principles">
+                <div className="panel-heading"><div><span className="mini-icon"><ShieldCheck size={16}/></span><div><h3>Constraint protocol</h3><p>How feasibility is assessed.</p></div></div></div>
+                <ul><li>Raw constraint values are preserved.</li><li>Violations are normalized by declared scales.</li><li>Discrete variables are repaired to valid grid points.</li><li>Final feasibility is rechecked using original equations.</li></ul>
+                <p>Penalty search is heuristic. A feasible result is not proof of global optimality.</p>
+              </div>
+              <div className="panel engineering-principles">
+                <div className="panel-heading"><div><span className="mini-icon"><Network size={16}/></span><div><h3>Mixed-variable support</h3><p>Design-space types.</p></div></div></div>
+                <div className="engineering-type-list"><span>REAL <b>Continuous sizing</b></span><span>INTEGER <b>Counts and teeth</b></span><span>DISCRETE <b>Manufacturing increments</b></span><span>BINARY <b>On / off decisions</b></span></div>
+              </div>
+              <div className="panel engineering-principles">
+                <div className="panel-heading"><div><span className="mini-icon"><Code2 size={16}/></span><div><h3>Custom problem builder</h3><p>Safe mathematical expressions.</p></div></div></div>
+                <textarea className="engineering-json" value={engineeringCustomJson} onChange={event => setEngineeringCustomJson(event.target.value)} spellCheck={false}/>
+                <button className="ghost-button engineering-save-custom" disabled={engineeringCustomBusy} onClick={createEngineeringCustomProblem}>{engineeringCustomBusy ? "Saving…" : <><Save size={13}/> Validate & save custom model</>}</button>
+                <small className="engineering-custom-note">Expressions allow arithmetic, powers and approved math functions only. No Python statements, imports or arbitrary code.</small>
+              </div>
+            </aside>
+          </div>
         </section>}
 
         {view === "Statistics" && <section className="page-content"><div className="eyebrow">ANALYSIS / NON-PARAMETRIC METHODS</div><h1>Statistical <span>Lab</span></h1><p className="lead">Non-parametric tests and multiple-comparison procedures for paired optimization experiments.</p><div className="catalog-grid"><article className="catalog-card"><div className="module-icon"><Sigma size={19}/></div><h3>Paired Wilcoxon</h3><p>Paired samples are matched by seed within each benchmark. The analysis reports a signed rank-biserial effect size.</p></article><article className="catalog-card"><div className="module-icon"><BarChart3 size={19}/></div><h3>Friedman test</h3><p>Three or more related algorithms are compared across common seed blocks within each benchmark.</p></article><article className="catalog-card"><div className="module-icon"><Layers size={19}/></div><h3>Holm correction</h3><p>Family-wise multiplicity adjustment is applied to pairwise Wilcoxon p-values within each benchmark.</p></article></div><div className="honesty-note"><CheckCircle2 size={17}/> Statistical tests are run only when the archived experiment contains sufficient paired data. Friedman uses seeds common to every treatment. Tests are not pooled across benchmarks with different objective scales.</div></section>}
