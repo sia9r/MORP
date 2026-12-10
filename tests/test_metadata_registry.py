@@ -16,6 +16,7 @@ from metaheuristic_lab.algorithms.catalog import algorithm_record
 from metaheuristic_lab.algorithms.registry import get_algorithm_registry
 from metaheuristic_lab.benchmarks.classical import classical_benchmarks
 from metaheuristic_lab.benchmarks.registry import get_benchmark_registry
+from metaheuristic_lab.core.problem import ContinuousProblem
 from metaheuristic_lab.engineering.registry import get_engineering_registry
 from metaheuristic_lab.metadata import (
     TAG_SCHEMA_VERSION,
@@ -153,7 +154,7 @@ def test_api_exposes_shared_tag_catalog_and_registry_overview():
     overview = client.get("/api/v1/registry/overview?dimension=5")
     assert overview.status_code == 200
     payload = overview.json()
-    assert payload["project_version"] == "0.15.0"
+    assert payload["project_version"] == "0.16.0"
     assert payload["counts"]["algorithms"] >= 8
     assert payload["counts"]["benchmarks"] >= 17
     assert payload["counts"]["engineering_problems"] == 13
@@ -267,3 +268,88 @@ def test_engineering_metadata_has_common_objective_variable_and_constraint_tags(
     custom_metadata = get_engineering_registry(discover_plugins=False).list()[0].metadata(source="custom")
     assert "source:custom" in custom_metadata["tags"]
     assert "source:builtin" not in custom_metadata["tags"]
+
+
+def test_cec_catalog_filters_by_function_track_and_scientific_tags(monkeypatch):
+    fake = types.ModuleType("opfunu")
+    fake.__version__ = "test-version"
+
+    class F12017:
+        name = "F1: Declared unimodal track test"
+        lb = -10.0
+        ub = 10.0
+        f_global = 2.0
+        unimodal = True
+        separable = True
+        track = "single-objective"
+
+        def __init__(self, ndim):
+            self.x_global = np.zeros(ndim)
+
+        def evaluate(self, x):
+            return float(np.dot(x, x) + 2.0)
+
+    class F22017:
+        name = "F2: Declared multimodal track test"
+        lb = -10.0
+        ub = 10.0
+        f_global = 0.0
+        modality = True
+        separable = False
+        track = "single-objective"
+
+        def __init__(self, ndim):
+            self.x_global = np.zeros(ndim)
+
+        def evaluate(self, x):
+            return float(np.dot(x, x))
+
+    fake.get_functions_based_classname = lambda year: [F12017, F22017] if year == "2017" else []
+    monkeypatch.setitem(sys.modules, "opfunu", fake)
+    response = client.get(
+        "/api/v1/cec/catalog",
+        params=[
+            ("dimension", 5), ("year", 2017), ("function_id", 1),
+            ("track", "single-objective"), ("tag", "landscape:unimodal"),
+        ],
+    )
+    assert response.status_code == 200
+    payload = response.json()
+    assert [item["function_id"] for item in payload["functions"]] == [1]
+    assert payload["function_counts_by_year"] == {"2017": 1}
+    assert payload["function_ids_by_year"] == {"2017": [1, 2]}
+    assert payload["tracks"] == ["single-objective"]
+
+
+def test_suite_status_discovers_plugin_suites_dynamically(monkeypatch):
+    import metaheuristic_lab.benchmarks.registry as registry_module
+
+    def provider(*, dimension):
+        return {
+            "Plugin Sphere A": ContinuousProblem(
+                "Plugin Sphere A", dimension, -5.0, 5.0,
+                lambda x: float(np.dot(x, x)),
+                metadata={"suite": "Research Plugin Suite", "provider": "entry-point:test-suite",
+                          "provider_license": "MIT"},
+            ),
+            "Plugin Sphere B": ContinuousProblem(
+                "Plugin Sphere B", dimension, -5.0, 5.0,
+                lambda x: float(np.dot(x, x)),
+                metadata={"suite": "Research Plugin Suite", "provider": "entry-point:test-suite",
+                          "provider_license": "MIT"},
+            ),
+        }
+
+    class Point:
+        name = "test-suite"
+
+        @staticmethod
+        def load():
+            return provider
+
+    monkeypatch.setattr(registry_module, "entry_points", lambda **kwargs: [Point()])
+    suites = registry_module.get_benchmark_suite_status(4, cec_years=())
+    plugin = next(item for item in suites if item["id"] == "research-plugin-suite")
+    assert plugin["function_count"] == 2
+    assert plugin["is_executable"] is True
+    assert plugin["license_note"] == "MIT"

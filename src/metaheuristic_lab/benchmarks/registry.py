@@ -115,43 +115,93 @@ def get_benchmark_suite_status(
     *,
     cec_years: tuple[int, ...] | None = None,
 ) -> list[dict[str, Any]]:
-    """Describe built-in and optional suite availability without implying validation."""
-    builtins = classical_benchmarks(dimension)
+    """Describe built-in, CEC and plugin suites without inventing availability.
+
+    Plugin suite rows are derived from the problems actually returned by their
+    registered providers. CEC rows are retained as selectable provider choices,
+    including when the optional provider is not installed.
+    """
+    from metaheuristic_lab.metadata import slugify
+
+    requested_years = SUPPORTED_CEC_YEARS if cec_years is None else tuple(
+        dict.fromkeys(int(year) for year in cec_years)
+    )
+    unsupported = sorted(set(requested_years) - set(SUPPORTED_CEC_YEARS))
+    if unsupported:
+        raise ValueError(f"unsupported CEC provider years: {unsupported}")
+
+    base_registry = get_benchmark_registry(
+        dimension, include_opfunu=False, cec_years=(), discover_plugins=True
+    )
+    classical_count = sum(
+        1 for problem in base_registry.values()
+        if str(problem.metadata.get("suite", problem.family)).casefold() == "classical"
+    )
     rows: list[dict[str, Any]] = [{
         "id": "classical",
+        "suite_id": "classical",
         "name": "Classical",
+        "family": "classical",
         "status": "available",
         "is_executable": True,
-        "function_count": len(builtins),
+        "function_count": classical_count,
         "dimension": dimension,
         "provider": "MORP built-in implementations",
+        "provider_version": None,
         "license_note": "MORP Apache-2.0",
+        "source": "builtin",
     }]
-    provider_info = cec_provider_info()
-    installed = bool(provider_info["available"])
-    if installed:
-        status_years = SUPPORTED_CEC_YEARS if cec_years is None else tuple(cec_years)
-        _, diagnostics = load_opfunu_cec_benchmarks(dimension, years=status_years)
-        diagnostic_by_name = {item["suite"]: item for item in diagnostics}
-        provider_incompatible = any(
-            item.get("status") == "incompatible" for item in diagnostics
-        )
-    else:
-        diagnostic_by_name = {}
-        provider_incompatible = False
 
-    years_to_report = SUPPORTED_CEC_YEARS if cec_years is None else tuple(
-        year for year in SUPPORTED_CEC_YEARS if year in set(cec_years)
-    )
-    for year in years_to_report:
+    # Discover extension suites from their actual registered benchmark records.
+    plugin_groups: dict[str, dict[str, Any]] = {}
+    for problem in base_registry.values():
+        details = dict(problem.metadata or {})
+        suite_name = str(details.get("suite", problem.family or "Plugin"))
+        if suite_name.casefold() == "classical":
+            continue
+        suite_id = str(details.get("suite_id") or slugify(suite_name))
+        group = plugin_groups.setdefault(suite_id, {
+            "id": suite_id,
+            "suite_id": suite_id,
+            "name": suite_name,
+            "family": str(details.get("family", "plugin")),
+            "status": "available",
+            "is_executable": True,
+            "function_count": 0,
+            "dimension": dimension,
+            "provider": str(details.get("provider", "Third-party benchmark plugin")),
+            "provider_version": details.get("provider_version"),
+            "license_note": str(details.get(
+                "provider_license", "Declared by the plugin package; verify before redistribution"
+            )),
+            "source": "plugin",
+        })
+        group["function_count"] += 1
+
+    rows.extend(plugin_groups[key] for key in sorted(plugin_groups))
+
+    provider_info = cec_provider_info()
+    diagnostic_by_name: dict[str, dict[str, Any]] = {}
+    provider_incompatible = False
+    if provider_info["available"] and requested_years:
+        _, diagnostics = load_opfunu_cec_benchmarks(dimension, years=requested_years)
+        diagnostic_by_name = {item["suite"]: item for item in diagnostics}
+        provider_incompatible = any(item.get("status") == "incompatible" for item in diagnostics)
+
+    for year in requested_years:
         name = f"CEC {year}"
         diagnostic = diagnostic_by_name.get(name, {})
         status = diagnostic.get(
-            "status", "incompatible" if provider_incompatible else "not_installed"
+            "status",
+            "not_installed" if not provider_info["available"]
+            else "incompatible" if provider_incompatible
+            else "no_compatible_functions",
         )
         rows.append({
             "id": f"cec-{year}",
+            "suite_id": f"cec-{year}",
             "name": name,
+            "family": "cec",
             "status": status,
             "is_executable": status == "available",
             "function_count": int(diagnostic.get("function_count", 0)),
@@ -163,5 +213,6 @@ def get_benchmark_suite_status(
             "license_note": "The optional OPFUNU-compatible provider is GPL-3.0 and is not bundled with MORP.",
             "install_hint": 'Install the optional provider with `pip install "morp[cec]"`; review GPL-3.0 obligations before redistributing an integrated environment.',
             "validation_level": "provider metadata check; not independent CEC technical-report certification",
+            "source": "third-party",
         })
     return rows

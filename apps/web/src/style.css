@@ -422,3 +422,29 @@
 @media(max-width:1100px){.research-layout{grid-template-columns:minmax(0,1fr) 270px}.research-capability-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:850px){.research-layout{grid-template-columns:1fr}.research-side-column{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:620px){.research-capability-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.research-capability-grid article{padding:10px}.research-side-column{grid-template-columns:1fr}.research-resume-panel{align-items:stretch;flex-direction:column}.research-resume-controls{min-width:0}.research-resume-controls input{flex:1;width:auto}.research-result-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.research-effect-list>div{grid-template-columns:1fr 1fr}.research-study-id{align-items:flex-start;flex-direction:column}.research-lab-page .engineering-version{display:none}}
+
+/* v0.16.0 — Dynamic multi-suite and CEC benchmark explorer */
+.suite-selection-actions{display:flex;align-items:center;flex-wrap:wrap;justify-content:flex-end;gap:10px;color:#8ba3b7;font:8px 'DM Mono'}
+.suite-select-card{cursor:pointer;transition:border-color .16s,background .16s,box-shadow .16s}
+.suite-select-card.selected{border-color:#5ac8b9;background:linear-gradient(145deg,#102b32,#0d1d2b);box-shadow:inset 0 0 0 1px #5ac8b933}
+.suite-select-card>div{justify-content:flex-start;flex-wrap:wrap}
+.suite-select-card>div input{accent-color:#69d8c8;flex-shrink:0}
+.suite-select-card>div b{flex:1;min-width:80px}
+.suite-selection-actions .text-button{font-size:8px}
+.catalog-loading{display:flex;align-items:center;gap:8px;margin-top:12px;color:#86cfc5;font-size:9px}
+.benchmark-filter-toolbar{display:grid;grid-template-columns:minmax(210px,1.3fr) minmax(110px,.45fr) auto;align-items:end}
+.function-id-filter{display:grid;gap:6px;min-width:100px;color:#91a9ba;font:8px 'DM Mono';letter-spacing:.5px}
+.function-id-filter input{width:100%;padding:10px 11px;border:1px solid #2a4054;border-radius:6px;background:#0b1725;color:#e3edf3;font:10px 'DM Sans';outline:none}
+.function-id-filter input:focus{border-color:#5ebbb0;box-shadow:0 0 0 2px #5ebbb01b}
+.benchmark-tag-filter-panel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px;margin-top:11px;padding:15px}
+.benchmark-filter-group{min-width:0}
+.benchmark-filter-group>b{display:block;margin-bottom:10px;color:#cbdde6;font:600 9px 'Space Grotesk'}
+.benchmark-filter-options{display:flex;flex-wrap:wrap;gap:7px}
+.benchmark-filter-options label{display:flex;align-items:center;gap:6px;padding:6px 8px;border:1px solid #2a4054;border-radius:6px;background:#0b1725;color:#91a9ba;font-size:8px;cursor:pointer}
+.benchmark-filter-options input{accent-color:#69d8c8}
+.benchmark-filter-options label:has(input:checked){border-color:#4b9d91;background:#102b2d;color:#b9e8df}
+.benchmark-filter-summary{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding-top:12px;border-top:1px solid #263a4d;color:#8fa7b8;font:8px 'DM Mono'}
+.benchmark-filter-summary .primary-button{padding:9px 12px;font-size:9px}
+.benchmark-filter-summary .primary-button:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:1050px){.benchmark-filter-toolbar{grid-template-columns:1fr 130px}.benchmark-filter-toolbar .explorer-actions{grid-column:1/-1}.benchmark-tag-filter-panel{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.suite-selection-actions{justify-content:flex-start}.benchmark-filter-toolbar{grid-template-columns:1fr}.benchmark-filter-toolbar .explorer-actions{grid-column:auto;flex-wrap:wrap}.benchmark-filter-toolbar .explorer-actions button{flex:1}.benchmark-tag-filter-panel{grid-template-columns:1fr}.benchmark-filter-summary{align-items:flex-start;flex-direction:column}.benchmark-filter-summary .primary-button{width:100%}}

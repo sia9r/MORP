@@ -6,6 +6,17 @@ MORP-File-ID: MORP-FILE-890AED548D8D944A
 
 # Changelog
 
+## 0.16.0 — CEC & Multi-Benchmark Explorer
+
+- Extended benchmark suite status with dynamically discovered `morp.benchmarks` plugin suites, actual function counts and declared provider/license metadata.
+- Added repeated suite, Function ID and Track filters plus landscape, separability, tag and text filters to benchmark discovery.
+- Extended `/api/v1/cec/catalog` with Function ID, provider-declared Track, tag and text filters, per-year function counts and discovered Function IDs.
+- Added `include_cec=false` to benchmark discovery for built-in/plugin-only catalog loading without optional CEC provider discovery.
+- Upgraded the web Function Explorer to a multi-suite Benchmark & CEC Explorer with CEC year selection, dynamic suite cards, metadata-driven landscape/separability filters and provider-declared Track filters.
+- Added per-function add/remove selection for the existing Experiment Studio while keeping landscape comparison as a separate action.
+- Preserved the existing experiment-job request and execution contracts; persisted universal experiment plans and Track-specific multiobjective/discrete CEC execution remain future work.
+- Added API, plugin-suite and CEC metadata-filter regression tests and bilingual v0.16 documentation.
+
 ## 0.15.0 — Dynamic Registry & Metadata Foundation
 
 - Added a shared namespaced tag taxonomy and metadata helpers for algorithms, continuous benchmarks and engineering problems.

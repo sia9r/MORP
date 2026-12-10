@@ -7,7 +7,7 @@ MORP-File-ID: MORP-FILE-92CB0847671B4167
 # Architecture
 The scientific core is independent of the GUI. Algorithms implement a common interface. Benchmark problems expose objective, bounds, dimension, and reference metadata. Engineering problems return objective and explicit constraint diagnostics. Experiments preserve raw runs and provenance. The API and GUI are clients of the core.
 
-Current implementation (v0.15.0): eight built-in optimizers, 17 built-in classical functions, optional OPFUNU-core integration for 11 documented CEC competition years, a seeded CEC provider integration audit, entry-point discovery for algorithms/benchmarks/engineering models, background experiment jobs, bounded threaded batch execution, a checkpointed Research Lab, bootstrap confidence intervals and paired effect sizes, a release audit covering the 8 × 17 optimizer/benchmark contract matrix, deterministic ZIP packaging, provenance manifests, ProofMark reports, thirteen executable engineering formulations and a dedicated engineering-catalog audit. CEC provider code/data remain external and are not independently certified by MORP. The engineering catalog is not exhaustive across disciplines.
+Current implementation (v0.16.0): eight built-in optimizers, 17 built-in classical functions, optional OPFUNU-core integration for 11 documented CEC competition years, a multi-suite Benchmark & CEC Explorer with Function ID/Track/tag filters and dynamic plugin-suite discovery, a seeded CEC provider integration audit, entry-point discovery for algorithms/benchmarks/engineering models, background experiment jobs, bounded threaded batch execution, a checkpointed Research Lab, bootstrap confidence intervals and paired effect sizes, a release audit covering the 8 × 17 optimizer/benchmark contract matrix, deterministic ZIP packaging, provenance manifests, ProofMark reports, thirteen executable engineering formulations and a dedicated engineering-catalog audit. CEC provider code/data remain external and are not independently certified by MORP. The engineering catalog is not exhaustive across disciplines.
 
 
 ## Experiment job lifecycle (v0.3.0)
@@ -119,3 +119,12 @@ Continuous benchmark records expose stable IDs, suite IDs, tag provenance and op
 The API exposes `/api/v1/metadata/tags`, `/api/v1/registry/overview` and `/api/v1/cec/catalog`. Algorithm and benchmark listing endpoints support query and tag filters. The current web UI has not yet been converted to use these filters, and the current batch runner still uses its existing algorithm × benchmark × run schema. Multi-suite experiment plans and full GUI explorer integration are later increments.
 
 The common metadata vocabulary does not erase the current execution-contract boundaries: built-in optimizers still use single-objective continuous `ContinuousProblem`, while constrained engineering problems remain on their separate engineering solver path.
+
+
+## v0.16.0 CEC and multi-benchmark discovery
+
+The benchmark suite catalog now includes the built-in Classical suite, provider-supported CEC year choices and suites discovered from registered `morp.benchmarks` entry points. Plugin suite counts, provider identifiers and license notes are derived from actual registered problem metadata. Optional CEC year entries remain visible when the provider is unavailable, but are marked non-executable.
+
+The benchmark discovery API supports repeated suite, CEC year, Function ID and Track filters, along with exact landscape/separability metadata filters and the shared Tag taxonomy. The CEC catalog only loads selected years and exposes Track labels only when the installed provider declares them.
+
+The web Function Explorer now allows simultaneous suite selection, CEC-year loading, metadata-driven landscape/separability filters, provider-declared Track filters and per-function inclusion in the existing Experiment Studio. The current batch runner remains the execution contract; v0.16.0 does not add persisted universal experiment plans or Track-specific multiobjective/discrete CEC execution.

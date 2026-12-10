@@ -143,3 +143,82 @@ def test_dixon_price_surface_uses_coordinate_specific_reference_vector():
     assert payload["reference_vector"] == pytest.approx(expected)
     assert payload["reference_vector_source"] == "declared reference/optimum vector"
     assert "x3" in payload["fixed_coordinates_text"]
+
+
+def test_benchmark_endpoint_supports_multi_suite_function_track_and_landscape_filters(monkeypatch):
+    import sys
+    import types
+
+    fake = types.ModuleType("opfunu")
+    fake.__version__ = "test-version"
+
+    class F12017:
+        name = "F1: Filterable unimodal test"
+        lb = -10.0
+        ub = 10.0
+        f_global = 1.0
+        unimodal = True
+        separable = True
+        track = "single-objective"
+
+        def __init__(self, ndim):
+            self.x_global = np.zeros(ndim)
+
+        def evaluate(self, x):
+            return float(np.dot(x, x) + 1.0)
+
+    class F22017:
+        name = "F2: Multimodal test"
+        lb = -10.0
+        ub = 10.0
+        f_global = 0.0
+        modality = True
+        separable = False
+        track = "single-objective"
+
+        def __init__(self, ndim):
+            self.x_global = np.zeros(ndim)
+
+        def evaluate(self, x):
+            return float(np.dot(x, x))
+
+    fake.get_functions_based_classname = lambda year: [F12017, F22017] if year == "2017" else []
+    monkeypatch.setitem(sys.modules, "opfunu", fake)
+
+    response = client.get(
+        "/api/v1/benchmarks",
+        params=[
+            ("dimension", 5), ("include_cec", "true"), ("cec_year", 2017),
+            ("suite", "Classical"), ("suite", "CEC 2017"),
+            ("function_id", 1), ("track", "single-objective"),
+            ("landscape", "Unimodal"), ("separability", "Separable"),
+        ],
+    )
+    assert response.status_code == 200
+    assert [item["name"] for item in response.json()] == ["CEC2017-F01"]
+
+
+def test_benchmark_endpoint_can_exclude_optional_cec_provider(monkeypatch):
+    import sys
+    import types
+
+    fake = types.ModuleType("opfunu")
+    fake.__version__ = "test-version"
+
+    class F12017:
+        lb = -10.0
+        ub = 10.0
+        f_global = 0.0
+
+        def __init__(self, ndim):
+            self.x_global = np.zeros(ndim)
+
+        def evaluate(self, x):
+            return float(np.dot(x, x))
+
+    fake.get_functions_based_classname = lambda year: [F12017] if year == "2017" else []
+    monkeypatch.setitem(sys.modules, "opfunu", fake)
+    response = client.get("/api/v1/benchmarks?dimension=5&include_cec=false")
+    assert response.status_code == 200
+    assert len(response.json()) == 17
+    assert all(item.get("cec_year") is None for item in response.json())

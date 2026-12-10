@@ -32,7 +32,9 @@ type Benchmark = {
   equation: string; description: string; landscape: string;
   separability: string; convexity: string; smoothness: string;
   optimum_position: string; visualization_bounds: [number, number];
-  plot_note: string; is_executable: boolean; suite: string;
+  plot_note: string; is_executable: boolean; suite: string; suite_id?: string;
+  cec_year?: number | null; function_id?: number | null; track?: string | null;
+  track_id?: string | null; tags?: string[]; tag_sources?: Record<string, string>;
 };
 type SurfaceData = {
   name: string; dimension: number; resolution: number;
@@ -59,7 +61,18 @@ type Job = {
 type BenchmarkSuite = {
   id: string; name: string; status: string; is_executable: boolean;
   function_count: number; dimension: number; provider: string;
-  license_note: string; install_hint?: string;
+  license_note: string; install_hint?: string; suite_id?: string; family?: string;
+  provider_version?: string | null; discovered_count?: number;
+  skipped_count?: number; source?: string;
+};
+type BenchmarkTagDefinition = {
+  id: string; group: string; label: string; value: string; description: string;
+};
+type CecCatalog = {
+  provider: { available: boolean; distribution: string; version: string; license: string };
+  selected_years: number[]; functions: Benchmark[]; tracks: string[];
+  track_metadata_available: boolean; track_note: string;
+  diagnostics: { suite: string; status: string; function_count: number; message?: string }[];
 };
 type Meta = { name: string; author: string; version: string };
 type ProvenanceManifest = {
@@ -420,12 +433,20 @@ function MetricLineChart({
 }
 
 export default function App() {
-  const [meta, setMeta] = useState<Meta>({ name: "MORP", author: "sia9r", version: "0.10.0" });
+  const [meta, setMeta] = useState<Meta>({ name: "MORP", author: "sia9r", version: "0.16.0" });
   const [status, setStatus] = useState("Connecting");
   const [view, setView] = useState<View>("Overview");
   const [algorithms, setAlgorithms] = useState<Algorithm[]>([]);
   const [benchmarks, setBenchmarks] = useState<Benchmark[]>([]);
   const [benchmarkSuites, setBenchmarkSuites] = useState<BenchmarkSuite[]>([]);
+  const [selectedSuites, setSelectedSuites] = useState<string[]>(["classical"]);
+  const [benchmarkTagDefinitions, setBenchmarkTagDefinitions] = useState<BenchmarkTagDefinition[]>([]);
+  const [benchmarkTagFilters, setBenchmarkTagFilters] = useState<string[]>([]);
+  const [benchmarkTrackFilters, setBenchmarkTrackFilters] = useState<string[]>([]);
+  const [functionIdFilter, setFunctionIdFilter] = useState("");
+  const [catalogLoading, setCatalogLoading] = useState(false);
+  const [catalogError, setCatalogError] = useState("");
+  const [catalogInitialized, setCatalogInitialized] = useState(false);
 
   const [selectedAlgorithms, setSelectedAlgorithms] = useState<string[]>([]);
   const [selectedBenchmarks, setSelectedBenchmarks] = useState<string[]>([]);
@@ -544,21 +565,14 @@ export default function App() {
       api<Meta>("/meta"),
       api<{ status: string; version: string }>("/health"),
       api<Algorithm[]>("/algorithms"),
-      api<Benchmark[]>(`/benchmarks?dimension=${dimension}`),
-      api<BenchmarkSuite[]>(`/benchmarks/suites?dimension=${dimension}`),
       api<Job[]>("/experiments/jobs?limit=10"),
-    ]).then(([m, health, a, b, suites, recentJobs]) => {
+    ]).then(([m, health, a, recentJobs]) => {
       if (!alive) return;
       setMeta(m); setStatus(health.status === "ok" ? "API connected" : "API unavailable");
-      setAlgorithms(a); setBenchmarks(b); setBenchmarkSuites(suites);
+      setAlgorithms(a);
       const initialAlgorithmIds = ["RandomSearch", "PSO", "DE"].filter(id => a.some(item => item.id === id));
       setSelectedAlgorithms(initialAlgorithmIds);
       if (a.length > 0) setSelectedAlgorithmId(a.find(x => x.id === "PSO")?.id || a[0].id);
-      const initialBenchmarkNames = ["Sphere", "Rosenbrock", "Rastrigin", "Ackley", "Griewank"]
-        .filter(name => b.some(item => item.name === name));
-      setSelectedBenchmarks(initialBenchmarkNames);
-      setAblationBenchmarks(initialBenchmarkNames);
-      if (b.length > 0) setExplorerName(b[0].name);
       if (recentJobs.length > 0) setJob(recentJobs[0]);
     }).catch((e: Error) => {
       if (alive) { setStatus("API offline"); setError(e.message); }
@@ -568,19 +582,68 @@ export default function App() {
 
   useEffect(() => {
     let alive = true;
-    Promise.all([
-      api<Benchmark[]>(`/benchmarks?dimension=${dimension}`),
-      api<BenchmarkSuite[]>(`/benchmarks/suites?dimension=${dimension}`),
-    ]).then(([data, suites]) => {
-      if (!alive) return;
-      setBenchmarks(data);
-      setBenchmarkSuites(suites);
-      setSelectedBenchmarks(current => current.filter(name => data.some(item => item.name === name)));
-      setAblationBenchmarks(current => current.filter(name => data.some(item => item.name === name)));
-      if (!data.some(item => item.name === explorerName) && data.length) setExplorerName(data[0].name);
-    }).catch(() => undefined);
+    const loadCatalog = async () => {
+      setCatalogLoading(true);
+      setCatalogError("");
+      try {
+        const [base, suites, tagCatalog] = await Promise.all([
+          api<Benchmark[]>(`/benchmarks?dimension=${dimension}&include_cec=false`),
+          api<BenchmarkSuite[]>(`/benchmarks/suites?dimension=${dimension}`),
+          api<{ tags: BenchmarkTagDefinition[] }>(`/metadata/tags?entity_type=benchmark&dimension=${dimension}`),
+        ]);
+        if (!alive) return;
+        const selectedYears = selectedSuites
+          .map(id => /^cec-(\d{4})$/.exec(id)?.[1])
+          .filter((year): year is string => Boolean(year))
+          .map(Number);
+        let cecFunctions: Benchmark[] = [];
+        if (selectedYears.length) {
+          const params = new URLSearchParams({ dimension: String(dimension) });
+          selectedYears.forEach(year => params.append("year", String(year)));
+          const cec = await api<CecCatalog>(`/cec/catalog?${params.toString()}`);
+          if (!alive) return;
+          cecFunctions = cec.functions;
+          const unavailable = cec.diagnostics.filter(item => item.status !== "available");
+          if (!cec.provider.available) {
+            setCatalogError('CEC provider is not installed. Install the optional extra with: pip install "morp[cec]". CEC years remain selectable, but no functions can be executed until the provider is available.');
+          } else if (unavailable.length) {
+            setCatalogError(unavailable.map(item => `${item.suite}: ${item.status} (${item.message || "no compatible functions"})`).join(" · "));
+          }
+        }
+        const all = [...base, ...cecFunctions];
+        const selected = all.filter(item => selectedSuites.includes(item.suite_id || "") || selectedSuites.includes(item.suite));
+        setBenchmarkSuites(suites);
+        setBenchmarkTagDefinitions(tagCatalog.tags);
+        setBenchmarks(selected);
+        setSelectedBenchmarks(current => {
+          const retained = current.filter(name => selected.some(item => item.name === name));
+          if (!catalogInitialized) {
+            const defaults = ["Sphere", "Rosenbrock", "Rastrigin", "Ackley", "Griewank"]
+              .filter(name => selected.some(item => item.name === name));
+            return defaults;
+          }
+          return retained;
+        });
+        setAblationBenchmarks(current => {
+          const retained = current.filter(name => selected.some(item => item.name === name));
+          if (!catalogInitialized) return ["Sphere", "Rosenbrock", "Rastrigin", "Ackley", "Griewank"]
+            .filter(name => selected.some(item => item.name === name));
+          return retained;
+        });
+        setCompareFunctions(current => current.filter(name => selected.some(item => item.name === name)));
+        if (!selected.some(item => item.name === explorerName)) {
+          setExplorerName(selected[0]?.name || "");
+        }
+        setCatalogInitialized(true);
+      } catch (error) {
+        if (alive) setCatalogError(error instanceof Error ? error.message : "Could not load benchmark catalog");
+      } finally {
+        if (alive) setCatalogLoading(false);
+      }
+    };
+    void loadCatalog();
     return () => { alive = false; };
-  }, [dimension]);
+  }, [dimension, selectedSuites]);
 
   useEffect(() => {
     if (view !== "Analytics") return;
@@ -1061,12 +1124,10 @@ export default function App() {
   const refreshCatalog = async () => {
     setError("");
     try {
-      const [a, b, suites] = await Promise.all([
-        api<Algorithm[]>("/algorithms"),
-        api<Benchmark[]>(`/benchmarks?dimension=${dimension}`),
-        api<BenchmarkSuite[]>(`/benchmarks/suites?dimension=${dimension}`),
-      ]);
-      setAlgorithms(a); setBenchmarks(b); setBenchmarkSuites(suites);
+      const a = await api<Algorithm[]>("/algorithms");
+      setAlgorithms(a);
+      // Re-trigger the registry-backed suite/function discovery without hard-coded catalogs.
+      setSelectedSuites(current => [...current]);
     } catch (e) { setError(e instanceof Error ? e.message : "Catalog refresh failed"); }
   };
 
@@ -1090,12 +1151,22 @@ export default function App() {
   const selectedBenchmark = benchmarks.find(item => item.name === explorerName);
   const filteredBenchmarks = useMemo(() => {
     const query = explorerSearch.trim().toLowerCase();
-    if (!query) return benchmarks;
-    return benchmarks.filter(item =>
-      [item.name, item.description, item.landscape, item.separability]
-        .some(value => value.toLowerCase().includes(query)),
-    );
-  }, [benchmarks, explorerSearch]);
+    const functionId = functionIdFilter.trim() ? Number(functionIdFilter) : null;
+    return benchmarks.filter(item => {
+      if (query && ![item.name, item.description, item.landscape, item.separability, item.suite, item.track || ""]
+        .some(value => value.toLowerCase().includes(query))) return false;
+      if (benchmarkTagFilters.length && !benchmarkTagFilters.every(tag => (item.tags || []).includes(tag))) return false;
+      if (benchmarkTrackFilters.length && !benchmarkTrackFilters.includes(item.track || "")) return false;
+      if (functionId !== null && (!Number.isInteger(functionId) || item.function_id !== functionId)) return false;
+      return true;
+    });
+  }, [benchmarks, explorerSearch, functionIdFilter, benchmarkTagFilters, benchmarkTrackFilters]);
+  const availableBenchmarkTracks = useMemo(
+    () => [...new Set(benchmarks.map(item => item.track).filter((value): value is string => Boolean(value)))].sort(),
+    [benchmarks],
+  );
+  const landscapeTagOptions = benchmarkTagDefinitions.filter(item => item.group === "landscape");
+  const separabilityTagOptions = benchmarkTagDefinitions.filter(item => item.group === "separability");
   const selectedAblationProfile = algorithms.find(item => item.id === ablationProfileId);
   const ablationParameterValue = (key: string, fallback: number) =>
     selectedAblationProfile?.parameters.find(parameter => parameter.key === key)?.value ?? fallback;
@@ -1143,12 +1214,12 @@ export default function App() {
         </header>
 
         {view === "Overview" && <section className="page-content">
-          <div className="eyebrow">SCIENTIFIC COMPUTING ENVIRONMENT / V0.10.0</div>
+          <div className="eyebrow">SCIENTIFIC COMPUTING ENVIRONMENT / V0.16.0</div>
           <div className="page-title-row"><div><h1>{meta.name} <span>Research Platform</span></h1><p className="lead">Design algorithms. Build controlled experiments. Inspect search behavior. Evaluate evidence.</p></div><button className="primary-button" onClick={() => setView("Experiments")}><Play size={16}/> Open Experiment Studio</button></div>
           <div className="hero-panel"><div className="hero-copy"><span className="hero-tag"><Zap size={13}/> EXPERIMENT ANALYTICS IS LIVE</span><h2>From algorithm idea<br/>to <em>reproducible evidence.</em></h2><p>Run controlled experiments, compare convergence and population spread, inspect paired statistical tests, and perform PSO component ablations.</p><button className="hero-link" onClick={() => setView("Experiments")}>Configure an experiment <ChevronRight size={16}/></button></div><div className="hero-visual"><div className="orbit orbit-a"/><div className="orbit orbit-b"/><div className="orbit-core"><Atom size={54}/></div><span className="orbit-node node-a"/><span className="orbit-node node-b"/><span className="orbit-node node-c"/></div></div>
           <div className="section-heading"><div><small>PLATFORM SNAPSHOT</small><h3>Research modules</h3></div><span>Modular · Extensible · Reproducible</span></div>
           <div className="module-grid">
-            {[[BrainCircuit,"Algorithm Explorer & Designer","Inspect update rules and create editable parameter profiles"],[Boxes,"Benchmark Catalog","17 built-in classical functions plus optional CEC suites"],[FlaskConical,"Experiment Studio","Multi-run execution with live NFE progress"],[LineChart,"Experiment Analytics","Aligned convergence, population diversity and rank analysis"],[GitCompare,"Ablation Studio","Controlled PSO component-removal experiments"],[Sigma,"Statistical Lab","Paired Wilcoxon, Holm correction and Friedman analysis"],[ShieldCheck,"Provenance Center","File attribution, artifact fingerprints and integrity verification"]].map(([Icon,title,desc]) => {
+            {[[BrainCircuit,"Algorithm Explorer & Designer","Inspect update rules and create editable parameter profiles"],[Boxes,"Benchmark & CEC Explorer","Select multiple suites, CEC years, tracks and individual functions"],[FlaskConical,"Experiment Studio","Multi-run execution with live NFE progress"],[LineChart,"Experiment Analytics","Aligned convergence, population diversity and rank analysis"],[GitCompare,"Ablation Studio","Controlled PSO component-removal experiments"],[Sigma,"Statistical Lab","Paired Wilcoxon, Holm correction and Friedman analysis"],[ShieldCheck,"Provenance Center","File attribution, artifact fingerprints and integrity verification"]].map(([Icon,title,desc]) => {
               const I = Icon as typeof Activity;
               return <article className="module-card" key={String(title)}><div className="module-icon"><I size={19}/></div><h4>{String(title)}</h4><p>{String(desc)}</p><span>MODULE</span></article>;
             })}
@@ -1352,7 +1423,7 @@ export default function App() {
               </div>
             </div>}
           </div>
-          <div className="honesty-note"><CheckCircle2 size={17}/> MORP v0.9 ships eight built-in implementations: Random Search, PSO, DE/rand/1/bin, GWO, WOA, ABC, real-coded GA and SA. Additional implementations can be discovered through the documented morp.algorithms Python entry-point group. Saved profiles are validated parameter configurations, not newly invented algorithms.</div>
+          <div className="honesty-note"><CheckCircle2 size={17}/> MORP currently ships eight built-in implementations: Random Search, PSO, DE/rand/1/bin, GWO, WOA, ABC, real-coded GA and SA. Additional implementations can be discovered through the documented morp.algorithms Python entry-point group. Saved profiles are validated parameter configurations, not newly invented algorithms.</div>
         </section>}
 
 
@@ -1360,8 +1431,8 @@ export default function App() {
           <div className="eyebrow">LIBRARY / FUNCTION LANDSCAPES / BENCHMARK ECOSYSTEM</div>
           <div className="page-title-row">
             <div>
-              <h1>Function <span>Explorer</span></h1>
-              <p className="lead">Browse executable classical functions, inspect optional CEC providers, and compare benchmark landscapes.</p>
+              <h1>Benchmark &amp; CEC <span>Explorer</span></h1>
+              <p className="lead">Select multiple benchmark suites, provider-supported CEC years, declared tracks and individual functions. Filter by scientific metadata and send selected functions to Experiment Studio.</p>
             </div>
             <label className="dimension-control">Experiment dimension (D)
               <input type="number" min={2} max={10000} value={dimension}
@@ -1371,39 +1442,93 @@ export default function App() {
 
           <div className="suite-status-panel panel">
             <div className="suite-status-heading">
-              <div><small>BENCHMARK PROVIDERS</small><h3>Suite availability at D = {dimension}</h3></div>
-              <span>{benchmarkSuites.filter(item => item.is_executable).length} / {benchmarkSuites.length} suites executable</span>
+              <div><small>DYNAMIC BENCHMARK SUITE REGISTRY</small><h3>Select one or more suites at D = {dimension}</h3></div>
+              <div className="suite-selection-actions">
+                <span>{selectedSuites.length} selected · {benchmarks.length} functions loaded</span>
+                <button className="text-button" onClick={() => setSelectedSuites(benchmarkSuites.map(item => item.id))}>Select all</button>
+                <button className="text-button" onClick={() => setSelectedSuites([])}>Clear</button>
+              </div>
             </div>
             <div className="suite-status-grid">
               {benchmarkSuites.map(suite => (
-                <article className={`suite-status-card ${suite.is_executable ? "available" : "optional"}`} key={suite.id}>
-                  <div><b>{suite.name}</b><span className={`suite-status-pill ${suite.is_executable ? "ready" : ""}`}>
-                    {suite.is_executable ? "AVAILABLE" : suite.status.replace(/_/g, " ").toUpperCase()}
-                  </span></div>
-                  <small>{suite.is_executable ? `${suite.function_count} executable functions` : suite.provider}</small>
-                  <small>{suite.license_note}</small>
-                </article>
+                <label className={`suite-status-card suite-select-card ${suite.is_executable ? "available" : "optional"} ${selectedSuites.includes(suite.id) ? "selected" : ""}`} key={suite.id}>
+                  <div>
+                    <input type="checkbox" checked={selectedSuites.includes(suite.id)}
+                      onChange={() => setSelectedSuites(current => current.includes(suite.id)
+                        ? current.filter(id => id !== suite.id) : [...current, suite.id])}/>
+                    <b>{suite.name}</b>
+                    <span className={`suite-status-pill ${suite.is_executable ? "ready" : ""}`}>
+                      {suite.is_executable ? "AVAILABLE" : (suite.status || "OPTIONAL").replace(/_/g, " ").toUpperCase()}
+                    </span>
+                  </div>
+                  <small>{suite.function_count} executable functions{suite.discovered_count != null ? ` · ${suite.discovered_count} discovered` : ""}</small>
+                  <small>{suite.provider} · {suite.license_note}</small>
+                </label>
               ))}
             </div>
-            {benchmarkSuites.some(item => item.id.startsWith("cec-") && !item.is_executable) &&
-              <p className="suite-provider-note">
-                CEC suites are optional external providers, not copied into MORP. OPFUNU can supply CEC 2005, 2014, 2017, 2019, 2020 and 2022 functions when separately installed.
-                OPFUNU 1.0.4 is GPL-3.0 and declares Python &gt;=3.7,&lt;3.12, so it overlaps MORP only on Python 3.10/3.11; Python 3.12+ needs another provider.
-                <code>pip install opfunu</code>
-              </p>}
+            {catalogLoading && <div className="catalog-loading"><RefreshCw size={14} className="spin"/> Loading selected suites and function metadata…</div>}
+            {catalogError && <p className="suite-provider-note">{catalogError}</p>}
+            {benchmarkSuites.some(item => selectedSuites.includes(item.id) && item.id.startsWith("cec-") && !item.is_executable) &&
+              <p className="suite-provider-note">CEC suite choices come from the provider-supported year catalog. Selecting an unavailable year records your intended suite selection, but functions cannot be loaded until its optional provider is installed. Provider code and data are not bundled with MORP.</p>}
           </div>
 
-          <div className="explorer-toolbar panel">
+          <div className="explorer-toolbar panel benchmark-filter-toolbar">
             <label className="explorer-search">
-              <span>Search functions</span>
+              <span>Search selected functions</span>
               <input value={explorerSearch} onChange={e => setExplorerSearch(e.target.value)}
-                placeholder="Search by name, landscape or property…"/>
+                placeholder="Search name, suite, landscape, track…"/>
+            </label>
+            <label className="function-id-filter">
+              <span>CEC Function ID</span>
+              <input type="number" min={1} value={functionIdFilter}
+                onChange={e => setFunctionIdFilter(e.target.value)} placeholder="Any"/>
             </label>
             <div className="explorer-actions">
-              <button className="ghost-button" onClick={() => setCompareFunctions(benchmarks.slice(0, 6).map(b => b.name))}>Select first 6</button>
+              <button className="ghost-button" onClick={() => setSelectedBenchmarks(current => [...new Set([...current, ...filteredBenchmarks.map(item => item.name)])])}>Add visible to experiment</button>
+              <button className="ghost-button" onClick={() => setCompareFunctions(benchmarks.slice(0, 6).map(b => b.name))}>Compare first 6</button>
               <button className="ghost-button" onClick={() => setCompareFunctions([])}>Clear comparison</button>
             </div>
-            <small className="compare-limit-note">Compare up to six landscapes at once to keep surface rendering responsive.</small>
+          </div>
+
+          <div className="benchmark-tag-filter-panel panel">
+            <div className="benchmark-filter-group">
+              <b>Landscape classification</b>
+              <div className="benchmark-filter-options">
+                {landscapeTagOptions.map(tag => <label key={tag.id}>
+                  <input type="checkbox" checked={benchmarkTagFilters.includes(tag.id)}
+                    onChange={() => setBenchmarkTagFilters(current => current.includes(tag.id)
+                      ? current.filter(value => value !== tag.id) : [...current, tag.id])}/>
+                  <span>{tag.label}</span>
+                </label>)}
+              </div>
+            </div>
+            <div className="benchmark-filter-group">
+              <b>Separability</b>
+              <div className="benchmark-filter-options">
+                {separabilityTagOptions.map(tag => <label key={tag.id}>
+                  <input type="checkbox" checked={benchmarkTagFilters.includes(tag.id)}
+                    onChange={() => setBenchmarkTagFilters(current => current.includes(tag.id)
+                      ? current.filter(value => value !== tag.id) : [...current, tag.id])}/>
+                  <span>{tag.label}</span>
+                </label>)}
+              </div>
+            </div>
+            {availableBenchmarkTracks.length > 0 && <div className="benchmark-filter-group">
+              <b>Provider-declared CEC tracks</b>
+              <div className="benchmark-filter-options">
+                {availableBenchmarkTracks.map(track => <label key={track}>
+                  <input type="checkbox" checked={benchmarkTrackFilters.includes(track)}
+                    onChange={() => setBenchmarkTrackFilters(current => current.includes(track)
+                      ? current.filter(value => value !== track) : [...current, track])}/>
+                  <span>{track}</span>
+                </label>)}
+              </div>
+            </div>}
+            <div className="benchmark-filter-summary">
+              <span>{filteredBenchmarks.length} matching functions · {selectedBenchmarks.length} selected for experiment</span>
+              <button className="text-button" onClick={() => { setBenchmarkTagFilters([]); setBenchmarkTrackFilters([]); setFunctionIdFilter(""); setExplorerSearch(""); }}>Clear filters</button>
+              <button className="primary-button" onClick={() => setView("Experiments")} disabled={!selectedBenchmarks.length}>Use {selectedBenchmarks.length} selected in Experiment Studio</button>
+            </div>
           </div>
 
           <div className="function-library-grid">
@@ -1414,17 +1539,25 @@ export default function App() {
                   <b>{b.name}</b>
                   <span className="function-card-landscape">{b.landscape}</span>
                   <small>Search domain [{fmt(b.lower_bound, 3)}, {fmt(b.upper_bound, 3)}] · f* = {fmt(b.optimum, 5)}</small>
+                  {b.track && <small>Track: {b.track}</small>}
                 </button>
+                <label className="compare-check">
+                  <input type="checkbox" checked={selectedBenchmarks.includes(b.name)}
+                    onChange={() => setSelectedBenchmarks(current => current.includes(b.name)
+                      ? current.filter(name => name !== b.name) : [...current, b.name])}/>
+                  <span>Add to experiment</span>
+                </label>
                 <label className="compare-check">
                   <input type="checkbox" checked={compareFunctions.includes(b.name)}
                     disabled={!compareFunctions.includes(b.name) && compareFunctions.length >= 6}
                     onChange={() => setCompareFunctions(current =>
                       current.includes(b.name) ? current.filter(name => name !== b.name) : current.length < 6 ? [...current, b.name] : current
                     )}/>
-                  <span>Compare</span>
+                  <span>Compare landscape</span>
                 </label>
               </article>
             ))}
+            {!catalogLoading && filteredBenchmarks.length === 0 && <div className="empty-monitor"><b>No functions match this selection.</b><p>Select an executable suite or clear the current filters. CEC functions require the optional provider.</p></div>}
           </div>
 
           {selectedBenchmark && <div className="explorer-detail panel">
@@ -1509,7 +1642,7 @@ export default function App() {
 
           <div className="honesty-note">
             <CheckCircle2 size={17}/>
-            The built-in classical suite contains 17 executable functions with declared optima and bounds. CEC functions appear in the experiment catalog only when the optional OPFUNU provider is installed and the requested dimension is supported by that provider. Provider-backed CEC implementations are identified as third-party and are not represented as MORP-authored code.
+            The classical suite contains 17 built-in executable functions. CEC functions are loaded only for explicitly selected provider-supported years and the requested dimension. Track and landscape labels are shown only when declared by the installed provider; provider-backed implementations remain identified as third-party.
           </div>
         </section>}
 

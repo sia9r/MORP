@@ -50,7 +50,7 @@ from metaheuristic_lab.engineering.multiobjective import run_nsga2
 from metaheuristic_lab.research.studies import run_research_study
 
 ROOT = Path(__file__).resolve().parents[2]
-app = FastAPI(title="MORP API", version="0.15.0")
+app = FastAPI(title="MORP API", version="0.16.0")
 job_manager = ExperimentJobManager(ROOT)
 profile_store = AlgorithmProfileStore(ROOT)
 app.add_middleware(
@@ -229,9 +229,15 @@ def _algorithm_api_records() -> list[dict[str, Any]]:
 def _benchmark_api_records(
     dimension: int,
     cec_years: list[int] | None = None,
+    *,
+    include_cec: bool = True,
 ) -> list[dict[str, Any]]:
     selected_years = tuple(cec_years) if cec_years else None
-    registry = get_benchmark_registry(dimension, cec_years=selected_years)
+    registry = get_benchmark_registry(
+        dimension,
+        cec_years=selected_years,
+        include_opfunu=include_cec,
+    )
     return [benchmark_record(problem) for problem in registry.values()]
 
 
@@ -304,12 +310,17 @@ def delete_algorithm_profile(profile_id: str):
 def benchmarks(
     dimension: int = Query(default=30, ge=2, le=10000),
     cec_year: list[int] | None = Query(default=None),
+    include_cec: bool = True,
     q: str | None = None,
     tag: list[str] = Query(default=[]),
     tag_match: Literal["any", "all"] = "any",
-    suite: str | None = None,
+    suite: list[str] | None = Query(default=None),
+    function_id: list[int] | None = Query(default=None),
+    track: list[str] | None = Query(default=None),
+    landscape: list[str] | None = Query(default=None),
+    separability: list[str] | None = Query(default=None),
 ):
-    """List executable benchmarks; optional CEC years and tags narrow discovery."""
+    """List executable benchmarks with multi-suite and CEC metadata filters."""
     selected_years = cec_year or None
     if selected_years:
         unsupported = sorted(set(selected_years) - set(SUPPORTED_CEC_YEARS))
@@ -318,13 +329,35 @@ def benchmarks(
                 422,
                 f"unsupported CEC years: {unsupported}; supported years are {list(SUPPORTED_CEC_YEARS)}",
             )
-    records = _benchmark_api_records(dimension, selected_years)
+    records = _benchmark_api_records(
+        dimension, selected_years, include_cec=include_cec
+    )
     try:
-        return filter_records(
-            records, query=q, tags=tag, tag_match=tag_match, suite=suite
+        records = filter_records(
+            records, query=q, tags=tag, tag_match=tag_match
         )
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
+
+    if suite:
+        requested_suites = {str(value).strip().casefold() for value in suite}
+        records = [item for item in records if (
+            str(item.get("suite", "")).casefold() in requested_suites
+            or str(item.get("suite_id", "")).casefold() in requested_suites
+        )]
+    if function_id:
+        requested_ids = set(function_id)
+        records = [item for item in records if item.get("function_id") in requested_ids]
+    if track:
+        requested_tracks = {str(value).strip().casefold() for value in track}
+        records = [item for item in records if str(item.get("track") or "").casefold() in requested_tracks]
+    if landscape:
+        requested_landscapes = {str(value).strip().casefold() for value in landscape}
+        records = [item for item in records if str(item.get("landscape", "")).casefold() in requested_landscapes]
+    if separability:
+        requested_separability = {str(value).strip().casefold() for value in separability}
+        records = [item for item in records if str(item.get("separability", "")).casefold() in requested_separability]
+    return records
 
 
 @app.get("/api/v1/benchmarks/suites")
@@ -390,8 +423,13 @@ def registry_overview(
 def cec_catalog(
     dimension: int = Query(default=30, ge=2, le=10000),
     year: list[int] | None = Query(default=None),
+    function_id: list[int] | None = Query(default=None),
+    track: list[str] | None = Query(default=None),
+    tag: list[str] = Query(default=[]),
+    tag_match: Literal["any", "all"] = "any",
+    q: str | None = None,
 ):
-    """Discover provider-supported CEC years and only load explicitly selected years."""
+    """Discover selected CEC years, tracks and function-level provider metadata."""
     selected_years = tuple(dict.fromkeys(year or ()))
     unsupported = sorted(set(selected_years) - set(SUPPORTED_CEC_YEARS))
     if unsupported:
@@ -415,6 +453,30 @@ def cec_catalog(
         for item in functions
         if item.get("track")
     })
+    all_functions = list(functions)
+    try:
+        functions = filter_records(
+            functions, query=q, tags=tag, tag_match=tag_match
+        )
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    if function_id:
+        requested_ids = set(function_id)
+        functions = [item for item in functions if item.get("function_id") in requested_ids]
+    if track:
+        requested_tracks = {str(value).strip().casefold() for value in track}
+        functions = [item for item in functions if str(item.get("track") or "").casefold() in requested_tracks]
+    function_counts_by_year = {
+        str(selected_year): sum(1 for item in functions if item.get("cec_year") == selected_year)
+        for selected_year in selected_years
+    }
+    function_ids_by_year = {
+        str(selected_year): sorted({
+            int(item["function_id"]) for item in all_functions
+            if item.get("cec_year") == selected_year and item.get("function_id") is not None
+        })
+        for selected_year in selected_years
+    }
     return {
         "schema_version": TAG_SCHEMA_VERSION,
         "provider": provider,
@@ -422,6 +484,8 @@ def cec_catalog(
         "selected_years": list(selected_years),
         "dimension": dimension,
         "functions": functions,
+        "function_counts_by_year": function_counts_by_year,
+        "function_ids_by_year": function_ids_by_year,
         "tracks": tracks,
         "track_metadata_available": bool(tracks),
         "track_note": (

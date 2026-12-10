@@ -19,7 +19,7 @@ EXCLUDED_DIRS = {
     ".venv", "venv", "node_modules", "dist", "build", "coverage", "artifacts",
     "results", "results_reports", "outputs", ".tox", ".nox",
 }
-EXCLUDED_SUFFIXES = {".pyc", ".pyo", ".log", ".tmp"}
+EXCLUDED_SUFFIXES = {".pyc", ".pyo", ".log", ".tmp", ".tsbuildinfo"}
 FORBIDDEN_NAMES = {
     ".env", ".env.local", ".env.production", "id_rsa", "id_ed25519",
     "credentials.json", "secrets.json", ".npmrc", ".pypirc", ".netrc",
@@ -48,6 +48,8 @@ SECRET_PATTERNS = (
 REQUIRED_FILES = (
     "README.md", "README.fa.md", "LICENSE", "NOTICE", "SECURITY.md",
     "CITATION.cff", "pyproject.toml", "CHANGELOG.md",
+    "docs/RELEASE_VALIDATION_V0.16.md",
+    "docs/CEC_MULTI_BENCHMARK_EXPLORER_V0.16.md",
     "docs/RELEASE_VALIDATION_V0.15.md",
     "docs/DYNAMIC_REGISTRY_FOUNDATION_V0.15.md",
     "docs/ENGINEERING_EXPANSION_V0.14.md",
