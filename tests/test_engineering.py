@@ -16,15 +16,17 @@ from metaheuristic_lab.engineering.multiobjective import run_nsga2
 
 def test_builtin_engineering_catalog_is_executable_and_unique():
     problems = get_engineering_registry(discover_plugins=False).list()
-    assert len(problems) == 8
-    assert len({problem.id for problem in problems}) == 8
+    assert len(problems) == 13
+    assert len({problem.id for problem in problems}) == 13
     assert all(problem.metadata()["is_executable"] for problem in problems)
 
 
 @pytest.mark.parametrize("problem_id", [
     "pressure_vessel", "tension_compression_spring", "welded_beam",
     "three_bar_truss", "cantilever_beam", "speed_reducer",
-    "gear_train_design", "tubular_column",
+    "gear_train_design", "tubular_column", "i_beam_design",
+    "multi_disc_clutch_brake", "piston_lever_design",
+    "economic_load_dispatch_3unit", "economic_load_dispatch_3unit_valve_point",
 ])
 def test_every_builtin_problem_evaluates_finite_objective_and_constraints(problem_id):
     problem = get_engineering_registry(discover_plugins=False).get(problem_id)

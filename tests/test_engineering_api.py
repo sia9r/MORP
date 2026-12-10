@@ -17,6 +17,8 @@ def test_engineering_catalog_endpoint():
     assert {row["id"] for row in rows} >= {
         "pressure_vessel", "tension_compression_spring", "welded_beam",
         "three_bar_truss", "cantilever_beam", "speed_reducer",
+        "i_beam_design", "multi_disc_clutch_brake", "piston_lever_design",
+        "economic_load_dispatch_3unit", "economic_load_dispatch_3unit_valve_point",
     }
 
 
@@ -73,3 +75,12 @@ def test_engineering_custom_problem_endpoint_and_safe_store(tmp_path, monkeypatc
     listed = client.get("/api/v1/engineering/custom-problems")
     assert listed.status_code == 200
     assert listed.json()[0]["id"] == "custom_api_custom_problem"
+
+
+
+def test_engineering_catalog_endpoint_is_v014():
+    response = client.get("/api/v1/engineering/catalog")
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["release"] == "0.14.0"
+    assert len(payload["problems"]) == 13

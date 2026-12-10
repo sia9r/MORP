@@ -6,6 +6,19 @@ MORP-File-ID: MORP-FILE-890AED548D8D944A
 
 # Changelog
 
+## 0.14.0 — Advanced Engineering & Power-System Benchmarks
+
+- Expanded the built-in engineering registry from eight to thirteen executable formulations.
+- Added I-Beam Design with a published deflection/area model and an MORP multiobjective area-versus-deflection view.
+- Added the mixed-integer Multi-Disc Clutch Brake benchmark with pressure, pressure-velocity, surface-speed, stack-height, torque-capacity and stopping-time constraints; added an MORP mass-versus-stopping-time Pareto view.
+- Added the four-variable Piston Lever Design benchmark with force-balance, moment and geometric constraints.
+- Added a smooth three-unit 850 MW Economic Load Dispatch model with a KKT reference and a non-convex valve-point variant without a false global-optimum claim.
+- Added `morp-engineering-audit` with JSON/Markdown reports and a SHA-256/Merkle provenance manifest.
+- Added nine feasible/best-known reference-design checks and regression tests for all five new models.
+- Regenerated the engineering catalog JSON, updated bilingual README and architecture documentation, and added the v0.14 equation/reference/limitations guide.
+- Updated release packaging requirements and CI to run the engineering catalog audit before building the v0.14 release ZIP.
+- Explicitly documented that full AC/DC OPF, TEMA heat-exchanger rating, chemical process synthesis and finite-element optimization are not included in this release.
+
 ## 0.13.0 — CEC & Engineering Benchmark Expansion
 
 - Expanded the optional OPFUNU-compatible CEC adapter to the 11 provider-documented competition years: 2005, 2008, 2010, 2013, 2014, 2015, 2017, 2019, 2020, 2021 and 2022.
