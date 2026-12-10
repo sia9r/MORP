@@ -119,10 +119,13 @@ def test_benchmark_suite_status_reports_optional_cec_providers():
     assert suites[0]["id"] == "classical"
     assert suites[0]["function_count"] == 17
     assert {item["name"] for item in suites[1:]} == {
-        "CEC 2005", "CEC 2014", "CEC 2017", "CEC 2019", "CEC 2020", "CEC 2022"
+        "CEC 2005", "CEC 2008", "CEC 2010", "CEC 2013", "CEC 2014",
+        "CEC 2015", "CEC 2017", "CEC 2019", "CEC 2020", "CEC 2021", "CEC 2022",
     }
     assert all(
-        item["status"] in {"not_installed", "available", "no_compatible_functions", "error"}
+        item["status"] in {
+            "not_installed", "available", "no_compatible_functions", "error", "incompatible"
+        }
         for item in suites[1:]
     )
     assert all(

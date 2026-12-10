@@ -16,14 +16,15 @@ from metaheuristic_lab.engineering.multiobjective import run_nsga2
 
 def test_builtin_engineering_catalog_is_executable_and_unique():
     problems = get_engineering_registry(discover_plugins=False).list()
-    assert len(problems) == 6
-    assert len({problem.id for problem in problems}) == 6
+    assert len(problems) == 8
+    assert len({problem.id for problem in problems}) == 8
     assert all(problem.metadata()["is_executable"] for problem in problems)
 
 
 @pytest.mark.parametrize("problem_id", [
     "pressure_vessel", "tension_compression_spring", "welded_beam",
     "three_bar_truss", "cantilever_beam", "speed_reducer",
+    "gear_train_design", "tubular_column",
 ])
 def test_every_builtin_problem_evaluates_finite_objective_and_constraints(problem_id):
     problem = get_engineering_registry(discover_plugins=False).get(problem_id)
@@ -171,3 +172,46 @@ def test_custom_multiobjective_definition_is_supported():
     })
     problem = CustomEngineeringProblem(definition)
     assert len(problem.evaluate({"x": 0.3}).objectives) == 2
+
+
+
+def test_gear_train_design_matches_exhaustive_discrete_reference():
+    problem = get_engineering_registry(discover_plugins=False).get("gear_train_design")
+    design = problem.metadata()["reference_best"]["design"]
+    result = problem.evaluate(design)
+    assert result.feasible
+    assert result.objective == pytest.approx(2.7008571488865134e-12, rel=1e-12)
+    assert result.objective == pytest.approx(
+        problem.metadata()["reference_best"]["objective"], rel=1e-12
+    )
+    assert all(variable.kind == "integer" for variable in problem.variables)
+
+
+def test_tubular_column_analytical_active_constraint_reference_is_feasible():
+    problem = get_engineering_registry(discover_plugins=False).get("tubular_column")
+    design = problem.metadata()["reference_best"]["design"]
+    result = problem.evaluate(design)
+    assert result.feasible
+    assert result.objective == pytest.approx(26.499496891514767, rel=1e-10)
+    assert set(result.constraint_values) == {
+        "yield_stress", "buckling_stress", "minimum_diameter",
+        "maximum_diameter", "minimum_thickness", "maximum_thickness",
+    }
+    assert abs(result.constraint_values["yield_stress"]) < 1e-8
+    assert abs(result.constraint_values["buckling_stress"]) < 1e-8
+
+
+
+def test_gear_train_reference_is_global_over_the_complete_integer_domain():
+    import numpy as np
+
+    problem = get_engineering_registry(discover_plugins=False).get("gear_train_design")
+    pair_products = np.asarray(
+        [left * right for left in range(12, 61) for right in range(12, 61)],
+        dtype=float,
+    )
+    target = 1.0 / 6.931
+    best = math.inf
+    for numerator in pair_products:
+        best = min(best, float(np.min((target - numerator / pair_products) ** 2)))
+    assert best == pytest.approx(problem.reference_best_objective, rel=1e-12)

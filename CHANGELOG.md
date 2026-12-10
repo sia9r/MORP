@@ -6,6 +6,18 @@ MORP-File-ID: MORP-FILE-890AED548D8D944A
 
 # Changelog
 
+## 0.13.0 — CEC & Engineering Benchmark Expansion
+
+- Expanded the optional OPFUNU-compatible CEC adapter to the 11 provider-documented competition years: 2005, 2008, 2010, 2013, 2014, 2015, 2017, 2019, 2020, 2021 and 2022.
+- Added the optional `cec` extra for `opfunu-core==2026.0`; the GPL-3.0-only provider remains external and is not bundled into MORP.
+- Hardened CEC class discovery, global-optimum candidate matching, provider metadata, bounds validation and per-function skip diagnostics.
+- Added `morp-cec-audit` for seeded finite-evaluation, bounds, repeatability and provider-reference integration checks, with explicit partial-coverage reporting.
+- Expanded the built-in engineering registry from six to eight executable models with Gear Train Design and Tubular Column Design.
+- Added an exhaustive discrete-domain Gear Train reference and a feasible active-constraint Tubular Column reference candidate for the exact documented constants.
+- Regenerated the engineering catalog JSON, added bilingual CEC/engineering documentation, and expanded the API suite-status and engineering problem listings.
+- Added regression tests for all 11 CEC year identifiers, provider vector selection, CEC audit behavior, and the two new engineering models.
+- Added a dedicated CI job to install the optional CEC provider and publish a CEC integration-audit artifact; external provider results remain subject to the CI run.
+
 ## 0.12.0 — Final Validation & Publication Readiness
 
 - Added a repeatable release audit CLI covering declared optima for all built-in classical benchmarks.

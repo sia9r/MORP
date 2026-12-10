@@ -12,7 +12,11 @@ import numpy as np
 
 from metaheuristic_lab.algorithms.base import OptimizationAlgorithm
 from metaheuristic_lab.algorithms.registry import get_algorithm_registry
-from metaheuristic_lab.benchmarks.opfunu_provider import load_opfunu_cec_benchmarks
+from metaheuristic_lab.benchmarks.opfunu_provider import (
+    SUPPORTED_CEC_YEARS,
+    load_opfunu_cec_benchmarks,
+)
+from metaheuristic_lab.benchmarks.cec_audit import run_cec_audit
 from metaheuristic_lab.benchmarks.registry import get_benchmark_registry
 from metaheuristic_lab.core.problem import ContinuousProblem
 from metaheuristic_lab.core.result import OptimizationResult
@@ -114,3 +118,59 @@ def test_opfunu_cec_adapter_wraps_external_reference_data(monkeypatch):
     assert problem.metadata["suite"] == "CEC 2017"
     assert problem.metadata["reference_validation"] == "x_global evaluation matches f_global"
     assert diagnostics[0]["status"] == "available"
+
+
+
+def test_supported_cec_years_cover_all_opfunu_documented_competition_years():
+    assert SUPPORTED_CEC_YEARS == (
+        2005, 2008, 2010, 2013, 2014, 2015, 2017, 2019, 2020, 2021, 2022,
+    )
+
+
+def test_cec_adapter_selects_matching_vector_from_multiple_global_optima(monkeypatch):
+    fake = types.ModuleType("opfunu")
+    fake.__version__ = "test-version"
+
+    class F22017:
+        name = "F2: Multiple global optima test"
+        lb = -5.0
+        ub = 5.0
+        f_global = 3.0
+
+        def __init__(self, ndim):
+            self.x_global = [np.ones(ndim), np.zeros(ndim)]
+
+        def evaluate(self, x):
+            return float(np.dot(x, x) + 3.0)
+
+    fake.get_functions_based_classname = lambda year: [F22017] if year == "2017" else []
+    monkeypatch.setitem(sys.modules, "opfunu", fake)
+    problems, diagnostics = load_opfunu_cec_benchmarks(4, years=(2017,))
+    problem = problems["CEC2017-F02"]
+    assert problem.metadata["optimum_vector"] == [0.0, 0.0, 0.0, 0.0]
+    assert diagnostics[0]["function_count"] == 1
+    assert diagnostics[0]["skipped_count"] == 0
+
+
+def test_cec_audit_checks_reference_and_deterministic_probes(monkeypatch):
+    fake = types.ModuleType("opfunu")
+    fake.__version__ = "test-version"
+
+    class F12017:
+        name = "F1: Shifted sphere"
+        lb = -10.0
+        ub = 10.0
+        f_global = 2.0
+
+        def __init__(self, ndim):
+            self.x_global = np.zeros(ndim)
+
+        def evaluate(self, x):
+            return float(np.dot(x, x) + 2.0)
+
+    fake.get_functions_based_classname = lambda year: [F12017] if year == "2017" else []
+    monkeypatch.setitem(sys.modules, "opfunu", fake)
+    report = run_cec_audit(dimension=3, years=(2017,), probes=3, seed=7)
+    assert report["status"] == "passed"
+    assert report["summary"]["passed_function_count"] == 1
+    assert report["functions"][0]["reference_vector_matches_f_global"] is True

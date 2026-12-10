@@ -9,7 +9,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "morp"
-version = "0.12.0"
+version = "0.13.0"
 description = "MORP — Metaheuristic Optimization Research Platform"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -22,10 +22,12 @@ morp = "metaheuristic_lab.launcher:main"
 morp-provenance = "metaheuristic_lab.provenance_cli:main"
 morp-report = "metaheuristic_lab.reporting.cli:main"
 morp-audit = "metaheuristic_lab.validation.release_audit:main"
+morp-cec-audit = "metaheuristic_lab.benchmarks.cec_audit:main"
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "httpx>=0.27", "ruff>=0.5"]
 signing = ["cryptography>=42"]
+cec = ["opfunu-core==2026.0"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
