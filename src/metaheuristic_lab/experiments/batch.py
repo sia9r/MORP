@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import csv
 import json
+import inspect
 from collections import defaultdict
 from pathlib import Path
 from statistics import mean, median, stdev
@@ -51,17 +52,28 @@ def run_experiment_suite(
         raise ValueError("at least one algorithm and benchmark must be selected")
     if runs < 1 or max_evals < 1 or dimension < 1 or population_size < 2:
         raise ValueError("runs, max_evals, dimension and population_size must be positive")
-    if "DE" in algorithm_names and population_size < 4:
-        raise ValueError("DE/rand/1/bin requires population_size >= 4")
-    if "DE" in algorithm_names and max_evals < 4:
-        raise ValueError("DE/rand/1/bin requires max_evals >= 4")
-    for profile_id, profile in (algorithm_configurations or {}).items():
-        if profile_id in algorithm_names and profile.get("base_algorithm") == "DE":
-            params = profile.get("parameters", {})
-            if int(params.get("population_size", 0)) < 4:
-                raise ValueError("DE/rand/1/bin profile requires population_size >= 4")
-            if max_evals < 4:
-                raise ValueError("DE/rand/1/bin requires max_evals >= 4")
+    registry_for_validation = get_algorithm_registry()
+    for selected_id in algorithm_names:
+        profile = (algorithm_configurations or {}).get(selected_id)
+        base_name = str(profile["base_algorithm"]) if profile else selected_id
+        if base_name not in registry_for_validation.names():
+            raise ValueError(f"unknown algorithm: {base_name}")
+        factory = registry_for_validation.factory(base_name)
+        minimum = int(getattr(factory, "minimum_population_size", 1))
+        try:
+            signature = inspect.signature(factory).parameters
+        except (TypeError, ValueError):
+            signature = {}
+        if "population_size" in signature:
+            effective_size = int(
+                (profile or {}).get("parameters", {}).get("population_size", population_size)
+            )
+            if effective_size < minimum:
+                raise ValueError(
+                    f"{base_name} requires population_size >= {minimum}"
+                )
+            if max_evals < minimum:
+                raise ValueError(f"{base_name} requires max_evals >= {minimum}")
     if success_tolerance < 0:
         raise ValueError("success_tolerance must be non-negative")
 
@@ -95,7 +107,15 @@ def run_experiment_suite(
                 base_algorithm = algorithm_name
                 algorithm_label = algorithm_name
                 kwargs = {}
-                if base_algorithm in {"PSO", "DE"}:
+                if base_algorithm not in algorithm_registry.names():
+                    raise ValueError(f"unknown base algorithm for {algorithm_name}: {base_algorithm}")
+                try:
+                    factory_parameters = inspect.signature(
+                        algorithm_registry.factory(base_algorithm)
+                    ).parameters
+                except (TypeError, ValueError):
+                    factory_parameters = {}
+                if "population_size" in factory_parameters:
                     kwargs["population_size"] = population_size
             if base_algorithm not in algorithm_registry.names():
                 raise ValueError(f"unknown base algorithm for {algorithm_name}: {base_algorithm}")
@@ -206,6 +226,8 @@ def run_experiment_suite(
             "mean_nfe": mean(int(row["nfe"]) for row in rows),
         })
 
+    project_root = Path(__file__).resolve().parents[3]
+    project_metadata = read_project_metadata(project_root)
     config = {
         "dimension": dimension,
         "runs": runs,
@@ -217,7 +239,7 @@ def run_experiment_suite(
         "algorithm_configurations": algorithm_configurations,
         "benchmarks": benchmark_names,
         "seed_policy": "same seed sequence for each algorithm on each benchmark",
-        "platform_version": "0.8.0",
+        "platform_version": str(project_metadata.get("version", "unknown")),
         "experiment_metadata": experiment_metadata or {},
     }
     _write_csv(destination / "runs.csv", run_rows)
@@ -235,11 +257,10 @@ def run_experiment_suite(
         )
         output_files.append("ablation_design.json")
 
-    project_root = Path(__file__).resolve().parents[3]
     provenance = write_manifest(
         destination,
         artifact_type="experiment_result",
-        project_metadata=read_project_metadata(project_root),
+        project_metadata=project_metadata,
         context={
             "experiment_name": str((experiment_metadata or {}).get("experiment_name", destination.name)),
             "study_type": str((experiment_metadata or {}).get("study_type", "standard")),

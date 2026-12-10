@@ -17,6 +17,8 @@ from metaheuristic_lab.core.diversity import normalized_population_diversity
 
 
 class ParticleSwarmOptimization(OptimizationAlgorithm):
+    minimum_population_size = 2
+
     """Canonical global-best PSO with linearly decreasing inertia."""
 
     name = "PSO"

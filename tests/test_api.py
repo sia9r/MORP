@@ -22,7 +22,7 @@ def test_health():
 def test_benchmarks():
     response = client.get("/api/v1/benchmarks?dimension=10")
     assert response.status_code == 200
-    assert len(response.json()) == 5
+    assert len(response.json()) == 17
 
 
 def test_background_experiment_api_and_download():
@@ -95,3 +95,34 @@ def test_project_provenance_endpoint_returns_live_fingerprint():
     payload = response.json()
     assert payload["status"] == "live_snapshot_unsigned"
     assert len(payload["manifest"]["artifact"]["merkle_root"]) == 64
+
+
+def test_plugin_status_endpoint_and_algorithm_catalog():
+    algorithms = client.get("/api/v1/algorithms")
+    assert algorithms.status_code == 200
+    assert {item["id"] for item in algorithms.json()} >= {
+        "RandomSearch", "PSO", "DE", "GWO", "WOA", "ABC", "GA", "SA"
+    }
+    plugins = client.get("/api/v1/plugins")
+    assert plugins.status_code == 200
+    payload = plugins.json()
+    assert payload["entry_point_groups"] == {
+        "algorithms": "morp.algorithms",
+        "benchmarks": "morp.benchmarks",
+    }
+    assert len(payload["benchmark_suites"]) == 7
+
+
+def test_api_enforces_algorithm_specific_minimum_population():
+    response = client.post("/api/v1/experiments/run", json={
+        "algorithms": ["GWO"],
+        "benchmarks": ["Sphere"],
+        "dimension": 3,
+        "runs": 1,
+        "max_evals": 20,
+        "population_size": 2,
+        "seed": 12,
+        "experiment_name": "invalid_gwo_population",
+    })
+    assert response.status_code == 422
+    assert "population_size >= 3" in response.json()["detail"]

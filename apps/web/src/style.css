@@ -274,3 +274,26 @@
 .report-actions .provenance-download:hover{border-color:#5aa99f;color:#e3faf6}
 .report-actions button:disabled{opacity:.55;cursor:wait}
 @media(max-width:900px){.report-actions{min-width:180px}.report-actions .ghost-button,.report-actions .provenance-download{font-size:9px;padding:6px 7px}}
+
+
+/* v0.9.0 benchmark-provider availability */
+.suite-status-panel{margin:18px 0 16px;padding:17px}
+.suite-status-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;margin-bottom:13px}
+.suite-status-heading small{font:9px 'DM Mono';letter-spacing:1.5px;color:#69cabb}
+.suite-status-heading h3{font:600 16px 'Space Grotesk';margin:5px 0 0}
+.suite-status-heading>span{font:9px 'DM Mono';color:#8ba3b7}
+.suite-status-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.suite-status-card{min-width:0;border:1px solid #263b50;border-radius:8px;background:#0d1928;padding:11px;display:grid;gap:7px}
+.suite-status-card.available{border-color:#28564f}
+.suite-status-card>div{display:flex;align-items:center;justify-content:space-between;gap:7px}
+.suite-status-card b{font:600 11px 'Space Grotesk';color:#dce8f0}
+.suite-status-card small{font-size:9px;line-height:1.45;color:#8da4b7}
+.suite-status-pill{font:8px 'DM Mono';letter-spacing:.5px;color:#d4ad7a;border:1px solid #57452e;background:#2b241b;border-radius:20px;padding:3px 6px;white-space:nowrap}
+.suite-status-pill.ready{color:#8dd9c7;border-color:#28564f;background:#102b2a}
+.suite-provider-note{margin:12px 0 0;padding:11px 12px;border:1px solid #55462e;border-radius:7px;background:#211e18;color:#c9b894;font-size:10px;line-height:1.65}
+.suite-provider-note code{display:inline-block;margin-left:8px;padding:2px 6px;border-radius:4px;background:#121b24;color:#c5d8e6;font:10px 'DM Mono'}
+@media(max-width:1050px){.suite-status-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.suite-status-heading{align-items:flex-start;flex-direction:column}.suite-status-grid{grid-template-columns:1fr}.suite-status-card>div{align-items:flex-start}}
+
+.compare-limit-note{display:block;margin:8px 0 0;color:#8da4b7;font-size:9px}
+.compare-check input:disabled{opacity:.35;cursor:not-allowed}

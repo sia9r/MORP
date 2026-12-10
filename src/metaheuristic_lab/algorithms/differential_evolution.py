@@ -17,6 +17,8 @@ from metaheuristic_lab.core.diversity import normalized_population_diversity
 
 
 class DifferentialEvolution(OptimizationAlgorithm):
+    minimum_population_size = 4
+
     """DE/rand/1/bin with greedy one-to-one selection."""
 
     name = "DE"

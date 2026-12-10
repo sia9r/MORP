@@ -20,7 +20,7 @@ from metaheuristic_lab.experiments.batch import run_experiment_suite
 
 
 def test_builtin_algorithm_catalog_contains_formulations_and_pseudocode():
-    assert set(ALGORITHM_CATALOG) == {"RandomSearch", "PSO", "DE"}
+    assert set(ALGORITHM_CATALOG) == {"RandomSearch", "PSO", "DE", "GWO", "WOA", "ABC", "GA", "SA"}
     for name in ALGORITHM_CATALOG:
         record = algorithm_record(name)
         assert record["equation"]
@@ -78,8 +78,8 @@ def test_profile_store_create_update_delete_and_persist(tmp_path):
 
 def test_profile_store_rejects_unsupported_algorithm_and_duplicate_name(tmp_path):
     store = AlgorithmProfileStore(tmp_path)
-    with pytest.raises(ValueError, match="Only PSO and DE"):
-        store.create("Random Variant", "RandomSearch", {})
+    with pytest.raises(ValueError, match="does not expose"):
+        store.create("Unknown Variant", "NotARealAlgorithm", {})
     store.create("First Profile", "PSO", {})
     with pytest.raises(ValueError, match="already exists"):
         store.create("first profile", "DE", {})
@@ -207,3 +207,18 @@ def test_api_can_run_a_saved_profile_and_snapshot_its_parameters(tmp_path, monke
     params = json.loads(row["algorithm_parameters"])
     assert params["population_size"] == 5
     assert params["inertia_start"] == pytest.approx(0.85)
+
+
+@pytest.mark.parametrize("algorithm,parameters", [
+    ("GWO", {"population_size": 9}),
+    ("WOA", {"population_size": 9, "spiral_constant": 1.2}),
+    ("ABC", {"population_size": 9, "abandonment_limit": 40}),
+    ("GA", {"population_size": 9, "crossover_rate": 0.8, "mutation_rate": 0.1}),
+    ("SA", {"initial_temperature": 2.0, "cooling_rate": 0.99, "step_scale": 0.2}),
+])
+def test_new_algorithm_profiles_are_validated_and_persisted(tmp_path, algorithm, parameters):
+    store = AlgorithmProfileStore(tmp_path)
+    profile = store.create(f"{algorithm} Profile", algorithm, parameters)
+    assert profile["base_algorithm"] == algorithm
+    assert profile["is_custom"] is True
+    assert {item["key"] for item in profile["parameters"]} >= set(parameters)

@@ -13,6 +13,11 @@ from fastapi.testclient import TestClient
 from metaheuristic_lab.algorithms.differential_evolution import DifferentialEvolution
 from metaheuristic_lab.algorithms.particle_swarm import ParticleSwarmOptimization
 from metaheuristic_lab.algorithms.random_search import RandomSearch
+from metaheuristic_lab.algorithms.grey_wolf import GreyWolfOptimizer
+from metaheuristic_lab.algorithms.whale_optimization import WhaleOptimizationAlgorithm
+from metaheuristic_lab.algorithms.artificial_bee_colony import ArtificialBeeColony
+from metaheuristic_lab.algorithms.genetic_algorithm import RealCodedGeneticAlgorithm
+from metaheuristic_lab.algorithms.simulated_annealing import SimulatedAnnealing
 from metaheuristic_lab.algorithms.registry import get_algorithm_registry
 from metaheuristic_lab.benchmarks.registry import get_benchmark_registry
 from metaheuristic_lab.core.evaluation import EvaluationBudgetExceeded, ObjectiveEvaluator
@@ -51,6 +56,11 @@ def test_evaluator_enforces_exact_budget():
     RandomSearch(),
     ParticleSwarmOptimization(population_size=8),
     DifferentialEvolution(population_size=8),
+    GreyWolfOptimizer(population_size=8),
+    WhaleOptimizationAlgorithm(population_size=8),
+    ArtificialBeeColony(population_size=8),
+    RealCodedGeneticAlgorithm(population_size=8),
+    SimulatedAnnealing(),
 ])
 def test_algorithms_are_reproducible_and_respect_nfe(algorithm):
     problem = get_benchmark_registry(5)["Sphere"]
@@ -61,12 +71,18 @@ def test_algorithms_are_reproducible_and_respect_nfe(algorithm):
     assert first.best_fitness == second.best_fitness
     assert np.array_equal(first.best_position, second.best_position)
     assert all(point["best_so_far"] >= first.best_fitness - 1e-12 for point in first.convergence)
+    lower, upper = problem.bounds()
+    assert np.all(first.best_position >= lower)
+    assert np.all(first.best_position <= upper)
 
 
-def test_algorithm_registry_has_three_methods():
-    registry = get_algorithm_registry()
-    assert set(registry.names()) == {"RandomSearch", "PSO", "DE"}
+def test_algorithm_registry_has_eight_builtin_methods():
+    registry = get_algorithm_registry(discover_plugins=False)
+    assert set(registry.names()) == {
+        "RandomSearch", "PSO", "DE", "GWO", "WOA", "ABC", "GA", "SA"
+    }
     assert registry.create("PSO", population_size=6).name == "PSO"
+    assert registry.create("GWO", population_size=6).name == "GWO"
 
 
 def test_batch_experiment_exports_all_files(tmp_path):
@@ -97,7 +113,9 @@ def test_api_lists_algorithms_and_runs_small_experiment(tmp_path, monkeypatch):
     # The endpoint writes to the project results directory; use a unique test slug.
     algorithms = client.get("/api/v1/algorithms")
     assert algorithms.status_code == 200
-    assert {item["name"] for item in algorithms.json()} == {"RandomSearch", "PSO", "DE"}
+    assert {item["name"] for item in algorithms.json()} >= {
+        "RandomSearch", "PSO", "DE", "GWO", "WOA", "ABC", "GA", "SA"
+    }
 
     response = client.post("/api/v1/experiments/run", json={
         "algorithms": ["PSO", "DE"],
@@ -164,3 +182,22 @@ def test_background_job_manager_completes_and_persists(tmp_path):
     assert (tmp_path / "results" / f"job_test_{job_id}" / "job_status.json").is_file()
     restarted_manager = ExperimentJobManager(tmp_path)
     assert restarted_manager.get(job_id)["status"] == "completed"
+
+
+def test_batch_runner_executes_all_eight_builtins(tmp_path):
+    algorithms = ["RandomSearch", "PSO", "DE", "GWO", "WOA", "ABC", "GA", "SA"]
+    result = run_experiment_suite(
+        algorithm_names=algorithms,
+        benchmark_names=["Sphere"],
+        dimension=3,
+        runs=1,
+        max_evals=35,
+        population_size=6,
+        base_seed=101,
+        output_dir=tmp_path,
+    )
+    assert result["total_runs"] == 8
+    with (tmp_path / "runs.csv").open(encoding="utf-8-sig", newline="") as handle:
+        rows = list(csv.DictReader(handle))
+    assert {row["base_algorithm"] for row in rows} == set(algorithms)
+    assert all(int(row["nfe"]) == 35 for row in rows)

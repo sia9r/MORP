@@ -27,6 +27,8 @@ type Algorithm = {
 type Benchmark = {
   name: string; family: string; dimension: number;
   lower_bound: number; upper_bound: number; optimum: number;
+  lower_bounds?: number[]; upper_bounds?: number[];
+  provider?: string; provider_license?: string;
   equation: string; description: string; landscape: string;
   separability: string; convexity: string; smoothness: string;
   optimum_position: string; visualization_bounds: [number, number];
@@ -53,6 +55,11 @@ type Job = {
   current_seed: number | null; current_nfe: number; max_evals: number;
   best_fitness: number | null; runtime_seconds: number | null; output_dir: string;
   files: string[]; summary: SummaryRow[]; error: string | null;
+};
+type BenchmarkSuite = {
+  id: string; name: string; status: string; is_executable: boolean;
+  function_count: number; dimension: number; provider: string;
+  license_note: string; install_hint?: string;
 };
 type Meta = { name: string; author: string; version: string };
 type ProvenanceManifest = {
@@ -337,11 +344,12 @@ function MetricLineChart({
 }
 
 export default function App() {
-  const [meta, setMeta] = useState<Meta>({ name: "MORP", author: "sia9r", version: "0.8.0" });
+  const [meta, setMeta] = useState<Meta>({ name: "MORP", author: "sia9r", version: "0.9.0" });
   const [status, setStatus] = useState("Connecting");
   const [view, setView] = useState<View>("Overview");
   const [algorithms, setAlgorithms] = useState<Algorithm[]>([]);
   const [benchmarks, setBenchmarks] = useState<Benchmark[]>([]);
+  const [benchmarkSuites, setBenchmarkSuites] = useState<BenchmarkSuite[]>([]);
 
   const [selectedAlgorithms, setSelectedAlgorithms] = useState<string[]>([]);
   const [selectedBenchmarks, setSelectedBenchmarks] = useState<string[]>([]);
@@ -413,15 +421,19 @@ export default function App() {
       api<{ status: string; version: string }>("/health"),
       api<Algorithm[]>("/algorithms"),
       api<Benchmark[]>(`/benchmarks?dimension=${dimension}`),
+      api<BenchmarkSuite[]>(`/benchmarks/suites?dimension=${dimension}`),
       api<Job[]>("/experiments/jobs?limit=10"),
-    ]).then(([m, health, a, b, recentJobs]) => {
+    ]).then(([m, health, a, b, suites, recentJobs]) => {
       if (!alive) return;
       setMeta(m); setStatus(health.status === "ok" ? "API connected" : "API unavailable");
-      setAlgorithms(a); setBenchmarks(b);
-      setSelectedAlgorithms(a.map(x => x.id));
+      setAlgorithms(a); setBenchmarks(b); setBenchmarkSuites(suites);
+      const initialAlgorithmIds = ["RandomSearch", "PSO", "DE"].filter(id => a.some(item => item.id === id));
+      setSelectedAlgorithms(initialAlgorithmIds);
       if (a.length > 0) setSelectedAlgorithmId(a.find(x => x.id === "PSO")?.id || a[0].id);
-      setSelectedBenchmarks(b.map(x => x.name));
-      setAblationBenchmarks(b.map(x => x.name));
+      const initialBenchmarkNames = ["Sphere", "Rosenbrock", "Rastrigin", "Ackley", "Griewank"]
+        .filter(name => b.some(item => item.name === name));
+      setSelectedBenchmarks(initialBenchmarkNames);
+      setAblationBenchmarks(initialBenchmarkNames);
       if (b.length > 0) setExplorerName(b[0].name);
       if (recentJobs.length > 0) setJob(recentJobs[0]);
     }).catch((e: Error) => {
@@ -432,9 +444,17 @@ export default function App() {
 
   useEffect(() => {
     let alive = true;
-    api<Benchmark[]>(`/benchmarks?dimension=${dimension}`)
-      .then(data => { if (alive) setBenchmarks(data); })
-      .catch(() => undefined);
+    Promise.all([
+      api<Benchmark[]>(`/benchmarks?dimension=${dimension}`),
+      api<BenchmarkSuite[]>(`/benchmarks/suites?dimension=${dimension}`),
+    ]).then(([data, suites]) => {
+      if (!alive) return;
+      setBenchmarks(data);
+      setBenchmarkSuites(suites);
+      setSelectedBenchmarks(current => current.filter(name => data.some(item => item.name === name)));
+      setAblationBenchmarks(current => current.filter(name => data.some(item => item.name === name)));
+      if (!data.some(item => item.name === explorerName) && data.length) setExplorerName(data[0].name);
+    }).catch(() => undefined);
     return () => { alive = false; };
   }, [dimension]);
 
@@ -777,10 +797,12 @@ export default function App() {
   const refreshCatalog = async () => {
     setError("");
     try {
-      const [a, b] = await Promise.all([
-        api<Algorithm[]>("/algorithms"), api<Benchmark[]>(`/benchmarks?dimension=${dimension}`),
+      const [a, b, suites] = await Promise.all([
+        api<Algorithm[]>("/algorithms"),
+        api<Benchmark[]>(`/benchmarks?dimension=${dimension}`),
+        api<BenchmarkSuite[]>(`/benchmarks/suites?dimension=${dimension}`),
       ]);
-      setAlgorithms(a); setBenchmarks(b);
+      setAlgorithms(a); setBenchmarks(b); setBenchmarkSuites(suites);
     } catch (e) { setError(e instanceof Error ? e.message : "Catalog refresh failed"); }
   };
 
@@ -857,12 +879,12 @@ export default function App() {
         </header>
 
         {view === "Overview" && <section className="page-content">
-          <div className="eyebrow">SCIENTIFIC COMPUTING ENVIRONMENT / V0.8.0</div>
+          <div className="eyebrow">SCIENTIFIC COMPUTING ENVIRONMENT / V0.9.0</div>
           <div className="page-title-row"><div><h1>{meta.name} <span>Research Platform</span></h1><p className="lead">Design algorithms. Build controlled experiments. Inspect search behavior. Evaluate evidence.</p></div><button className="primary-button" onClick={() => setView("Experiments")}><Play size={16}/> Open Experiment Studio</button></div>
           <div className="hero-panel"><div className="hero-copy"><span className="hero-tag"><Zap size={13}/> EXPERIMENT ANALYTICS IS LIVE</span><h2>From algorithm idea<br/>to <em>reproducible evidence.</em></h2><p>Run controlled experiments, compare convergence and population spread, inspect paired statistical tests, and perform PSO component ablations.</p><button className="hero-link" onClick={() => setView("Experiments")}>Configure an experiment <ChevronRight size={16}/></button></div><div className="hero-visual"><div className="orbit orbit-a"/><div className="orbit orbit-b"/><div className="orbit-core"><Atom size={54}/></div><span className="orbit-node node-a"/><span className="orbit-node node-b"/><span className="orbit-node node-c"/></div></div>
           <div className="section-heading"><div><small>PLATFORM SNAPSHOT</small><h3>Research modules</h3></div><span>Modular · Extensible · Reproducible</span></div>
           <div className="module-grid">
-            {[[BrainCircuit,"Algorithm Explorer & Designer","Inspect update rules and create editable parameter profiles"],[Boxes,"Benchmark Catalog","Five executable classical functions in this build"],[FlaskConical,"Experiment Studio","Multi-run execution with live NFE progress"],[LineChart,"Experiment Analytics","Aligned convergence, population diversity and rank analysis"],[GitCompare,"Ablation Studio","Controlled PSO component-removal experiments"],[Sigma,"Statistical Lab","Paired Wilcoxon, Holm correction and Friedman analysis"],[ShieldCheck,"Provenance Center","File attribution, artifact fingerprints and integrity verification"]].map(([Icon,title,desc]) => {
+            {[[BrainCircuit,"Algorithm Explorer & Designer","Inspect update rules and create editable parameter profiles"],[Boxes,"Benchmark Catalog","17 built-in classical functions plus optional CEC suites"],[FlaskConical,"Experiment Studio","Multi-run execution with live NFE progress"],[LineChart,"Experiment Analytics","Aligned convergence, population diversity and rank analysis"],[GitCompare,"Ablation Studio","Controlled PSO component-removal experiments"],[Sigma,"Statistical Lab","Paired Wilcoxon, Holm correction and Friedman analysis"],[ShieldCheck,"Provenance Center","File attribution, artifact fingerprints and integrity verification"]].map(([Icon,title,desc]) => {
               const I = Icon as typeof Activity;
               return <article className="module-card" key={String(title)}><div className="module-icon"><I size={19}/></div><h4>{String(title)}</h4><p>{String(desc)}</p><span>MODULE</span></article>;
             })}
@@ -1052,7 +1074,7 @@ export default function App() {
                   </div>
                 </> : <div className="no-parameters">
                   <Settings2 size={20}/><b>No tunable parameters exposed</b>
-                  <span>Random Search has no algorithm-specific hyperparameters in this implementation. Its sampling rule is fixed.</span>
+                  <span>This implementation does not expose editable numerical parameters through the built-in profile schema.</span>
                 </div>}
 
                 {profileMessage && <div className="profile-feedback success"><CheckCircle2 size={14}/>{profileMessage}</div>}
@@ -1066,21 +1088,45 @@ export default function App() {
               </div>
             </div>}
           </div>
-          <div className="honesty-note"><CheckCircle2 size={17}/> The current executable catalog contains Random Search, PSO and DE/rand/1/bin. Custom entries in this release are parameter profiles of PSO or DE, not newly invented optimization methods.</div>
+          <div className="honesty-note"><CheckCircle2 size={17}/> MORP v0.9 ships eight built-in implementations: Random Search, PSO, DE/rand/1/bin, GWO, WOA, ABC, real-coded GA and SA. Additional implementations can be discovered through the documented morp.algorithms Python entry-point group. Saved profiles are validated parameter configurations, not newly invented algorithms.</div>
         </section>}
 
 
         {view === "Benchmarks" && <section className="page-content">
-          <div className="eyebrow">LIBRARY / FUNCTION LANDSCAPES / CLASSICAL SUITE</div>
+          <div className="eyebrow">LIBRARY / FUNCTION LANDSCAPES / BENCHMARK ECOSYSTEM</div>
           <div className="page-title-row">
             <div>
               <h1>Function <span>Explorer</span></h1>
-              <p className="lead">Inspect objective equations, search properties, 2D landscapes and interactive 3D surfaces.</p>
+              <p className="lead">Browse executable classical functions, inspect optional CEC providers, and compare benchmark landscapes.</p>
             </div>
             <label className="dimension-control">Experiment dimension (D)
               <input type="number" min={2} max={10000} value={dimension}
                 onChange={e => setDimension(Math.max(2, Number(e.target.value)))}/>
             </label>
+          </div>
+
+          <div className="suite-status-panel panel">
+            <div className="suite-status-heading">
+              <div><small>BENCHMARK PROVIDERS</small><h3>Suite availability at D = {dimension}</h3></div>
+              <span>{benchmarkSuites.filter(item => item.is_executable).length} / {benchmarkSuites.length} suites executable</span>
+            </div>
+            <div className="suite-status-grid">
+              {benchmarkSuites.map(suite => (
+                <article className={`suite-status-card ${suite.is_executable ? "available" : "optional"}`} key={suite.id}>
+                  <div><b>{suite.name}</b><span className={`suite-status-pill ${suite.is_executable ? "ready" : ""}`}>
+                    {suite.is_executable ? "AVAILABLE" : suite.status.replace(/_/g, " ").toUpperCase()}
+                  </span></div>
+                  <small>{suite.is_executable ? `${suite.function_count} executable functions` : suite.provider}</small>
+                  <small>{suite.license_note}</small>
+                </article>
+              ))}
+            </div>
+            {benchmarkSuites.some(item => item.id.startsWith("cec-") && !item.is_executable) &&
+              <p className="suite-provider-note">
+                CEC suites are optional external providers, not copied into MORP. OPFUNU can supply CEC 2005, 2014, 2017, 2019, 2020 and 2022 functions when separately installed.
+                OPFUNU 1.0.4 is GPL-3.0 and declares Python &gt;=3.7,&lt;3.12, so it overlaps MORP only on Python 3.10/3.11; Python 3.12+ needs another provider.
+                <code>pip install opfunu</code>
+              </p>}
           </div>
 
           <div className="explorer-toolbar panel">
@@ -1090,9 +1136,10 @@ export default function App() {
                 placeholder="Search by name, landscape or property…"/>
             </label>
             <div className="explorer-actions">
-              <button className="ghost-button" onClick={() => setCompareFunctions(benchmarks.map(b => b.name))}>Select all for comparison</button>
+              <button className="ghost-button" onClick={() => setCompareFunctions(benchmarks.slice(0, 6).map(b => b.name))}>Select first 6</button>
               <button className="ghost-button" onClick={() => setCompareFunctions([])}>Clear comparison</button>
             </div>
+            <small className="compare-limit-note">Compare up to six landscapes at once to keep surface rendering responsive.</small>
           </div>
 
           <div className="function-library-grid">
@@ -1106,8 +1153,9 @@ export default function App() {
                 </button>
                 <label className="compare-check">
                   <input type="checkbox" checked={compareFunctions.includes(b.name)}
+                    disabled={!compareFunctions.includes(b.name) && compareFunctions.length >= 6}
                     onChange={() => setCompareFunctions(current =>
-                      current.includes(b.name) ? current.filter(name => name !== b.name) : [...current, b.name]
+                      current.includes(b.name) ? current.filter(name => name !== b.name) : current.length < 6 ? [...current, b.name] : current
                     )}/>
                   <span>Compare</span>
                 </label>
@@ -1197,7 +1245,7 @@ export default function App() {
 
           <div className="honesty-note">
             <CheckCircle2 size={17}/>
-            This release includes five executable classical functions. CEC 2005, CEC 2017, CEC 2019 and other external suites are not presented as selectable executable benchmarks until their definitions, data files, mappings and reference values are independently validated.
+            The built-in classical suite contains 17 executable functions with declared optima and bounds. CEC functions appear in the experiment catalog only when the optional OPFUNU provider is installed and the requested dimension is supported by that provider. Provider-backed CEC implementations are identified as third-party and are not represented as MORP-authored code.
           </div>
         </section>}
 
@@ -1339,11 +1387,15 @@ export default function App() {
                 <label>Cognitive coefficient (c₁)<input type="number" min={0} max={10} step={0.1} disabled={!!ablationProfileId} value={ablationParameterValue("cognitive",ablationCognitive)} onChange={e => setAblationCognitive(Number(e.target.value))}/></label>
                 <label>Social coefficient (c₂)<input type="number" min={0} max={10} step={0.1} disabled={!!ablationProfileId} value={ablationParameterValue("social",ablationSocial)} onChange={e => setAblationSocial(Number(e.target.value))}/></label>
               </div>
-              <div className="panel-heading ablation-benchmark-heading"><div><span className="step">02</span><div><h3>Choose benchmarks</h3><p>The same selected functions are used for every variant.</p></div></div>
-                <div className="selection-actions"><button onClick={() => setAblationBenchmarks(benchmarks.map(item => item.name))}>Select all</button><button onClick={() => setAblationBenchmarks([])}>Clear</button></div></div>
+              <div className="panel-heading ablation-benchmark-heading"><div><span className="step">02</span><div><h3>Choose benchmarks</h3><p>The same selected functions are used for every variant (maximum six per study).</p></div></div>
+                <div className="selection-actions"><button onClick={() => setAblationBenchmarks(benchmarks.slice(0, 6).map(item => item.name))}>Select first 6</button><button onClick={() => setAblationBenchmarks([])}>Clear</button></div></div>
               <div className="choice-grid benchmark-grid">
                 {benchmarks.map(item => <label key={item.name} className={`choice-card benchmark-choice ${ablationBenchmarks.includes(item.name) ? "checked" : ""}`}>
-                  <input type="checkbox" checked={ablationBenchmarks.includes(item.name)} onChange={() => toggle(item.name,ablationBenchmarks,setAblationBenchmarks)}/>
+                  <input type="checkbox" checked={ablationBenchmarks.includes(item.name)}
+                    disabled={!ablationBenchmarks.includes(item.name) && ablationBenchmarks.length >= 6}
+                    onChange={() => setAblationBenchmarks(current => current.includes(item.name)
+                      ? current.filter(name => name !== item.name)
+                      : current.length < 6 ? [...current, item.name] : current)}/>
                   <span className="custom-check"><Check size={12}/></span><span className="choice-copy"><b>{item.name}</b><small>{item.family}</small>
                     <em>Bounds [{fmt(item.lower_bound,2)}, {fmt(item.upper_bound,2)}]</em></span><Target size={17} className="choice-symbol"/>
                 </label>)}

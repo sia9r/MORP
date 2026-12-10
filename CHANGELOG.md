@@ -6,6 +6,21 @@ MORP-File-ID: MORP-FILE-890AED548D8D944A
 
 # Changelog
 
+## 0.9.0 — Algorithm & Benchmark Ecosystem
+
+- Expanded the built-in optimizer registry to eight methods: Random Search, PSO, DE/rand/1/bin, GWO, WOA, ABC, real-coded GA and SA.
+- Added deterministic implementations with exact NFE budgets, bounded search handling, run metadata and convergence traces for five new optimizers.
+- Added validated numerical parameter profiles for every built-in optimizer that exposes a safe parameter schema.
+- Expanded the classical benchmark registry from five to 17 executable functions with reference optimum vectors, bounds and explorer metadata.
+- Added Python entry-point discovery for third-party algorithms (`morp.algorithms`) and benchmark providers (`morp.benchmarks`).
+- Added optional OPFUNU adapter for CEC 2005, 2014, 2017, 2019, 2020 and 2022 when the external provider is installed and compatible with the requested dimension.
+- Added benchmark suite availability and plugin diagnostics API endpoints.
+- Extended Function Explorer with suite/provider availability and third-party license disclosure.
+- Added ecosystem, plugin-contract, CEC-provider and scientific-limitation documentation.
+- Added a release validation record distinguishing executed checks from pending frontend, lint, live CEC and cross-platform CI checks.
+- Added regression tests for all built-in algorithms, classical reference optima, plugin discovery and the mocked OPFUNU adapter.
+- OPFUNU is not bundled or installed by MORP; its GPL-3.0 license and citation requirements remain separate. Live OPFUNU/CEC execution was not performed in this build environment.
+
 ## 0.8.0 — ProofMark & Research Report Studio
 
 - Added an operational report-generation module that converts completed, integrity-verified experiment archives into print-ready PDF reports.

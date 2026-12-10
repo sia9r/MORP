@@ -40,8 +40,8 @@ class AlgorithmProfileStore:
 
     def create(self, name: str, base_algorithm: str, parameters: dict[str, Any]) -> dict[str, Any]:
         self._validate_name(name)
-        if base_algorithm not in {"PSO", "DE"}:
-            raise ValueError("Only PSO and DE currently support editable parameter profiles")
+        if base_algorithm not in ALGORITHM_CATALOG:
+            raise ValueError(f"Algorithm {base_algorithm!r} does not expose a safe built-in parameter schema")
         normalized = normalize_parameters(base_algorithm, parameters)
         profiles = self._raw()
         if any(item.get("name", "").casefold() == name.casefold() for item in profiles):
@@ -112,7 +112,7 @@ class AlgorithmProfileStore:
             and isinstance(item.get("id"), str)
             and re.fullmatch(r"profile-[a-f0-9]{12}", item["id"]) is not None
             and isinstance(item.get("name"), str)
-            and item.get("base_algorithm") in {"PSO", "DE"}
+            and item.get("base_algorithm") in ALGORITHM_CATALOG
             and isinstance(item.get("parameters"), dict)
         ):
             return False

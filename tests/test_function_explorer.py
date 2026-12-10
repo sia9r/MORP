@@ -31,7 +31,7 @@ def test_all_classical_functions_have_explorer_metadata():
     required = {
         "equation", "description", "landscape", "separability",
         "convexity", "smoothness", "optimum_position",
-        "optimum_coordinate", "visualization_bounds", "plot_note",
+        "optimum_coordinate", "optimum_vector", "visualization_bounds", "plot_note",
     }
     for problem in problems.values():
         assert required.issubset(problem.metadata)
@@ -42,7 +42,7 @@ def test_benchmark_catalog_api_exposes_equations_and_properties():
     response = client.get("/api/v1/benchmarks?dimension=12")
     assert response.status_code == 200
     rows = response.json()
-    assert len(rows) == 5
+    assert len(rows) == 17
     sphere = next(row for row in rows if row["name"] == "Sphere")
     assert sphere["equation"] == "f(x) = Σᵢ₌₁ᴰ xᵢ²"
     assert sphere["landscape"] == "Unimodal bowl"
@@ -98,3 +98,45 @@ def test_surface_api_all_five_functions_returns_finite_values(name):
     assert np.isfinite(grid).all()
     assert payload["minimum"] >= -1e-10
     assert payload["maximum"] >= payload["minimum"]
+
+
+@pytest.mark.parametrize("name", [
+    "Schwefel", "Zakharov", "Levy", "Dixon-Price", "Styblinski-Tang",
+    "Sum Squares", "Bent Cigar", "Discus", "Salomon", "Alpine 1",
+    "HappyCat", "Elliptic",
+])
+def test_extended_classical_optimum_vectors_match_reference(name):
+    problem = classical_benchmarks(10)[name]
+    optimum_vector = np.asarray(problem.metadata["optimum_vector"], dtype=float)
+    assert optimum_vector.shape == (10,)
+    assert problem.evaluate(optimum_vector) == pytest.approx(problem.optimum, abs=1e-8)
+
+
+def test_benchmark_suite_status_reports_optional_cec_providers():
+    response = client.get("/api/v1/benchmarks/suites?dimension=30")
+    assert response.status_code == 200
+    suites = response.json()
+    assert suites[0]["id"] == "classical"
+    assert suites[0]["function_count"] == 17
+    assert {item["name"] for item in suites[1:]} == {
+        "CEC 2005", "CEC 2014", "CEC 2017", "CEC 2019", "CEC 2020", "CEC 2022"
+    }
+    assert all(
+        item["status"] in {"not_installed", "available", "no_compatible_functions", "error"}
+        for item in suites[1:]
+    )
+    assert all(
+        item["function_count"] > 0
+        for item in suites[1:]
+        if item["is_executable"]
+    )
+
+
+def test_dixon_price_surface_uses_coordinate_specific_reference_vector():
+    response = client.get("/api/v1/benchmarks/Dixon-Price/surface?dimension=4&resolution=11")
+    assert response.status_code == 200
+    payload = response.json()
+    expected = [1.0, 2 ** -0.5, 2 ** -0.75, 2 ** -0.875]
+    assert payload["reference_vector"] == pytest.approx(expected)
+    assert payload["reference_vector_source"] == "declared reference/optimum vector"
+    assert "x3" in payload["fixed_coordinates_text"]

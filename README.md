@@ -38,6 +38,7 @@ MORP-File-ID: MORP-FILE-9BD82326960A7C3B
 <p align="center">
   <a href="#quick-start">Quick start</a> ·
   <a href="#current-capabilities">Current capabilities</a> ·
+  <a href="docs/ALGORITHM_BENCHMARK_ECOSYSTEM_V0.9.md">Plugin ecosystem</a> ·
   <a href="#scientific-workflow">Scientific workflow</a> ·
   <a href="#roadmap">Roadmap</a> ·
   <a href="#citation">Citation</a>
@@ -45,12 +46,21 @@ MORP-File-ID: MORP-FILE-9BD82326960A7C3B
 
 ---
 
-## Current release: v0.8.0 — ProofMark & Research Report Studio
+## Current release: v0.9.0 — Algorithm & Benchmark Ecosystem
+
+v0.9.0 expands the executable optimizer library to eight built-in methods: Random Search, global-best PSO, DE/rand/1/bin, Grey Wolf Optimizer (GWO), Whale Optimization Algorithm (WOA), Artificial Bee Colony (ABC), a documented real-coded Genetic Algorithm (GA), and Simulated Annealing (SA). Each implementation has a shared optimizer contract, deterministic seed handling, exact objective-evaluation accounting, bounds handling, result metadata and a documented parameter schema where applicable.
+
+The built-in classical suite now contains 17 executable functions, including Schwefel, Zakharov, Levy, Dixon–Price, Styblinski–Tang, Sum Squares, Bent Cigar, Discus, Salomon, Alpine 1, HappyCat and Elliptic in addition to the original five. Each function has an explicit domain, reference optimum and explorer metadata; the Dixon–Price, Schwefel and Styblinski–Tang reference vectors/values are calculated or checked against their implemented formula.
+
+The new extension mechanism discovers third-party Python entry points in `morp.algorithms` and `morp.benchmarks`. Optional CEC adapters can use a separately installed OPFUNU provider for CEC 2005, 2014, 2017, 2019, 2020 and 2022 when the requested dimension is supported. OPFUNU is **not bundled** with MORP; it is GPL-3.0, asks users to cite its 2024 paper, and the current PyPI release (1.0.4) declares Python `>=3.7,<3.12`, so it overlaps MORP's Python support only on 3.10 and 3.11. The adapter verifies the provider's declared global value against its supplied optimum vector when that vector is available. Provider-backed CEC implementations remain identified as third-party and are not represented as MORP-authored or independently certified benchmark code.
+
+See [`docs/ALGORITHM_BENCHMARK_ECOSYSTEM_V0.9.md`](docs/ALGORITHM_BENCHMARK_ECOSYSTEM_V0.9.md) for the algorithms, classical functions, optional CEC provider, plugin contracts and scientific limitations. The executed checks and pending validations are recorded in [`docs/RELEASE_VALIDATION_V0.9.md`](docs/RELEASE_VALIDATION_V0.9.md).
+
+### Previous release: v0.8.0 — ProofMark & Research Report Studio
 
 v0.8.0 adds a working Research Report Studio. Completed experiments whose source provenance manifest verifies can be converted into print-ready PDF reports with a visible diagonal watermark, report-ID footer, QR proof payload and PDF metadata. Each report includes `report.proof.json` with the source experiment Merkle root and the final PDF SHA-256, plus a separate report-folder provenance manifest. Optional Ed25519 signing is supported through the command line. PNG/JPEG charts can receive a subtle visible ProofMark and a non-rendered metadata marker. These marks can be removed; retain a trusted proof package or signed manifest for integrity checks.
 
 Open **Reports** in the web interface to generate, download and verify reports. See [`docs/PROOFMARK_REPORT_STUDIO_V0.8.md`](docs/PROOFMARK_REPORT_STUDIO_V0.8.md) for the API, CLI, verification semantics and limitations.
-
 
 ### Previous release: v0.7.0 — Provenance & Ownership Core
 
@@ -86,37 +96,37 @@ It is intended for researchers and developers working in:
 
 ## Project status — read this before using results
 
-**This repository is an early development platform (v0.8.0), not yet a complete optimization research suite.** The current release adds a ProofMark report workflow with watermarked PDF output, QR proof payloads, report SHA-256 sidecars and report-package manifests. It retains v0.7.0 provenance, reproducible experiment analytics and the scoped PSO component-ablation workflow. The roadmap below still describes intended work, not functionality that is already available.
+**This repository is an early development platform (v0.9.0), not yet a complete optimization research suite.** The current release adds eight built-in optimizers, 17 executable classical benchmarks, third-party plugin discovery and an optional external CEC provider adapter. It retains the v0.8.0 ProofMark report workflow and the v0.7.0 provenance, analytics and scoped PSO ablation features. The roadmap below still describes intended work, not functionality that is already available.
 
-| Area | Available in v0.8.0 | Not yet delivered |
+| Area | Available in v0.9.0 | Not yet delivered |
 |---|---|---|
 | Scientific core | Continuous problem model, scalar/per-coordinate bounds, finite objective validation, exact NFE evaluator, normalized result model | General mixed-variable and multi-objective problem system |
-| Algorithms | Random Search smoke-test, global-best PSO and DE/rand/1/bin; mathematical metadata; editable local PSO/DE parameter profiles | Broad research-grade algorithm catalog, arbitrary user-coded algorithm plugins and independent implementation verification |
-| Classical benchmarks | Sphere, Rosenbrock, Rastrigin, Ackley, Griewank with equations, properties and dimension-aware 2D slices | Expanded and independently cross-checked catalog |
-| CEC suites | Adapter/documentation scaffold only | Integrated, numerically validated CEC providers |
+| Algorithms | Eight built-ins: Random Search, PSO, DE/rand/1/bin, GWO, WOA, ABC, real-coded GA and SA; mathematical metadata; editable numerical profiles; Python entry-point plugins | Broadly validated algorithm collection, generic in-GUI source editor and independent implementation verification |
+| Classical benchmarks | 17 executable functions with equations, declared optima, domains, properties and dimension-aware 2D slices | Independent cross-checks against additional trusted implementations and larger reference suites |
+| CEC suites | Optional OPFUNU adapter for CEC 2005/2014/2017/2019/2020/2022 when separately installed and dimension-compatible; provider and license disclosed | Bundled CEC data, full reference-value certification, and a permissively licensed in-tree provider |
 | Engineering | Problem interface and planned-problem catalog | Executable, equation-verified engineering cases |
 | Provenance & ownership | SPDX file attribution; SHA-256 file digests; path-bound Merkle manifests; verification of changed/missing/unexpected files; optional Ed25519 signatures; Provenance Center | Hosted transparency-log integration and automated release attestations |
 | Experiments | Multi-algorithm × multi-benchmark × multi-seed runner; background jobs; NFE progress; run, convergence and summary CSV; JSON protocol snapshots | Database-backed history, parallel scheduling, cooperative cancellation and WebSocket streaming |
 | Statistics | Paired Wilcoxon, Friedman, Holm adjustment, paired rank-biserial effect size; seed-matched tests in Analytics | Cross-benchmark inferential procedures, broader post-hoc methods and full diagnostic reporting |
-| Analysis | Aligned convergence summaries; normalized population diversity for PSO/DE; per-benchmark and average ranks; paired Wilcoxon + within-benchmark Holm; Friedman on common seeds; Markdown/JSON analysis artifacts | Sensitivity analysis, population-level diagnostics beyond scalar diversity, publication figure export and broader benchmark-level inference |
+| Analysis | Aligned convergence summaries; normalized population diversity for population-based methods (PSO, DE, GWO, WOA, ABC and GA); per-benchmark and average ranks; paired Wilcoxon + within-benchmark Holm; Friedman on common seeds; Markdown/JSON analysis artifacts | Sensitivity analysis, population-level diagnostics beyond scalar diversity, publication figure export and broader benchmark-level inference |
 | Ablation | Four-variant global-best PSO component ablation with a saved design and controlled seed protocol | Generic ablation framework for all algorithms and automated causal claims |
 | Research reports | PDF report from integrity-verified experiment archives; visible page watermark; report ID; QR proof payload; PDF SHA-256 sidecar; report-folder manifest; PNG/JPEG ProofMark utility | PAdES signatures, C2PA credentials, PDF/A archival conformance and hosted verification service |
-| Web interface | Experiment Studio, Function Explorer, Algorithm Explorer/Designer, Analytics, PSO Ablation and Provenance Center | Full research report builder, advanced interactive diagnostics and broader experiment orchestration |
+| Web interface | Experiment Studio, Function Explorer, Algorithm Explorer/Designer, Analytics, PSO Ablation, Provenance Center and Reports | Full localization, accessibility audit, advanced interactive diagnostics and broader experiment orchestration |
 | Cross-platform runtime | One Python launcher for Windows, macOS and Linux; Python 3.10+ and Node.js 20+ required | Packaged standalone desktop installers and managed remote deployment |
-| Exports | Runs, convergence/diversity, summary and configuration CSV/JSON; ablation design; analytics JSON/Markdown; experiment provenance manifests | Validated publication-ready XLSX/PDF pipeline |
+| Exports | Runs, convergence/diversity, summary and configuration CSV/JSON; ablation design; analytics JSON/Markdown; provenance manifests; integrity-checked PDF reports | Batch XLSX export, journal-specific figure/table templates, PDF/A and PAdES long-term signatures |
 
 ### What this means in practice
 
 - **Random Search is a pipeline smoke test, not a competitive scientific baseline.** Do not use it to claim algorithmic superiority.
-- PSO and DE are transparent initial baseline implementations. They have unit and reproducibility tests, but still require independent cross-checking and careful protocol design before supporting publication-level claims.
-- The five classical functions are currently executable through the Python registry.
-- The CEC catalog is **not** numerically certified or ready for scientific comparison in this release.
+- PSO, DE, GWO, WOA, ABC, GA and SA are transparent built-in implementations with unit and reproducibility tests; they still require independent cross-checking and careful protocol design before supporting publication-level claims.
+- Seventeen classical functions are executable through the Python registry.
+- CEC functions are exposed only through a separately installed third-party provider. The adapter checks provider optimum metadata when available, but MORP has not independently certified all CEC implementations or data files.
 - Engineering entries in `engineering/catalog.json` are marked **planned**; they are not executable problem implementations.
-- The Function Explorer provides equation text, metadata, a 2D heatmap and an isometric 3D surface projection for the five classical functions. It is not a full-dimensional visualization.
-- The Algorithm Designer saves validated numerical parameter profiles for the existing PSO and DE implementations. It does not execute arbitrary user-supplied Python and does not create a new optimizer implementation by itself.
+- The Function Explorer provides equation text, metadata, a 2D heatmap and an isometric 3D surface projection for the 17 built-in functions and active provider-backed functions. It is not a full-dimensional visualization.
+- The Algorithm Designer saves validated numerical parameter profiles for built-in algorithms that expose a safe parameter schema. It does not execute arbitrary user-supplied Python and does not create a new optimizer implementation by itself.
 - The Python launcher is cross-platform, but the application is still a local browser-based web app and requires Python 3.10+ and Node.js 20+.
 - Analytics matches runs by seed within each benchmark. Reusing the same seed is an explicit pairing policy in this runner, but researchers must still justify that pairing for their scientific question.
-- Population diversity is mean normalized Euclidean distance to the population centroid, divided by sqrt(D). It is a spread diagnostic, not a solution-quality metric; it is unavailable for Random Search.
+- Population diversity is mean normalized Euclidean distance to the population centroid, divided by sqrt(D). It is a spread diagnostic, not a solution-quality metric; it is unavailable for Random Search and single-solution SA.
 - The current Ablation Studio removes one of three PSO components at a time. Results are conditional on this PSO implementation and the chosen benchmark/protocol, not universal causal effects.
 
 This explicit status boundary is intentional: the project should earn its scientific claims through validation rather than imply completeness prematurely.
@@ -139,7 +149,7 @@ The interfaces are deliberately small at this stage so that additional variable 
 
 ### 2. Executable classical benchmarks
 
-The current registry exposes five minimization functions:
+The built-in registry exposes 17 minimization functions:
 
 | Function | Search domain | Global optimum value | Common landscape characteristic |
 |---|---:|---:|---|
@@ -148,6 +158,18 @@ The current registry exposes five minimization functions:
 | Rastrigin | `[-5.12, 5.12]^D` | `0` | Highly multimodal, separable |
 | Ackley | `[-32.768, 32.768]^D` | `0` | Multimodal with a broad nearly flat region |
 | Griewank | `[-600, 600]^D` | `0` | Multimodal with product interactions |
+| Schwefel 2.26 | `[-500, 500]^D` | `0` | Deceptive multimodal; distant optimum |
+| Zakharov | `[-5, 10]^D` | `0` | Unimodal, coupled |
+| Levy | `[-10, 10]^D` | `0` | Multimodal |
+| Dixon–Price | `[-10, 10]^D` | `0` | Unimodal, coordinate-coupled valley |
+| Styblinski–Tang | `[-5, 5]^D` | `≈ −39.1661657D` | Separable multimodal polynomial |
+| Sum Squares | `[-10, 10]^D` | `0` | Separable, anisotropic quadratic |
+| Bent Cigar | `[-100, 100]^D` | `0` | Extremely ill-conditioned quadratic |
+| Discus | `[-100, 100]^D` | `0` | Extremely ill-conditioned quadratic |
+| Salomon | `[-100, 100]^D` | `0` | Radially multimodal |
+| Alpine 1 | `[-10, 10]^D` | `0` | Separable, nonsmooth multimodal |
+| HappyCat | `[-2, 2]^D` | `0` | Non-separable, non-convex |
+| Elliptic | `[-100, 100]^D` | `0` | Separable, ill-conditioned quadratic |
 
 The default registry dimension is `D = 30`. Other dimensions can be requested for supported functions.
 
@@ -171,7 +193,7 @@ See [`docs/RESEARCH_PROTOCOL.md`](docs/RESEARCH_PROTOCOL.md) and [`docs/EXPERIME
 The v0.6 analysis workflow includes:
 
 - Convergence curves aligned on a common NFE grid, summarized across runs by mean, median and interquartile range
-- Population-diversity traces for PSO and DE, normalized to the decision-space bounds
+- Population-diversity traces for population-based methods (PSO, DE, GWO, WOA, ABC and GA), normalized to the decision-space bounds
 - Per-benchmark mean-fitness ranks and an overall descriptive average rank
 - Paired Wilcoxon signed-rank tests matched by seed, rank-biserial effect size and within-benchmark Holm correction
 - Friedman omnibus tests using common seed blocks across all algorithms
@@ -228,8 +250,8 @@ MORP/
 ├── scripts/                  # Maintenance utilities
 ├── src/
 │   └── metaheuristic_lab/
-│       ├── algorithms/       # Optimizer contract, registry, Random Search, PSO and DE
-│       ├── benchmarks/       # Classical functions and registry
+│       ├── algorithms/       # Eight built-ins, optimizer contract and plugin registry
+│       ├── benchmarks/       # 17 classical functions, optional CEC adapter and plugin registry
 │       ├── core/             # Problem, objective evaluator, NFE budget, diversity and result models
 │       ├── engineering/      # Engineering problem interface and catalog
 │       ├── experiments/      # Single-run and reproducible batch experiment runner
@@ -359,12 +381,12 @@ This example verifies the current execution path. It is **not** a recommended ex
 |---|---|---|
 | `GET` | `/api/v1/health` | Check API availability |
 | `GET` | `/api/v1/meta` | Read project metadata |
-| `GET` | `/api/v1/algorithms` | List built-in algorithms, formulations and local profiles |
+| `GET` | `/api/v1/algorithms` | List built-in algorithms, discovered algorithm plugins, formulations and local profiles |
 | `GET` | `/api/v1/algorithms/{algorithm_id}` | Read one algorithm formulation and parameter schema |
 | `POST` | `/api/v1/algorithm-profiles` | Save a validated numerical parameter profile |
 | `PUT` | `/api/v1/algorithm-profiles/{profile_id}` | Update a local parameter profile |
 | `DELETE` | `/api/v1/algorithm-profiles/{profile_id}` | Delete a local parameter profile |
-| `GET` | `/api/v1/benchmarks` | List classical benchmarks |
+| `GET` | `/api/v1/benchmarks` | List built-in and provider-backed benchmark functions |\n| `GET` | `/api/v1/benchmarks/suites` | Report suite availability at a requested dimension |\n| `GET` | `/api/v1/plugins` | Report algorithm and benchmark plugin diagnostics |
 | `POST` | `/api/v1/experiments/run` | Run a synchronous experiment from scripts |
 | `POST` | `/api/v1/experiments/jobs` | Start a background experiment job |
 | `GET` | `/api/v1/experiments/jobs/{job_id}` | Poll status and live NFE progress |

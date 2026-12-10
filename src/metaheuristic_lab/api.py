@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import re
+import inspect
 from pathlib import Path
 
 import numpy as np
@@ -18,7 +19,11 @@ from pydantic import BaseModel, Field
 from metaheuristic_lab.algorithms.registry import get_algorithm_registry
 from metaheuristic_lab.algorithms.catalog import ALGORITHM_CATALOG, algorithm_record, normalize_parameters
 from metaheuristic_lab.algorithms.profiles import AlgorithmProfileStore
-from metaheuristic_lab.benchmarks.registry import get_benchmark_registry
+from metaheuristic_lab.benchmarks.registry import (
+    get_benchmark_registry,
+    get_benchmark_suite_status,
+    get_benchmark_plugin_diagnostics,
+)
 from metaheuristic_lab.experiments.batch import run_experiment_suite
 from metaheuristic_lab.experiments.jobs import ExperimentJobManager
 from metaheuristic_lab.statistics.nonparametric import wilcoxon_paired, friedman_test, holm_adjust
@@ -27,7 +32,7 @@ from metaheuristic_lab.provenance import build_manifest, verify_manifest
 from metaheuristic_lab.reporting.proofmark import generate_research_report, verify_research_report
 
 ROOT = Path(__file__).resolve().parents[2]
-app = FastAPI(title="MORP API", version="0.8.0")
+app = FastAPI(title="MORP API", version="0.9.0")
 job_manager = ExperimentJobManager(ROOT)
 profile_store = AlgorithmProfileStore(ROOT)
 app.add_middleware(
@@ -134,18 +139,25 @@ def experiment_provenance(job_id: str):
 
 @app.get("/api/v1/algorithms")
 def algorithms():
-    records = [
-        algorithm_record(name)
-        for name in get_algorithm_registry().names()
-    ]
+    registry = get_algorithm_registry()
+    records = []
+    for name in registry.names():
+        if name in ALGORITHM_CATALOG:
+            records.append(algorithm_record(name))
+        else:
+            record = next(item for item in registry.records() if item["id"] == name)
+            records.append(record)
     records.extend(profile_store.list())
     return records
 
 
 @app.get("/api/v1/algorithms/{algorithm_id}")
 def algorithm_detail(algorithm_id: str):
+    registry = get_algorithm_registry()
     if algorithm_id in ALGORITHM_CATALOG:
         return algorithm_record(algorithm_id)
+    if algorithm_id in registry.names():
+        return next(item for item in registry.records() if item["id"] == algorithm_id)
     profile = profile_store.get(algorithm_id)
     if profile is None:
         raise HTTPException(404, "Algorithm or profile not found")
@@ -180,30 +192,60 @@ def delete_algorithm_profile(profile_id: str):
 
 @app.get("/api/v1/benchmarks")
 def benchmarks(dimension: int = Query(default=30, ge=2, le=10000)):
-    """List executable classical benchmarks and their descriptive metadata."""
+    """List built-in, optional-provider and third-party executable benchmarks."""
     rows = []
     for problem in get_benchmark_registry(dimension).values():
         details = problem.metadata
+        lower, upper = problem.bounds()
         rows.append({
             "name": problem.name,
             "dimension": problem.dimension,
             "family": problem.family,
-            "lower_bound": float(problem.lower_bound),
-            "upper_bound": float(problem.upper_bound),
+            "lower_bound": float(np.min(lower)),
+            "upper_bound": float(np.max(upper)),
+            "lower_bounds": lower.tolist(),
+            "upper_bounds": upper.tolist(),
             "optimum": problem.optimum,
-            "equation": details["equation"],
-            "description": details["description"],
-            "landscape": details["landscape"],
-            "separability": details["separability"],
-            "convexity": details["convexity"],
-            "smoothness": details["smoothness"],
-            "optimum_position": details["optimum_position"],
-            "visualization_bounds": details["visualization_bounds"],
-            "plot_note": details["plot_note"],
+            "equation": str(details.get("equation", "See benchmark provider documentation.")),
+            "description": str(details.get("description", problem.name)),
+            "landscape": str(details.get("landscape", "Not classified by provider")),
+            "separability": str(details.get("separability", "Not declared")),
+            "convexity": str(details.get("convexity", "Not declared")),
+            "smoothness": str(details.get("smoothness", "Not declared")),
+            "optimum_position": str(details.get("optimum_position", "Not declared")),
+            "visualization_bounds": details.get(
+                "visualization_bounds",
+                [float(np.min(lower)), float(np.max(upper))],
+            ),
+            "plot_note": str(details.get("plot_note", "2D slice; inspect provider metadata for interpretation.")),
             "is_executable": True,
-            "suite": "Classical",
+            "suite": str(details.get("suite", "Classical")),
+            "provider": details.get("provider", "MORP"),
+            "provider_license": details.get("provider_license", "Apache-2.0"),
         })
     return rows
+
+
+@app.get("/api/v1/benchmarks/suites")
+def benchmark_suites(dimension: int = Query(default=30, ge=2, le=10000)):
+    """Report which benchmark suites are available at the requested dimension."""
+    return get_benchmark_suite_status(dimension)
+
+
+@app.get("/api/v1/plugins")
+def plugins():
+    """Expose algorithm plugin diagnostics and optional benchmark-provider status."""
+    algorithm_registry = get_algorithm_registry()
+    get_benchmark_registry(30)
+    return {
+        "algorithm_plugins": algorithm_registry.plugin_diagnostics,
+        "benchmark_plugins": get_benchmark_plugin_diagnostics(),
+        "benchmark_suites": get_benchmark_suite_status(30),
+        "entry_point_groups": {
+            "algorithms": "morp.algorithms",
+            "benchmarks": "morp.benchmarks",
+        },
+    }
 
 
 @app.get("/api/v1/benchmarks/{name}/surface")
@@ -215,19 +257,34 @@ def benchmark_surface(
     """Return a 2D slice of an executable D-dimensional benchmark.
 
     The first two coordinates vary across the plot. Remaining coordinates are
-    fixed at the function's known global-optimum coordinate, making the slice
-    explicit and reproducible rather than silently changing the problem dimension.
+    fixed at the declared reference vector when available, otherwise at the
+    bounds midpoint. The fallback is not represented as a global optimum.
     """
     registry = get_benchmark_registry(dimension)
     if name not in registry:
-        raise HTTPException(404, f"Unknown classical benchmark: {name}")
+        raise HTTPException(404, f"Unknown benchmark: {name}")
 
     problem = registry[name]
     details = problem.metadata
-    plot_lower, plot_upper = details["visualization_bounds"]
+    lower, upper = problem.bounds()
+    plot_lower, plot_upper = details.get(
+        "visualization_bounds",
+        [float(np.min(lower)), float(np.max(upper))],
+    )
     axis = np.linspace(float(plot_lower), float(plot_upper), resolution)
-    fixed_coordinate = float(details["optimum_coordinate"])
-    base = np.full(dimension, fixed_coordinate, dtype=float)
+    declared_vector = details.get("optimum_vector")
+    optimum_vector = (
+        np.asarray(declared_vector, dtype=float)
+        if declared_vector is not None
+        else np.asarray([], dtype=float)
+    )
+    if optimum_vector.shape == (dimension,) and np.all(np.isfinite(optimum_vector)):
+        base = optimum_vector.copy()
+        reference_vector_source = "declared reference/optimum vector"
+    else:
+        base = (lower + upper) / 2.0
+        reference_vector_source = "bounds midpoint (no compatible reference vector supplied)"
+    plot_note = str(details.get("plot_note", "No additional plot note supplied."))
 
     z_grid = []
     for y_value in axis:
@@ -250,13 +307,17 @@ def benchmark_surface(
         "plot_bounds": [float(plot_lower), float(plot_upper)],
         "minimum": float(np.min(values)),
         "maximum": float(np.max(values)),
-        "fixed_coordinate": fixed_coordinate,
+        "fixed_coordinate": float(np.mean(base)),
         "fixed_coordinates_text": (
             "No remaining coordinates (D=2)."
             if dimension == 2
-            else f"Coordinates x3…xD are fixed at {fixed_coordinate:g}, their global-optimum value."
+            else f"Coordinates x3…xD are fixed at the {reference_vector_source}. {plot_note}"
         ),
-        "slice_definition": "x1 and x2 vary; all remaining coordinates are fixed at x*.",
+        "slice_definition": (
+            f"x1 and x2 vary; all remaining coordinates are fixed at the {reference_vector_source}."
+        ),
+        "reference_vector_source": reference_vector_source,
+        "reference_vector": base.tolist(),
     }
 
 
@@ -279,9 +340,9 @@ def _validate_experiment_request(
     if len(set(req.benchmarks)) != len(req.benchmarks):
         raise HTTPException(422, "benchmark selections must be unique")
 
-    builtin_names = set(get_algorithm_registry().names())
+    algorithm_registry = get_algorithm_registry()
     profiles = {item["id"]: item for item in profile_store.list()}
-    known_ids = builtin_names | set(profiles)
+    known_ids = set(algorithm_registry.names()) | set(profiles)
     unknown_algorithms = sorted(set(req.algorithms) - known_ids)
     if unknown_algorithms:
         raise HTTPException(422, f"unknown algorithms: {', '.join(unknown_algorithms)}")
@@ -293,17 +354,24 @@ def _validate_experiment_request(
 
     configurations = profile_store.configurations(req.algorithms)
     for algorithm_id in req.algorithms:
-        if algorithm_id == "DE" and req.population_size < 4:
-            raise HTTPException(422, "DE/rand/1/bin requires population_size >= 4")
-        if algorithm_id == "DE" and req.max_evals < 4:
-            raise HTTPException(422, "DE/rand/1/bin requires max_evals >= 4")
         profile = configurations.get(algorithm_id)
-        if profile and profile["base_algorithm"] == "DE":
-            params = profile["parameters"]
-            if int(params["population_size"]) < 4:
-                raise HTTPException(422, "DE/rand/1/bin profile requires population_size >= 4")
-            if req.max_evals < 4:
-                raise HTTPException(422, "DE/rand/1/bin requires max_evals >= 4")
+        base_algorithm = str(profile["base_algorithm"]) if profile else algorithm_id
+        factory = algorithm_registry.factory(base_algorithm)
+        minimum = int(getattr(factory, "minimum_population_size", 1))
+        try:
+            signature = inspect.signature(factory).parameters
+        except (TypeError, ValueError):
+            signature = {}
+        if "population_size" in signature:
+            effective_size = int(
+                (profile or {}).get("parameters", {}).get("population_size", req.population_size)
+            )
+            if effective_size < minimum:
+                raise HTTPException(
+                    422, f"{base_algorithm} requires population_size >= {minimum}"
+                )
+            if req.max_evals < minimum:
+                raise HTTPException(422, f"{base_algorithm} requires max_evals >= {minimum}")
     return configurations
 
 @app.post("/api/v1/experiments/run")
