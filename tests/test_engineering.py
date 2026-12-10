@@ -217,3 +217,68 @@ def test_gear_train_reference_is_global_over_the_complete_integer_domain():
     for numerator in pair_products:
         best = min(best, float(np.min((target - numerator / pair_products) ** 2)))
     assert best == pytest.approx(problem.reference_best_objective, rel=1e-12)
+
+
+def test_nsga2_accepts_zero_mutation_probability_without_replacing_default():
+    problem = get_engineering_registry(discover_plugins=False).get("welded_beam")
+    result = run_nsga2(
+        problem, seed=3, population_size=8, max_evals=16, mutation_probability=0.0
+    )
+    assert result["nfe"] == 16
+
+
+def test_nsga2_rejects_non_positive_distribution_indices():
+    problem = get_engineering_registry(discover_plugins=False).get("welded_beam")
+    with pytest.raises(ValueError, match="eta_c and eta_m"):
+        run_nsga2(problem, population_size=8, max_evals=16, eta_c=0)
+
+
+def test_nsga2_binary_operator_preserves_binary_domain():
+    from metaheuristic_lab.engineering.base import DesignVariable, EngineeringProblem
+
+    class BinaryTradeoff(EngineeringProblem):
+        id = "binary_tradeoff_test"
+        name = "Binary trade-off test"
+        variables = (
+            DesignVariable("a", 0, 1, "binary"),
+            DesignVariable("b", 0, 1, "binary"),
+            DesignVariable("c", 0, 1, "binary"),
+        )
+        constraints = ()
+        objective_name = "ones"
+        objective_labels = ("ones", "zeros")
+
+        def objective(self, x):
+            return sum(x.values())
+
+        def objective_values(self, x):
+            total = sum(x.values())
+            return {"ones": total, "zeros": 3 - total}
+
+        def constraint_values(self, x):
+            return {}
+
+    result = run_nsga2(BinaryTradeoff(), seed=31, population_size=8, max_evals=40)
+    assert result["nfe"] == 40
+    assert result["front_size"] >= 1
+    for item in result["pareto_front"]:
+        assert all(value in {0.0, 1.0} for value in item["decision_variables"].values())
+
+
+def test_nsga2_constraint_domination_prioritizes_feasibility_and_violation():
+    from metaheuristic_lab.engineering.multiobjective import _dominates
+
+    problem = get_engineering_registry(discover_plugins=False).get("welded_beam")
+    feasible = problem.evaluate({
+        "h": 0.20573, "l": 3.47049, "t": 9.03662, "b": 0.20573,
+    })
+    infeasible_a = problem.evaluate({"h": 0.5, "l": 1.0, "t": 1.0, "b": 0.1})
+    infeasible_b = problem.evaluate({"h": 1.5, "l": 9.0, "t": 9.0, "b": 0.1})
+    assert feasible.feasible
+    assert not infeasible_a.feasible and not infeasible_b.feasible
+    assert _dominates(feasible, infeasible_a)
+    assert not _dominates(infeasible_a, feasible)
+    if infeasible_a.total_violation != infeasible_b.total_violation:
+        better = min((infeasible_a, infeasible_b), key=lambda item: item.total_violation)
+        worse = max((infeasible_a, infeasible_b), key=lambda item: item.total_violation)
+        assert _dominates(better, worse)

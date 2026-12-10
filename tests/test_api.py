@@ -17,7 +17,7 @@ def test_health():
     response = client.get("/api/v1/health")
     assert response.status_code == 200
     assert response.json()["status"] == "ok"
-    assert response.json()["version"] == "0.20.0"
+    assert response.json()["version"] == "1.0.0"
 
 
 def test_benchmarks():

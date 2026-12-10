@@ -68,7 +68,9 @@ def _crowding(front: list[int], evaluations: list[EngineeringEvaluation]) -> dic
     return distances
 
 
-def _rank_and_crowding(evaluations: list[EngineeringEvaluation]) -> tuple[dict[int, int], dict[int, float]]:
+def _rank_and_crowding(
+    evaluations: list[EngineeringEvaluation],
+) -> tuple[dict[int, int], dict[int, float]]:
     fronts = _nondominated_sort(evaluations)
     ranks: dict[int, int] = {}
     crowding: dict[int, float] = {}
@@ -106,7 +108,13 @@ def run_nsga2(
     lower = np.asarray([v.lower for v in problem.variables], dtype=float)
     upper = np.asarray([v.upper for v in problem.variables], dtype=float)
     dimension = len(problem.variables)
-    mutation_probability = mutation_probability or (1.0 / dimension)
+    if mutation_probability is not None and not 0.0 <= mutation_probability <= 1.0:
+        raise ValueError("mutation_probability must be in [0, 1]")
+    if not np.isfinite(eta_c) or eta_c <= 0 or not np.isfinite(eta_m) or eta_m <= 0:
+        raise ValueError("eta_c and eta_m must be finite and positive")
+    mutation_probability = (
+        1.0 / dimension if mutation_probability is None else mutation_probability
+    )
 
     def evaluate(vector: np.ndarray) -> EngineeringEvaluation:
         repaired = problem.repair_vector(vector)
@@ -133,6 +141,11 @@ def run_nsga2(
             c1, c2 = p1.copy(), p2.copy()
             if rng.random() < crossover_probability:
                 for j in range(dimension):
+                    variable_kind = problem.variables[j].kind
+                    if variable_kind == "binary":
+                        if rng.random() < 0.5:
+                            c1[j], c2[j] = p2[j], p1[j]
+                        continue
                     if rng.random() > 0.5 or abs(p1[j] - p2[j]) < 1e-14:
                         continue
                     x1, x2 = sorted((p1[j], p2[j]))
@@ -159,6 +172,9 @@ def run_nsga2(
             for child in (c1, c2):
                 for j in range(dimension):
                     if rng.random() >= mutation_probability or upper[j] <= lower[j]:
+                        continue
+                    if problem.variables[j].kind == "binary":
+                        child[j] = 1.0 - child[j]
                         continue
                     delta1 = (child[j] - lower[j]) / (upper[j] - lower[j])
                     delta2 = (upper[j] - child[j]) / (upper[j] - lower[j])

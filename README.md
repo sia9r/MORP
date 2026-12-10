@@ -32,7 +32,7 @@ MORP-File-ID: MORP-FILE-9BD82326960A7C3B
   <img alt="License Apache 2.0" src="https://img.shields.io/badge/License-Apache--2.0-2ea44f.svg">
   <img alt="Interface Local Web App" src="https://img.shields.io/badge/Interface-Local%20Web%20App-7c3aed">
   <img alt="Research Software" src="https://img.shields.io/badge/Focus-Reproducible%20Research-0f766e">
-  <img alt="Development status" src="https://img.shields.io/badge/Status-Early%20Development-orange">
+  <img alt="Development status" src="https://img.shields.io/badge/Status-v1.0.0%20Integrated%20Release-2ea44f">
 </p>
 
 <p align="center">
@@ -46,11 +46,19 @@ MORP-File-ID: MORP-FILE-9BD82326960A7C3B
 
 ---
 
-## Current release: v0.20.0 — Plugin Ecosystem & Provider Manager
+## Current release: v1.0.0 — Unified Research Optimization Platform
 
-v0.20.0 adds a unified Plugin Manager for installed algorithm, benchmark and engineering entry points. It reads package metadata without importing plugin code, shows distribution/version/license information where declared, and persists enable/disable choices in the local `results/plugin_policy.json` policy file. Disabled plugins are skipped before their entry-point target is imported; state changes apply on the next registry discovery. MORP does not install packages or accept arbitrary executable source through the GUI. The same workspace page surfaces benchmark-suite and CEC-provider availability, function counts and provider/license notes from the live catalog. The reusable experiment Workflow Library from v0.19.0 and all earlier research modules remain available.
+MORP v1.0.0 consolidates the 0.21–0.26 roadmap into one integrated release. It retains the existing experiment planner, workflow library, plugin activation policy, engineering formulations, mixed-variable repair, feasibility-first NSGA-II and statistical analysis. This release adds a unified multiobjective optimization API surface and explicit Pareto-quality indicators: exact hypervolume for one and two objectives, seeded Monte-Carlo hypervolume with a reported standard error for three or more objectives, generational distance, inverted generational distance, additive epsilon and coverage. NSGA-II variation now treats binary variables with uniform crossover and bit-flip mutation, while other supported variable types continue to use bounded simulated-binary/polynomial operators followed by declared variable repair. These indicators describe the supplied approximation set; reference-front indicators require an explicit reference front, and no heuristic result is represented as proof of global optimality. Optional CEC data/providers remain externally supplied and are not certified by MORP.
 
 The workflow library preserves the v0.17 experiment matrix and v0.18 workspace shell. It is a reusable configuration library, not a multi-user cloud project manager or a result-file backup system. See [`docs/WORKFLOW_LIBRARY_V0.19.md`](docs/WORKFLOW_LIBRARY_V0.19.md) and [`docs/RELEASE_VALIDATION_V0.19.md`](docs/RELEASE_VALIDATION_V0.19.md).
+
+### Previous release: v0.20.0 — Plugin Ecosystem & Provider Manager
+
+v0.20.0 added a unified metadata inventory and local activation policy for installed algorithm, benchmark and engineering entry-point plugins. It surfaces provider availability and diagnostics without installing third-party packages or importing disabled plugin targets. See [`docs/PLUGIN_MANAGER_V0.20.md`](docs/PLUGIN_MANAGER_V0.20.md).
+
+### Previous release: v0.19.0 — Reusable Research Workflow Library
+
+v0.19.0 added reusable, validated experiment configurations with local JSON persistence, schema versioning, tags and import/reload support. It is a configuration library, not a cloud project manager. See [`docs/WORKFLOW_LIBRARY_V0.19.md`](docs/WORKFLOW_LIBRARY_V0.19.md).
 
 ### Previous release: v0.18.0 — Dynamic GUI / UI / UX & Analytics
 
@@ -130,46 +138,28 @@ It is intended for researchers and developers working in:
 
 > **Research principle:** a feature is not considered scientifically validated merely because it runs. Its formulation, implementation, provenance, evaluation protocol, and limitations must be documented and tested.
 
-## Project status — read this before using results
+## Project status — v1.0.0 integrated baseline
 
-**This repository is an early development platform (v0.17.0), not yet a complete optimization research suite.** It has a shared metadata/tag foundation, a multi-suite Benchmark & CEC Explorer, 11 provider-documented CEC year choices through an optional external provider, and 13 executable engineering formulations. CEC provider code/data remain third-party and are not independently certified by MORP; engineering models are benchmark formulations, not complete safety/code design tools. Track-specific multiobjective/discrete CEC execution, AC/DC OPF, full heat-exchanger rating, chemical process synthesis and finite-element models remain future work.
+MORP v1.0.0 is the first integrated release after the v0.20.0 Plugin Manager. It consolidates the earlier 0.21–0.26 roadmap areas where the underlying capabilities were already present, and adds a unified multiobjective API and Pareto-quality indicator layer. A major version number does **not** mean every optimization family, CEC track, engineering discipline or third-party solver is implemented or scientifically certified.
 
-| Area | Available in v0.17.0 | Not yet delivered |
+| Area | Available in v1.0.0 | Explicit limits |
 |---|---|---|
-| Scientific core | Continuous optimizer contract plus engineering design-variable model; real, integer, binary and stepped-discrete repair; inequality/equality constraints and normalized violation diagnostics | General-purpose mixed-variable and multiobjective core shared by every benchmark family |
-| Algorithms | Eight built-ins; shared namespaced tags; conservative capability descriptors; JSON-safe parameter schemas; entry-point plugins can declare tags/capabilities/parameters; editable built-in profiles and per-experiment parameter overrides | Broadly validated algorithm collection and independent reference-implementation verification |
-| Classical benchmarks | 17 executable functions with equations, declared optima, domains, properties, stable IDs, suite IDs, tag classifications and tag provenance | Independent cross-checks against additional trusted implementations and larger reference suites |
-| CEC suites | Optional OPFUNU-core adapter for 11 provider-documented years; multi-year and Function ID selection; provider-declared Track filters; conservative landscape/separability tags; per-year diagnostics | Track-specific multiobjective/discrete CEC execution, bundled CEC data and independent technical-report conformance certification |
-| Engineering | 13 executable models; shared tags for objective mode, variable types, constraints and engineering domain; 9 reference designs checked by `morp-engineering-audit` | AC/DC OPF, complete heat-exchanger/TEMA model, chemical process synthesis, full finite-element models and independent certification of every literature variant |
-| Provenance & ownership | SPDX file attribution; SHA-256 file digests; path-bound Merkle manifests; verification of changed/missing/unexpected files; optional Ed25519 signatures; Provenance Center; deterministic release ZIP and SHA-256 sidecar | Hosted transparency-log integration and authenticated automated release attestations |
-| Experiments | Preflight-validated algorithm × function × dimension matrix; multiple dimensions in one background job; per-algorithm schema-validated parameter overrides (numeric, boolean, string and select when declared); server-side compatibility diagnostics; dimension-aware runs, summaries and analytics | Database-backed history, distributed scheduling, cooperative cancellation and WebSocket streaming |
-| Statistics | Paired Wilcoxon, Friedman, Holm adjustment, rank-biserial effects, bootstrap confidence intervals for means, paired mean-difference intervals, Cohen's dz and Hedges' gz | Cross-benchmark inferential procedures, broader post-hoc methods and full diagnostic reporting |
-| Analysis | Aligned convergence summaries; normalized population diversity; per-benchmark and average ranks; sensitivity, candidate tuning, two-factor interactions, general ablation, seed robustness; resumable studies; Markdown/JSON analysis artifacts | Population-level diagnostics beyond scalar diversity, publication figure export and broader benchmark-level inference |
-| Ablation | Existing four-variant PSO component ablation plus generic algorithm-configuration variants with paired seed effects | Factorial multi-component causal designs and automatic causal claims |
-| Research reports | PDF report from integrity-verified experiment archives; visible page watermark; report ID; QR proof payload; PDF SHA-256 sidecar; report-folder manifest; PNG/JPEG ProofMark utility | PAdES signatures, C2PA credentials, PDF/A archival conformance and hosted verification service |
-| Web interface | Benchmark & CEC Explorer; Experiment Studio with multi-dimension input, per-algorithm schema-driven controls, server-validated matrix preview and active-dimension monitoring; existing research modules remain | Full GUI component refactor, full localization and completed accessibility audit |
-| Cross-platform runtime | Python 3.10–3.13 CI matrix configured for Linux, Windows and macOS; Node.js 20+ web-build matrix configured for the same operating systems | Successful external matrix results for this release, packaged standalone desktop installers and managed remote deployment |
-| Dynamic metadata | `/api/v1/metadata/tags`, `/api/v1/registry/overview`, multi-suite/Function ID/Track filters, selected-year `/api/v1/cec/catalog` and dynamic plugin suite discovery; classification provenance is exposed | Persisted cross-family experiment plan schema and Track-aware execution beyond the current continuous single-objective CEC contract |
-| Validation & release | `morp-audit`, `morp-cec-audit`, `morp-engineering-audit`; metadata/registry/API regression tests; deterministic ZIP and SHA-256 | External benchmark certification, completed external CI matrices, signed publisher attestation and long-term archival conformance |
-| Exports | Runs, convergence/diversity, summary and configuration CSV/JSON; research study results and checkpoints; release audit JSON/Markdown; engineering design JSON and provenance manifests; integrity-checked PDF reports | Batch XLSX export, journal-specific figure/table templates, PDF/A and PAdES long-term signatures |
+| Optimizers and classical suite | Eight built-in optimizers and 17 executable classical minimization functions; stable registries, metadata, tags and parameter schemas | Independent cross-implementation certification and broader optimizer collections remain future work |
+| Engineering problem model | 13 executable formulations; real, integer, binary and stepped-discrete variables; scaled inequality/equality constraints; custom safe-expression models; one or multiple minimization objectives | Discrete/integer operators use bounded continuous variation followed by repair; this is not specialized combinatorial search. The catalog is not comprehensive or a safety/code design tool |
+| Multiobjective optimization | NSGA-II with feasibility-first constraint domination; binary uniform crossover and bit-flip mutation; unified run API; exact 1-D/2-D hypervolume and seeded Monte-Carlo 3D+ hypervolume; GD, IGD, additive epsilon, spacing and coverage | NSGA-II is the built-in multiobjective solver. No true reference Pareto front is assumed; GD/IGD/epsilon/coverage require an explicit user-supplied reference front. Monte-Carlo hypervolume is approximate |
+| CEC and benchmark providers | Optional OPFUNU-core provider adapter for 11 documented competition years; multi-suite discovery, Function ID and Track metadata filters | CEC data/provider remain external and are not independently certified by MORP. Track-specific multiobjective/discrete CEC execution is not included |
+| Experiments and workflows | Preflight experiment matrix, multiple algorithms/benchmarks/dimensions, per-algorithm parameter schemas, background jobs, reusable workflow library and plugin activation manager | No distributed scheduler, collaborative cancellation, cloud multi-user workspace or universal workflow graph executor |
+| Statistics and research analysis | Paired Wilcoxon, Friedman, Holm adjustment, bootstrap intervals, paired effect sizes, sensitivity/tuning/interaction/ablation/robustness studies and run-level analytics | Inference remains protocol- and benchmark-dependent; cross-benchmark pooling is not automatically justified |
+| Reporting and provenance | ProofMark research PDF workflow, SHA-256 manifests, path-bound Merkle roots, optional Ed25519 signatures, release and engineering audits | Hosted transparency logs, PAdES/C2PA and long-term archival certification are not included |
+| Web workspace | Local React/TypeScript workspace, Experiment Studio, Workflow Library, Plugin Manager, analytics and shell localization/theme support | Persian localization is not complete across every scientific page; browser E2E and external CI are environment-dependent |
 
-### What this means in practice
+### Scientific and release interpretation
 
-- **Random Search is a pipeline smoke test, not a competitive scientific baseline.** Do not use it to claim algorithmic superiority.
-- PSO, DE, GWO, WOA, ABC, GA and SA are transparent built-in implementations with unit and reproducibility tests; they still require independent cross-checking and careful protocol design before supporting publication-level claims.
-- Seventeen classical functions are executable through the Python registry.
-- Eleven CEC competition years are available through the separately installed `opfunu-core` provider when each class supports the requested dimension. The adapter and audit check provider metadata and deterministic evaluations; they do not independently certify all function data, tracks or global optima.
-- Eight engineering models are executable through the Engineering registry and API. Pressure-vessel and welded-beam published-scale regression points, an exhaustively enumerated gear-train discrete reference, and a tubular-column active-constraint candidate are tested. This is not a comprehensive catalog of engineering disciplines.
-- The Function Explorer provides equation text, metadata, a 2D heatmap and an isometric 3D surface projection for the 17 built-in functions and active provider-backed functions. It is not a full-dimensional visualization.
-- The Algorithm Designer saves validated numerical parameter profiles for built-in algorithms that expose a safe parameter schema. It does not execute arbitrary user-supplied Python and does not create a new optimizer implementation by itself.
-- The Python launcher is cross-platform, but the application is still a local browser-based web app and requires Python 3.10+ and Node.js 20+.
-- Analytics matches runs by seed within each benchmark. Reusing the same seed is an explicit pairing policy in this runner, but researchers must still justify that pairing for their scientific question.
-- Population diversity is mean normalized Euclidean distance to the population centroid, divided by sqrt(D). It is a spread diagnostic, not a solution-quality metric; it is unavailable for Random Search and single-solution SA.
-- The original PSO Ablation Studio remains PSO-specific. The new Research Lab also supports general configuration variants for registered algorithms, but those comparisons remain conditional on the selected design and do not establish universal causal effects.
-
-This explicit status boundary is intentional: the project should earn its scientific claims through validation rather than imply completeness prematurely.
-
----
+- A heuristic NSGA-II front is an approximation from the final population, not proof of the global Pareto front or global optimality.
+- Hypervolume requires a strictly worse reference point. In three or more objectives, MORP estimates it with seeded Monte-Carlo sampling and reports the sample count, standard error and an approximate 95% interval.
+- GD, IGD, additive epsilon and coverage are only computed when a reference front is supplied. Objective scaling and the validity of that reference front materially affect interpretation.
+- CEC provider code/data are external; optional provider execution was not performed in the v1.0.0 build environment.
+- The v1.0.0 validation run passed 426 Python tests, the 177-check classical audit and the 40-check engineering audit. Ruff, wheel build, frontend production build, browser E2E and external GitHub CI were not run in the available environment. See [`docs/RELEASE_VALIDATION_V1.0.md`](docs/RELEASE_VALIDATION_V1.0.md).
 
 ## Current capabilities
 
@@ -177,10 +167,11 @@ This explicit status boundary is intentional: the project should earn its scient
 
 The current core provides:
 
-- A continuous optimization problem abstraction
+- A bounded continuous-problem abstraction for the built-in scalar optimizers
+- An engineering optimization problem contract with real, integer, binary and stepped-discrete variables, named objectives and scaled constraints
 - Dimension and finite-input validation during objective evaluation
-- Lower- and upper-bound metadata
-- A common optimizer interface
+- Lower- and upper-bound metadata and variable-specific repair
+- A common optimizer interface plus a feasibility-first NSGA-II multiobjective path
 - A result object containing the best position, best fitness, NFE, runtime, convergence trace, seed, algorithm name, and problem name
 
 The interfaces are deliberately small at this stage so that additional variable types, constraints, and algorithm families can be introduced without coupling the scientific layer to the web application.
@@ -454,6 +445,8 @@ This example verifies the current execution path. It is **not** a recommended ex
 | `GET` | `/api/v1/engineering/plugins` | Inspect engineering entry-point plugin diagnostics |
 | `POST` | `/api/v1/engineering/solve` | Run constrained single-objective engineering search |
 | `POST` | `/api/v1/engineering/multiobjective/run` | Run NSGA-II Pareto search |
+| `POST` | `/api/v1/optimization/multiobjective/run` | Unified NSGA-II execution route (legacy engineering route remains available) |
+| `POST` | `/api/v1/optimization/multiobjective/metrics` | Calculate Pareto quality indicators from an explicit approximation/reference set |
 | `GET` / `POST` | `/api/v1/engineering/custom-problems` | List or save safe expression-based custom models |
 
 Interactive request schemas are available through the FastAPI OpenAPI page at `/docs`.
@@ -547,28 +540,24 @@ Each executable problem should document:
 - Original paper or authoritative source
 - Independent numerical tests
 
-The v0.13.0 catalog contains eight executable formulations: Pressure Vessel, Tension/Compression Spring, Welded Beam, Three-Bar Truss, Cantilever Beam, Speed Reducer, Gear Train and Tubular Column. The Welded Beam model exposes fabrication cost and tip deflection for NSGA-II. A safe custom-expression interface is also available. The catalog is not exhaustive and does not yet include broad electrical, energy or process-engineering suites.
+The current engineering registry contains 13 executable formulations, including pressure-vessel, spring, welded-beam, truss, cantilever, speed-reducer, gear-train, tubular-column, I-beam, clutch-brake, piston-lever and two economic-load-dispatch variants. The Welded Beam model exposes fabrication cost and tip deflection for NSGA-II; custom safe-expression models can declare multiple objectives. The catalog is not exhaustive and does not yet include full AC/DC OPF, TEMA heat-exchanger rating, chemical-process synthesis or finite-element models.
 
 Implementation status is not the same as independent validation. Pressure Vessel and Welded Beam include reference-scale regression points; the other formulations still need independent comparison against authoritative implementations and published optimum tables. No engineering model should be described as fully validated until that work is complete.
 
 ---
 
-## Roadmap
+## Roadmap after v1.0.0
 
-The roadmap is intentionally ambitious, but each capability must be implemented and tested before being advertised as available.
+The v0.21–v0.26 integration roadmap has been consolidated into v1.0.0 where the underlying capabilities were already implemented in v0.20.0. Future work is now focused on extending validated coverage rather than duplicating existing modules.
 
-| Phase | Focus | Intended deliverables |
+| Priority | Focus | Intended next work |
 |---|---|---|
-| 01 | Foundation | Stable problem model, algorithm contract, registries, test conventions |
-| 02 | Algorithm library | Original implementations, parameter metadata, equations, references, tests |
-| 03 | Benchmark library | Expanded classical functions and validated CEC providers |
-| 04 | Engineering library | Initial six-model constrained mechanical/structural catalog implemented in v0.10; independent validation and additional domains remain |
-| 05 | Experiment manager | Batch runs, seed management, NFE accounting, persistent raw results, progress and cancellation |
-| 06 | Statistical laboratory | Paired/independent designs, Friedman, post-hoc tests, corrections, effect sizes |
-| 07 | Research diagnostics | Convergence, diversity, ablation, sensitivity and parameter interaction analysis |
-| 08 | Multi-objective optimization | NSGA-II is available for engineering models; additional Pareto methods, benchmark suites and validated performance indicators remain |
-| 09 | Research GUI | Algorithm and function explorers, experiment designer, comparisons and report studio |
-| 10 | Publication workflow | Research reports and provenance are available; v0.12 adds an implementation-contract release audit and deterministic ZIP/checksum packaging. External matrix completion, publisher authentication and archival conformance remain |
+| 1 | Multiobjective methods | Add and independently test further solvers such as NSGA-III and MOEA/D; add benchmark families with traceable reference fronts |
+| 2 | Benchmark coverage | Add licensed, track-aware multiobjective/discrete CEC adapters only where official data and provider contracts are available and validated |
+| 3 | Mixed/combinatorial search | Develop domain-appropriate integer, categorical, permutation and combinatorial operators rather than relying only on repair after continuous variation |
+| 4 | Engineering breadth | Add AC/DC OPF, full heat-exchanger/TEMA, process and finite-element models with authoritative equations and independent reference checks |
+| 5 | Scientific reporting | Add journal-oriented figure/table exports and further robust multi-comparison methods with clearly documented assumptions |
+| 6 | Product quality | Complete full-page localization, browser E2E, external CI, dependency audits and release attestation in configured environments |
 
 ### Planned algorithm families
 
@@ -611,7 +600,7 @@ Build and validate a deterministic release archive:
 ```bash
 morp-engineering-audit --output-dir artifacts/engineering-audit
 
-python scripts/package_release.py --project-root . --output artifacts/MORP_v0.17.0_Release.zip
+python scripts/package_release.py --project-root . --output artifacts/MORP_v1.0.0_Release.zip
 ```
 
 Build the frontend:

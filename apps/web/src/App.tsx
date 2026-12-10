@@ -487,7 +487,7 @@ function MetricLineChart({
 }
 
 export default function App() {
-  const [meta, setMeta] = useState<Meta>({ name: "MORP", author: "sia9r", version: "0.20.0" });
+  const [meta, setMeta] = useState<Meta>({ name: "MORP", author: "sia9r", version: "1.0.0" });
   const [status, setStatus] = useState("Connecting");
   const [view, setView] = useState<View>("Overview");
   const [theme, setTheme] = useState<"dark" | "light">(() => {
@@ -1502,7 +1502,7 @@ export default function App() {
 
 
         {view === "Overview" && <section className="page-content">
-          <div className="eyebrow">SCIENTIFIC COMPUTING ENVIRONMENT / V0.20.0</div>
+          <div className="eyebrow">SCIENTIFIC COMPUTING ENVIRONMENT / V1.0.0</div>
           <div className="page-title-row"><div><h1>{meta.name} <span>Research Platform</span></h1><p className="lead">Design algorithms. Build controlled experiments. Inspect search behavior. Evaluate evidence.</p></div><button className="primary-button" onClick={() => setView("Experiments")}><Play size={16}/> Open Experiment Studio</button></div>
           <OverviewMetrics algorithmCount={algorithms.length} benchmarkCount={benchmarks.length}
             suiteCount={benchmarkSuites.length} job={job}/>

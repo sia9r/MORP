@@ -84,3 +84,43 @@ def test_engineering_catalog_endpoint_is_v014():
     payload = response.json()
     assert payload["release"] == "0.18.0"
     assert len(payload["problems"]) == 13
+
+
+def test_unified_multiobjective_route_and_quality_indicators():
+    run = client.post("/api/v1/optimization/multiobjective/run", json={
+        "problem_id": "welded_beam",
+        "seed": 11,
+        "max_evals": 24,
+        "population_size": 8,
+        "mutation_probability": 0.0,
+    })
+    assert run.status_code == 200, run.text
+    result = run.json()
+    assert result["algorithm"] == "NSGA-II"
+    assert result["nfe"] == 24
+
+    metrics = client.post("/api/v1/optimization/multiobjective/metrics", json={
+        "approximation": [[1, 5], [3, 2]],
+        "reference_point": [5, 10],
+        "reference_front": [[1, 5], [2, 3], [3, 2]],
+    })
+    assert metrics.status_code == 200, metrics.text
+    payload = metrics.json()
+    assert payload["hypervolume"]["value"] == 26.0
+    assert payload["additive_epsilon"] == 1.0
+
+
+def test_multiobjective_run_can_attach_explicit_hypervolume_reference():
+    response = client.post("/api/v1/optimization/multiobjective/run", json={
+        "problem_id": "welded_beam",
+        "seed": 4,
+        "max_evals": 24,
+        "population_size": 8,
+        "reference_point": [1000000, 1000000],
+    })
+    assert response.status_code == 200, response.text
+    result = response.json()
+    assert result["quality_indicators"]["objective_order"] == [
+        "fabrication_cost", "tip_deflection"
+    ]
+    assert result["quality_indicators"]["hypervolume"]["method"] == "exact_2d"

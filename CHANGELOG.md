@@ -6,6 +6,16 @@ MORP-File-ID: MORP-FILE-890AED548D8D944A
 
 # Changelog
 
+## 1.0.0 — Unified Research Optimization Platform
+
+- Consolidated the planned v0.21–v0.26 integration work into a single release identity.
+- Added Pareto quality indicators: exact 1-D/2-D hypervolume, seeded Monte-Carlo hypervolume for 3+ objectives with standard error and an approximate 95% interval, GD, IGD, additive epsilon, spacing and coverage.
+- Added `/api/v1/optimization/multiobjective/run` as the unified multiobjective route while retaining the legacy engineering route.
+- Added `/api/v1/optimization/multiobjective/metrics` for explicit approximation/reference-front analysis.
+- Added binary-aware uniform crossover and bit-flip mutation to NSGA-II; fixed the zero-mutation-probability handling and validated distribution indices.
+- Preserved prior APIs and the existing engineering, workflow, plugin, CEC-provider, reporting and experiment modules.
+- Limitations: no native multiobjective CEC provider/data is bundled; external CEC suites remain optional. Monte-Carlo hypervolume is an estimate, not an exact value. Full browser E2E and external CI require an environment with installed web dependencies and a CI runner.
+
 ## 0.20.0 — Plugin Ecosystem & Provider Manager
 
 - Added a unified, metadata-only inventory for installed `morp.algorithms`, `morp.benchmarks` and `morp.engineering` entry points, including distribution, version, declared license and entry-point target where available.

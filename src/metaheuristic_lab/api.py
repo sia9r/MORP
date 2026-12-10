@@ -43,6 +43,7 @@ from metaheuristic_lab.experiments.planner import build_experiment_plan, normali
 from metaheuristic_lab.experiments.presets import ExperimentPresetStore
 from metaheuristic_lab.statistics.nonparametric import wilcoxon_paired, friedman_test, holm_adjust
 from metaheuristic_lab.statistics.analytics import analyze_experiment_directory
+from metaheuristic_lab.statistics.multiobjective import evaluate_pareto_quality
 from metaheuristic_lab.provenance import build_manifest, verify_manifest, write_manifest
 from metaheuristic_lab.reporting.proofmark import generate_research_report, verify_research_report
 from metaheuristic_lab.engineering.registry import get_engineering_registry
@@ -53,7 +54,7 @@ from metaheuristic_lab.engineering.multiobjective import run_nsga2
 from metaheuristic_lab.research.studies import run_research_study
 
 ROOT = Path(__file__).resolve().parents[2]
-app = FastAPI(title="MORP API", version="0.20.0")
+app = FastAPI(title="MORP API", version="1.0.0")
 job_manager = ExperimentJobManager(ROOT)
 profile_store = AlgorithmProfileStore(ROOT)
 preset_store = ExperimentPresetStore(ROOT)
@@ -185,7 +186,16 @@ class EngineeringNSGA2Request(BaseModel):
     max_evals: int = Field(default=8000, ge=4, le=2_000_000)
     population_size: int = Field(default=80, ge=4, le=5000)
     crossover_probability: float = Field(default=0.9, ge=0, le=1)
-    mutation_probability: float | None = Field(default=None, gt=0, le=1)
+    mutation_probability: float | None = Field(default=None, ge=0, le=1)
+    reference_point: list[float] | None = Field(default=None, min_length=2, max_length=5)
+
+
+class MultiObjectiveMetricsRequest(BaseModel):
+    approximation: list[list[float]] = Field(min_length=1, max_length=10000)
+    reference_point: list[float] | None = Field(default=None, min_length=1, max_length=5)
+    reference_front: list[list[float]] | None = Field(default=None, min_length=1, max_length=10000)
+    seed: int = 2026
+    samples: int = Field(default=100000, ge=1000, le=2000000)
 
 
 class CustomEngineeringProblemRequest(BaseModel):
@@ -970,6 +980,7 @@ def engineering_solve(req: EngineeringSolveRequest):
 
 
 @app.post("/api/v1/engineering/multiobjective/run")
+@app.post("/api/v1/optimization/multiobjective/run")
 def engineering_multiobjective(req: EngineeringNSGA2Request):
     problem = _engineering_problem(req.problem_id)
     try:
@@ -981,8 +992,37 @@ def engineering_multiobjective(req: EngineeringNSGA2Request):
             crossover_probability=req.crossover_probability,
             mutation_probability=req.mutation_probability,
         )
+        if req.reference_point is not None:
+            objective_names = list(result["pareto_front"][0]["objectives"])
+            if len(req.reference_point) != len(objective_names):
+                raise ValueError(
+                    "reference_point must contain "
+                    f"{len(objective_names)} values in objective order {objective_names}"
+                )
+            objective_points = [
+                [item["objectives"][name] for name in objective_names]
+                for item in result["pareto_front"]
+            ]
+            result["quality_indicators"] = evaluate_pareto_quality(
+                objective_points, reference_point=req.reference_point, seed=req.seed
+            )
+            result["quality_indicators"]["objective_order"] = objective_names
         return _save_engineering_artifact(result, "engineering_multiobjective_pareto_search")
     except (ValueError, KeyError, ArithmeticError) as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@app.post("/api/v1/optimization/multiobjective/metrics")
+def multiobjective_metrics(req: MultiObjectiveMetricsRequest):
+    try:
+        return evaluate_pareto_quality(
+            req.approximation,
+            reference_point=req.reference_point,
+            reference_front=req.reference_front,
+            seed=req.seed,
+            samples=req.samples,
+        )
+    except (ValueError, ArithmeticError) as exc:
         raise HTTPException(422, str(exc)) from exc
 
 
