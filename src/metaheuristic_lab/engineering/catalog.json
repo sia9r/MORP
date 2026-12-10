@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "release": "0.13.0",
+  "release": "0.14.0",
   "problems": [
     {
       "id": "pressure_vessel",
@@ -85,7 +85,8 @@
       "constraint_count": 4,
       "problem_type": "single_objective",
       "is_executable": true,
-      "reference_best": null
+      "reference_best": null,
+      "reference_feasible_design": null
     },
     {
       "id": "tension_compression_spring",
@@ -168,7 +169,8 @@
       "constraint_count": 5,
       "problem_type": "single_objective",
       "is_executable": true,
-      "reference_best": null
+      "reference_best": null,
+      "reference_feasible_design": null
     },
     {
       "id": "welded_beam",
@@ -261,7 +263,8 @@
       "constraint_count": 5,
       "problem_type": "multiobjective",
       "is_executable": true,
-      "reference_best": null
+      "reference_best": null,
+      "reference_feasible_design": null
     },
     {
       "id": "three_bar_truss",
@@ -321,7 +324,8 @@
       "constraint_count": 3,
       "problem_type": "single_objective",
       "is_executable": true,
-      "reference_best": null
+      "reference_best": null,
+      "reference_feasible_design": null
     },
     {
       "id": "cantilever_beam",
@@ -394,7 +398,8 @@
       "constraint_count": 1,
       "problem_type": "single_objective",
       "is_executable": true,
-      "reference_best": null
+      "reference_best": null,
+      "reference_feasible_design": null
     },
     {
       "id": "speed_reducer",
@@ -555,7 +560,8 @@
       "constraint_count": 11,
       "problem_type": "single_objective",
       "is_executable": true,
-      "reference_best": null
+      "reference_best": null,
+      "reference_feasible_design": null
     },
     {
       "id": "gear_train_design",
@@ -620,7 +626,8 @@
           "Tf": 49
         },
         "note": "Exact discrete-domain enumeration over all 49^4 integer designs; objective value is nonzero because the target ratio is not exactly attainable."
-      }
+      },
+      "reference_feasible_design": null
     },
     {
       "id": "tubular_column",
@@ -708,7 +715,438 @@
           "t": 0.29196547714369636
         },
         "note": "Analytical active-constraint solution for the exact constants and equations declared in this implementation; literature variants may use different constants."
+      },
+      "reference_feasible_design": null
+    },
+    {
+      "id": "i_beam_design",
+      "name": "I-Beam Design",
+      "category": "structural / beam design",
+      "summary": "Minimize vertical deflection subject to cross-sectional-area and stress constraints.",
+      "description": "Four-variable I-beam sizing benchmark. The model uses the published deflection surrogate 5000/I, an upper cross-sectional-area limit, and a combined stress constraint. This is a benchmark formulation, not a complete code-compliant structural design calculation.",
+      "reference": "I-beam benchmark formulation reproduced in Novel Hybrid Crayfish Optimization Algorithm and Self-Adaptive Differential Evolution for Solving Complex Optimization Problems, Symmetry, 2024, 16(7), 927; see also Gold & Krishnamurty.",
+      "objective_name": "vertical_deflection",
+      "variables": [
+        {
+          "name": "b",
+          "lower": 10.0,
+          "upper": 50.0,
+          "kind": "real",
+          "step": null,
+          "unit": "cm",
+          "description": "Flange width"
+        },
+        {
+          "name": "h",
+          "lower": 10.0,
+          "upper": 80.0,
+          "kind": "real",
+          "step": null,
+          "unit": "cm",
+          "description": "Overall section height"
+        },
+        {
+          "name": "tw",
+          "lower": 0.9,
+          "upper": 5.0,
+          "kind": "real",
+          "step": null,
+          "unit": "cm",
+          "description": "Web thickness"
+        },
+        {
+          "name": "tf",
+          "lower": 0.9,
+          "upper": 5.0,
+          "kind": "real",
+          "step": null,
+          "unit": "cm",
+          "description": "Flange thickness"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "cross_sectional_area",
+          "sense": "le",
+          "scale": 300.0,
+          "description": "2 b tf + tw (h - 2 tf) <= 300 cm²",
+          "tolerance": 1e-08
+        },
+        {
+          "name": "combined_stress",
+          "sense": "le",
+          "scale": 56.0,
+          "description": "Published combined-stress surrogate <= 56",
+          "tolerance": 1e-08
+        }
+      ],
+      "objectives": [
+        "vertical_deflection",
+        "cross_sectional_area"
+      ],
+      "variable_count": 4,
+      "constraint_count": 2,
+      "problem_type": "multiobjective",
+      "is_executable": true,
+      "reference_best": null,
+      "reference_feasible_design": {
+        "design": {
+          "b": 50.0,
+          "h": 80.0,
+          "tw": 0.9,
+          "tf": 2.321675
+        },
+        "note": "Published feasible regression point for the stated area/stress formulation; not claimed as a globally optimal design."
       }
+    },
+    {
+      "id": "multi_disc_clutch_brake",
+      "name": "Multi-Disc Clutch Brake",
+      "category": "mechanical / friction systems",
+      "summary": "Minimize brake mass subject to pressure, speed, stack-height, torque and stopping-time limits.",
+      "description": "Five-variable mixed-integer multi-disc clutch-brake benchmark. Radii, disc thickness and actuator force are continuous; the number of friction interfaces is integer. The optional second objective exposes stopping time for Pareto study.",
+      "reference": "Improved Coati Optimization Algorithm for Solving Constrained Engineering Optimization Problems, Journal of Computational Design and Engineering, 10(6), 2023, 2223–2250; cross-checked against the published multi-disc clutch brake formulation in Mathematics, 2025, 13(9), 1500.",
+      "objective_name": "brake_mass",
+      "variables": [
+        {
+          "name": "ri",
+          "lower": 60.0,
+          "upper": 80.0,
+          "kind": "real",
+          "step": null,
+          "unit": "mm",
+          "description": "Inner friction radius"
+        },
+        {
+          "name": "ro",
+          "lower": 90.0,
+          "upper": 110.0,
+          "kind": "real",
+          "step": null,
+          "unit": "mm",
+          "description": "Outer friction radius"
+        },
+        {
+          "name": "t",
+          "lower": 1.0,
+          "upper": 3.0,
+          "kind": "real",
+          "step": null,
+          "unit": "mm",
+          "description": "Disc thickness"
+        },
+        {
+          "name": "F",
+          "lower": 600.0,
+          "upper": 1000.0,
+          "kind": "real",
+          "step": null,
+          "unit": "N",
+          "description": "Actuator force"
+        },
+        {
+          "name": "Z",
+          "lower": 2.0,
+          "upper": 9.0,
+          "kind": "integer",
+          "step": null,
+          "unit": "count",
+          "description": "Number of friction interfaces"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "radial_clearance",
+          "sense": "le",
+          "scale": 20.0,
+          "description": "20 + ri - ro <= 0 mm",
+          "tolerance": 1e-08
+        },
+        {
+          "name": "stack_height",
+          "sense": "le",
+          "scale": 30.0,
+          "description": "(Z + 1)(t + 0.5) - 30 <= 0 mm",
+          "tolerance": 1e-08
+        },
+        {
+          "name": "contact_pressure",
+          "sense": "le",
+          "scale": 1.0,
+          "description": "F / A - 1 <= 0 MPa",
+          "tolerance": 1e-08
+        },
+        {
+          "name": "pressure_velocity",
+          "sense": "le",
+          "scale": 10000.0,
+          "description": "p × V - 10,000 <= 0",
+          "tolerance": 1e-08
+        },
+        {
+          "name": "surface_speed",
+          "sense": "le",
+          "scale": 10000.0,
+          "description": "V - 10,000 <= 0 mm/s",
+          "tolerance": 1e-08
+        },
+        {
+          "name": "stopping_time",
+          "sense": "le",
+          "scale": 15.0,
+          "description": "T - 15 <= 0 s",
+          "tolerance": 1e-08
+        },
+        {
+          "name": "torque_capacity",
+          "sense": "le",
+          "scale": 60000.0,
+          "description": "60,000 - Mh <= 0 N·mm",
+          "tolerance": 1e-08
+        },
+        {
+          "name": "nonnegative_time",
+          "sense": "le",
+          "scale": 15.0,
+          "description": "-T <= 0 s",
+          "tolerance": 1e-08
+        }
+      ],
+      "objectives": [
+        "brake_mass",
+        "stopping_time"
+      ],
+      "variable_count": 5,
+      "constraint_count": 8,
+      "problem_type": "multiobjective",
+      "is_executable": true,
+      "reference_best": {
+        "objective": 0.2352424579008037,
+        "design": {
+          "ri": 70.0,
+          "ro": 90.0,
+          "t": 1.0,
+          "F": 1000.0,
+          "Z": 2.0
+        },
+        "note": "Published best-known feasible point for the stated benchmark constants; the stored design is re-evaluated by MORP and is not an independent global-optimality proof."
+      },
+      "reference_feasible_design": null
+    },
+    {
+      "id": "piston_lever_design",
+      "name": "Piston Lever Design",
+      "category": "mechanical / hydraulic mechanisms",
+      "summary": "Minimize required hydraulic oil volume while satisfying force, moment and geometric constraints.",
+      "description": "Four-variable piston-lever benchmark for a lever moving from 0° to 45°. The model uses the published geometric and force-balance surrogate; it is not a substitute for detailed hydraulic or fatigue design.",
+      "reference": "Vanderplaats piston-lever benchmark, reproduced in A Comparative Study of Metaheuristic Optimization Algorithms for Solving Real-World Engineering Design Problems, Computer Modeling in Engineering & Sciences, 139(1), 2023.",
+      "objective_name": "oil_volume",
+      "variables": [
+        {
+          "name": "H",
+          "lower": 0.05,
+          "upper": 500.0,
+          "kind": "real",
+          "step": null,
+          "unit": "in",
+          "description": "Installation height"
+        },
+        {
+          "name": "B",
+          "lower": 0.05,
+          "upper": 500.0,
+          "kind": "real",
+          "step": null,
+          "unit": "in",
+          "description": "Horizontal cylinder hinge offset"
+        },
+        {
+          "name": "D",
+          "lower": 0.05,
+          "upper": 120.0,
+          "kind": "real",
+          "step": null,
+          "unit": "in",
+          "description": "Piston diameter"
+        },
+        {
+          "name": "X",
+          "lower": 0.05,
+          "upper": 500.0,
+          "kind": "real",
+          "step": null,
+          "unit": "in",
+          "description": "Horizontal lever position"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "force_balance",
+          "sense": "le",
+          "scale": 1697056.0,
+          "description": "Q L cos(45°) - R F <= 0",
+          "tolerance": 1e-08
+        },
+        {
+          "name": "maximum_moment",
+          "sense": "le",
+          "scale": 1800000.0,
+          "description": "Q (L - X) - Mmax <= 0",
+          "tolerance": 1e-08
+        },
+        {
+          "name": "minimum_stroke",
+          "sense": "le",
+          "scale": 500.0,
+          "description": "1.2 (L2 - L1) - L1 <= 0",
+          "tolerance": 1e-08
+        },
+        {
+          "name": "piston_geometry",
+          "sense": "le",
+          "scale": 60.0,
+          "description": "D / 2 - B <= 0",
+          "tolerance": 1e-08
+        }
+      ],
+      "objectives": [
+        "oil_volume"
+      ],
+      "variable_count": 4,
+      "constraint_count": 4,
+      "problem_type": "single_objective",
+      "is_executable": true,
+      "reference_best": {
+        "objective": 8.41269832,
+        "design": {
+          "H": 0.05,
+          "B": 2.0415134,
+          "D": 4.0830268,
+          "X": 120.0
+        },
+        "note": "Published best-known feasible design for the 45-degree benchmark; rounded coordinates are adjusted only to satisfy the active D/2 <= B constraint."
+      },
+      "reference_feasible_design": null
+    },
+    {
+      "id": "economic_load_dispatch_3unit",
+      "name": "Economic Load Dispatch — 3 Unit",
+      "category": "power systems / generation scheduling",
+      "summary": "Minimize quadratic fuel cost for an 850 MW demand subject to generator output limits.",
+      "description": "Smooth convex three-generator economic dispatch benchmark without transmission losses or prohibited operating zones. Power balance is represented as a lower-bound constraint so positive marginal costs drive the optimum to exact demand equality.",
+      "reference": "Wood & Wollenberg, Power Generation, Operation, and Control, 2nd ed., Wiley, 1996; three-unit 850 MW benchmark values reproduced in the cited ELD literature.",
+      "objective_name": "fuel_cost",
+      "variables": [
+        {
+          "name": "P1",
+          "lower": 100.0,
+          "upper": 600.0,
+          "kind": "real",
+          "step": null,
+          "unit": "MW",
+          "description": "Generator 1 active power"
+        },
+        {
+          "name": "P2",
+          "lower": 100.0,
+          "upper": 400.0,
+          "kind": "real",
+          "step": null,
+          "unit": "MW",
+          "description": "Generator 2 active power"
+        },
+        {
+          "name": "P3",
+          "lower": 50.0,
+          "upper": 200.0,
+          "kind": "real",
+          "step": null,
+          "unit": "MW",
+          "description": "Generator 3 active power"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "power_balance",
+          "sense": "ge",
+          "scale": 850.0,
+          "description": "P1 + P2 + P3 >= 850 MW",
+          "tolerance": 1e-08
+        }
+      ],
+      "objectives": [
+        "fuel_cost"
+      ],
+      "variable_count": 3,
+      "constraint_count": 1,
+      "problem_type": "single_objective",
+      "is_executable": true,
+      "reference_best": {
+        "objective": 8194.3561212702,
+        "design": {
+          "P1": 393.16983695,
+          "P2": 334.60375531,
+          "P3": 122.22640774
+        },
+        "note": "KKT equal-incremental-cost solution of the stated convex quadratic no-loss model; not a claim about a different loss-aware or valve-point ELD variant."
+      },
+      "reference_feasible_design": null
+    },
+    {
+      "id": "economic_load_dispatch_3unit_valve_point",
+      "name": "Economic Load Dispatch — 3 Unit (Valve-Point)",
+      "category": "power systems / generation scheduling",
+      "summary": "Minimize non-convex valve-point fuel cost for an 850 MW demand.",
+      "description": "Non-convex extension of the three-unit 850 MW ELD model. Each quadratic fuel cost includes an absolute sinusoidal valve-point ripple. This variant has no declared global optimum in MORP and is intended for comparative heuristic studies.",
+      "reference": "Wood & Wollenberg, Power Generation, Operation, and Control, 2nd ed., Wiley, 1996; valve-point loading extension coefficients as reproduced in the cited ELD literature.",
+      "objective_name": "fuel_cost",
+      "variables": [
+        {
+          "name": "P1",
+          "lower": 100.0,
+          "upper": 600.0,
+          "kind": "real",
+          "step": null,
+          "unit": "MW",
+          "description": "Generator 1 active power"
+        },
+        {
+          "name": "P2",
+          "lower": 100.0,
+          "upper": 400.0,
+          "kind": "real",
+          "step": null,
+          "unit": "MW",
+          "description": "Generator 2 active power"
+        },
+        {
+          "name": "P3",
+          "lower": 50.0,
+          "upper": 200.0,
+          "kind": "real",
+          "step": null,
+          "unit": "MW",
+          "description": "Generator 3 active power"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "power_balance",
+          "sense": "ge",
+          "scale": 850.0,
+          "description": "P1 + P2 + P3 >= 850 MW",
+          "tolerance": 1e-08
+        }
+      ],
+      "objectives": [
+        "fuel_cost"
+      ],
+      "variable_count": 3,
+      "constraint_count": 1,
+      "problem_type": "single_objective",
+      "is_executable": true,
+      "reference_best": null,
+      "reference_feasible_design": null
     }
   ]
 }

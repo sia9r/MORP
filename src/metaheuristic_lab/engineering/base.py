@@ -122,6 +122,8 @@ class EngineeringProblem(ABC):
     reference_best_objective: float | None = None
     reference_best_design: Mapping[str, float] | None = None
     reference_best_note: str = ""
+    reference_feasible_design: Mapping[str, float] | None = None
+    reference_feasible_note: str = ""
 
     @abstractmethod
     def objective(self, x: Mapping[str, float]) -> float:
@@ -212,6 +214,13 @@ class EngineeringProblem(ABC):
                     "objective": float(self.reference_best_objective),
                     "design": dict(self.reference_best_design or {}),
                     "note": self.reference_best_note,
+                }
+            ),
+            "reference_feasible_design": (
+                None if self.reference_feasible_design is None
+                else {
+                    "design": dict(self.reference_feasible_design),
+                    "note": self.reference_feasible_note,
                 }
             ),
         }

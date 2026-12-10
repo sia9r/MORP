@@ -24,6 +24,10 @@ class PressureVessel(EngineeringProblem):
     )
     reference = "Kannan & Kramer (1994), Journal of Mechanical Design, 116(2), 405–411."
     objective_name = "fabrication_cost"
+    reference_feasible_design = {
+        "Ts": 0.8125, "Th": 0.4375, "R": 42.0984456, "L": 176.6365958,
+    }
+    reference_feasible_note = "Published-scale feasible regression point used by the v0.10 test suite."
     variables = (
         DesignVariable("Ts", 0.0625, 6.1875, "discrete", 0.0625, "in", "Shell thickness"),
         DesignVariable("Th", 0.0625, 6.1875, "discrete", 0.0625, "in", "Head thickness"),
@@ -112,6 +116,10 @@ class WeldedBeam(EngineeringProblem):
     reference = "Deb (2000), Computer Methods in Applied Mechanics and Engineering, 186, 311–338."
     objective_name = "fabrication_cost"
     objective_labels = ("fabrication_cost", "tip_deflection")
+    reference_feasible_design = {
+        "h": 0.20573, "l": 3.47049, "t": 9.03662, "b": 0.20573,
+    }
+    reference_feasible_note = "Published-scale feasible regression point used by the v0.10 test suite."
     variables = (
         DesignVariable("h", 0.125, 2.0, "real", None, "in", "Weld thickness"),
         DesignVariable("l", 0.1, 10.0, "real", None, "in", "Weld length"),
@@ -387,7 +395,324 @@ class TubularColumn(EngineeringProblem):
         }
 
 
+
+class IBeamDesign(EngineeringProblem):
+    id = "i_beam_design"
+    name = "I-Beam Design"
+    category = "structural / beam design"
+    summary = "Minimize vertical deflection subject to cross-sectional-area and stress constraints."
+    description = (
+        "Four-variable I-beam sizing benchmark. The model uses the published deflection "
+        "surrogate 5000/I, an upper cross-sectional-area limit, and a combined stress "
+        "constraint. This is a benchmark formulation, not a complete code-compliant "
+        "structural design calculation."
+    )
+    reference = (
+        "I-beam benchmark formulation reproduced in Novel Hybrid Crayfish Optimization "
+        "Algorithm and Self-Adaptive Differential Evolution for Solving Complex "
+        "Optimization Problems, Symmetry, 2024, 16(7), 927; see also Gold & Krishnamurty."
+    )
+    objective_name = "vertical_deflection"
+    objective_labels = ("vertical_deflection", "cross_sectional_area")
+    variables = (
+        DesignVariable("b", 10.0, 50.0, "real", None, "cm", "Flange width"),
+        DesignVariable("h", 10.0, 80.0, "real", None, "cm", "Overall section height"),
+        DesignVariable("tw", 0.9, 5.0, "real", None, "cm", "Web thickness"),
+        DesignVariable("tf", 0.9, 5.0, "real", None, "cm", "Flange thickness"),
+    )
+    constraints = (
+        ConstraintSpec(
+            "cross_sectional_area", "le", 300.0,
+            "2 b tf + tw (h - 2 tf) <= 300 cm²",
+        ),
+        ConstraintSpec(
+            "combined_stress", "le", 56.0,
+            "Published combined-stress surrogate <= 56",
+        ),
+    )
+    reference_feasible_design = {
+        "b": 50.0, "h": 80.0, "tw": 0.9, "tf": 2.321675,
+    }
+    reference_feasible_note = (
+        "Published feasible regression point for the stated area/stress formulation; "
+        "not claimed as a globally optimal design."
+    )
+
+    @staticmethod
+    def _section(x: Mapping[str, float]) -> tuple[float, float, float]:
+        b, h, tw, tf = x["b"], x["h"], x["tw"], x["tf"]
+        web_height = h - 2.0 * tf
+        inertia = (
+            tw * web_height**3 / 12.0
+            + b * tf**3 / 6.0
+            + 2.0 * b * tf * ((h - tf) / 2.0)**2
+        )
+        area = 2.0 * b * tf + tw * web_height
+        first_denominator = (
+            tw * web_height**3
+            + 2.0 * b * tw * (4.0 * tf**2 + 3.0 * h * web_height)
+        )
+        second_denominator = web_height * tw**3 + 2.0 * tw * b**3
+        stress = (
+            180_000.0 * h / max(first_denominator, 1e-12)
+            + 15_000.0 * b / max(second_denominator, 1e-12)
+        )
+        return inertia, area, stress
+
+    def objective(self, x: Mapping[str, float]) -> float:
+        inertia, _, _ = self._section(x)
+        return 5000.0 / max(inertia, 1e-12)
+
+    def objective_values(self, x: Mapping[str, float]) -> Mapping[str, float]:
+        inertia, area, _ = self._section(x)
+        return {
+            "vertical_deflection": 5000.0 / max(inertia, 1e-12),
+            "cross_sectional_area": area,
+        }
+
+    def constraint_values(self, x: Mapping[str, float]) -> Mapping[str, float]:
+        _, area, stress = self._section(x)
+        return {
+            "cross_sectional_area": area - 300.0,
+            "combined_stress": stress - 56.0,
+        }
+
+
+class MultiDiscClutchBrake(EngineeringProblem):
+    id = "multi_disc_clutch_brake"
+    name = "Multi-Disc Clutch Brake"
+    category = "mechanical / friction systems"
+    summary = "Minimize brake mass subject to pressure, speed, stack-height, torque and stopping-time limits."
+    description = (
+        "Five-variable mixed-integer multi-disc clutch-brake benchmark. Radii, disc "
+        "thickness and actuator force are continuous; the number of friction interfaces "
+        "is integer. The optional second objective exposes stopping time for Pareto study."
+    )
+    reference = (
+        "Improved Coati Optimization Algorithm for Solving Constrained Engineering "
+        "Optimization Problems, Journal of Computational Design and Engineering, "
+        "10(6), 2023, 2223–2250; cross-checked against the published multi-disc clutch "
+        "brake formulation in Mathematics, 2025, 13(9), 1500."
+    )
+    objective_name = "brake_mass"
+    objective_labels = ("brake_mass", "stopping_time")
+    variables = (
+        DesignVariable("ri", 60.0, 80.0, "real", None, "mm", "Inner friction radius"),
+        DesignVariable("ro", 90.0, 110.0, "real", None, "mm", "Outer friction radius"),
+        DesignVariable("t", 1.0, 3.0, "real", None, "mm", "Disc thickness"),
+        DesignVariable("F", 600.0, 1000.0, "real", None, "N", "Actuator force"),
+        DesignVariable("Z", 2.0, 9.0, "integer", None, "count", "Number of friction interfaces"),
+    )
+    constraints = (
+        ConstraintSpec("radial_clearance", "le", 20.0, "20 + ri - ro <= 0 mm"),
+        ConstraintSpec("stack_height", "le", 30.0, "(Z + 1)(t + 0.5) - 30 <= 0 mm"),
+        ConstraintSpec("contact_pressure", "le", 1.0, "F / A - 1 <= 0 MPa"),
+        ConstraintSpec("pressure_velocity", "le", 10_000.0, "p × V - 10,000 <= 0"),
+        ConstraintSpec("surface_speed", "le", 10_000.0, "V - 10,000 <= 0 mm/s"),
+        ConstraintSpec("stopping_time", "le", 15.0, "T - 15 <= 0 s"),
+        ConstraintSpec("torque_capacity", "le", 60_000.0, "60,000 - Mh <= 0 N·mm"),
+        ConstraintSpec("nonnegative_time", "le", 15.0, "-T <= 0 s"),
+    )
+    reference_best_objective = 0.2352424579008037
+    reference_best_design = {"ri": 70.0, "ro": 90.0, "t": 1.0, "F": 1000.0, "Z": 2.0}
+    reference_best_note = (
+        "Published best-known feasible point for the stated benchmark constants; "
+        "the stored design is re-evaluated by MORP and is not an independent global-optimality proof."
+    )
+
+    @staticmethod
+    def _responses(x: Mapping[str, float]) -> tuple[float, float, float, float, float, float]:
+        ri, ro, thickness, force, interfaces = (
+            x["ri"], x["ro"], x["t"], x["F"], x["Z"]
+        )
+        area = math.pi * (ro**2 - ri**2)
+        radial_ratio = (ro**3 - ri**3) / max(ro**2 - ri**2, 1e-12)
+        mean_radius = (2.0 / 3.0) * radial_ratio
+        pressure = force / max(area, 1e-12)
+        speed = math.pi * mean_radius * 250.0 / 30.0
+        torque_n_mm = (2.0 / 3.0) * 0.6 * force * interfaces * radial_ratio
+        angular_speed = math.pi * 250.0 / 30.0
+        stopping_time = 55.0 * angular_speed / (torque_n_mm / 1000.0 + 3.0)
+        mass = math.pi * (ro**2 - ri**2) * thickness * (interfaces + 1.0) * 0.0000078
+        return mass, stopping_time, pressure, speed, torque_n_mm, area
+
+    def objective(self, x: Mapping[str, float]) -> float:
+        return self._responses(x)[0]
+
+    def objective_values(self, x: Mapping[str, float]) -> Mapping[str, float]:
+        mass, stopping_time, _, _, _, _ = self._responses(x)
+        return {"brake_mass": mass, "stopping_time": stopping_time}
+
+    def constraint_values(self, x: Mapping[str, float]) -> Mapping[str, float]:
+        mass, stopping_time, pressure, speed, torque_n_mm, _ = self._responses(x)
+        del mass
+        return {
+            "radial_clearance": 20.0 + x["ri"] - x["ro"],
+            "stack_height": (x["Z"] + 1.0) * (x["t"] + 0.5) - 30.0,
+            "contact_pressure": pressure - 1.0,
+            "pressure_velocity": pressure * speed - 10_000.0,
+            "surface_speed": speed - 10_000.0,
+            "stopping_time": stopping_time - 15.0,
+            "torque_capacity": 60_000.0 - torque_n_mm,
+            "nonnegative_time": -stopping_time,
+        }
+
+
+class PistonLeverDesign(EngineeringProblem):
+    id = "piston_lever_design"
+    name = "Piston Lever Design"
+    category = "mechanical / hydraulic mechanisms"
+    summary = "Minimize required hydraulic oil volume while satisfying force, moment and geometric constraints."
+    description = (
+        "Four-variable piston-lever benchmark for a lever moving from 0° to 45°. "
+        "The model uses the published geometric and force-balance surrogate; it is "
+        "not a substitute for detailed hydraulic or fatigue design."
+    )
+    reference = (
+        "Vanderplaats piston-lever benchmark, reproduced in A Comparative Study of "
+        "Metaheuristic Optimization Algorithms for Solving Real-World Engineering "
+        "Design Problems, Computer Modeling in Engineering & Sciences, 139(1), 2023."
+    )
+    objective_name = "oil_volume"
+    variables = (
+        DesignVariable("H", 0.05, 500.0, "real", None, "in", "Installation height"),
+        DesignVariable("B", 0.05, 500.0, "real", None, "in", "Horizontal cylinder hinge offset"),
+        DesignVariable("D", 0.05, 120.0, "real", None, "in", "Piston diameter"),
+        DesignVariable("X", 0.05, 500.0, "real", None, "in", "Horizontal lever position"),
+    )
+    constraints = (
+        ConstraintSpec("force_balance", "le", 1_697_056.0, "Q L cos(45°) - R F <= 0"),
+        ConstraintSpec("maximum_moment", "le", 1_800_000.0, "Q (L - X) - Mmax <= 0"),
+        ConstraintSpec("minimum_stroke", "le", 500.0, "1.2 (L2 - L1) - L1 <= 0"),
+        ConstraintSpec("piston_geometry", "le", 60.0, "D / 2 - B <= 0"),
+    )
+    reference_best_objective = 8.412698348490734
+    reference_best_design = {
+        "H": 0.05, "B": 2.041513592, "D": 4.083027184, "X": 120.0,
+    }
+    reference_best_note = (
+        "Published best-known feasible design for the 45-degree benchmark; rounded "
+        "coordinates are adjusted only to satisfy the active D/2 <= B constraint."
+    )
+
+    @staticmethod
+    def _responses(x: Mapping[str, float]) -> tuple[float, float, float, float, float, float]:
+        height, offset, diameter, position = x["H"], x["B"], x["D"], x["X"]
+        theta = math.pi / 4.0
+        q_load, oil_pressure, lever_length = 10_000.0, 1500.0, 240.0
+        l1 = math.sqrt((position - offset)**2 + height**2)
+        l2 = math.sqrt(
+            (position * math.sin(theta) + height)**2
+            + (offset - position * math.cos(theta))**2
+        )
+        moment_arm = abs(
+            -position * (position * math.sin(theta) + height)
+            + height * (offset - position * math.cos(theta))
+        ) / max(l1, 1e-12)
+        piston_force = math.pi * oil_pressure * diameter**2 / 4.0
+        volume = 0.25 * math.pi * diameter**2 * (l2 - l1)
+        return volume, l1, l2, moment_arm, piston_force, q_load * lever_length * math.cos(theta)
+
+    def objective(self, x: Mapping[str, float]) -> float:
+        return self._responses(x)[0]
+
+    def constraint_values(self, x: Mapping[str, float]) -> Mapping[str, float]:
+        _, l1, l2, moment_arm, piston_force, load_moment = self._responses(x)
+        max_moment = 1.8e6
+        return {
+            "force_balance": load_moment - moment_arm * piston_force,
+            "maximum_moment": 10_000.0 * (240.0 - x["X"]) - max_moment,
+            "minimum_stroke": 1.2 * (l2 - l1) - l1,
+            "piston_geometry": x["D"] / 2.0 - x["B"],
+        }
+
+
+class EconomicLoadDispatch3Unit(EngineeringProblem):
+    id = "economic_load_dispatch_3unit"
+    name = "Economic Load Dispatch — 3 Unit"
+    category = "power systems / generation scheduling"
+    summary = "Minimize quadratic fuel cost for an 850 MW demand subject to generator output limits."
+    description = (
+        "Smooth convex three-generator economic dispatch benchmark without transmission "
+        "losses or prohibited operating zones. Power balance is represented as a lower-bound "
+        "constraint so positive marginal costs drive the optimum to exact demand equality."
+    )
+    reference = (
+        "Wood & Wollenberg, Power Generation, Operation, and Control, 2nd ed., Wiley, 1996; "
+        "three-unit 850 MW benchmark values reproduced in the cited ELD literature."
+    )
+    objective_name = "fuel_cost"
+    variables = (
+        DesignVariable("P1", 100.0, 600.0, "real", None, "MW", "Generator 1 active power"),
+        DesignVariable("P2", 100.0, 400.0, "real", None, "MW", "Generator 2 active power"),
+        DesignVariable("P3", 50.0, 200.0, "real", None, "MW", "Generator 3 active power"),
+    )
+    constraints = (
+        ConstraintSpec("power_balance", "ge", 850.0, "P1 + P2 + P3 >= 850 MW"),
+    )
+    reference_best_objective = 8194.3561212702
+    reference_best_design = {
+        "P1": 393.16983695, "P2": 334.60375531, "P3": 122.22640774,
+    }
+    reference_best_note = (
+        "KKT equal-incremental-cost solution of the stated convex quadratic no-loss model; "
+        "not a claim about a different loss-aware or valve-point ELD variant."
+    )
+    _COSTS = ((561.0, 7.92, 0.001562), (310.0, 7.85, 0.00194), (78.0, 7.97, 0.00482))
+
+    def objective(self, x: Mapping[str, float]) -> float:
+        return sum(
+            a + b * x[f"P{i}"] + c * x[f"P{i}"]**2
+            for i, (a, b, c) in enumerate(self._COSTS, start=1)
+        )
+
+    def constraint_values(self, x: Mapping[str, float]) -> Mapping[str, float]:
+        return {"power_balance": x["P1"] + x["P2"] + x["P3"] - 850.0}
+
+
+class ValvePointEconomicLoadDispatch3Unit(EconomicLoadDispatch3Unit):
+    id = "economic_load_dispatch_3unit_valve_point"
+    name = "Economic Load Dispatch — 3 Unit (Valve-Point)"
+    summary = "Minimize non-convex valve-point fuel cost for an 850 MW demand."
+    description = (
+        "Non-convex extension of the three-unit 850 MW ELD model. Each quadratic fuel "
+        "cost includes an absolute sinusoidal valve-point ripple. This variant has no "
+        "declared global optimum in MORP and is intended for comparative heuristic studies."
+    )
+    reference = (
+        "Wood & Wollenberg, Power Generation, Operation, and Control, 2nd ed., Wiley, 1996; "
+        "valve-point loading extension coefficients as reproduced in the cited ELD literature."
+    )
+    reference_best_objective = None
+    reference_best_design = None
+    reference_best_note = ""
+    reference_feasible_design = {
+        "P1": 393.16983695, "P2": 334.60375531, "P3": 122.22640774,
+    }
+    reference_feasible_note = (
+        "Feasible 850 MW dispatch inherited from the smooth quadratic case; "
+        "not claimed as optimal for the non-convex valve-point objective."
+    )
+    _VALVE = ((300.0, 0.0315), (200.0, 0.042), (150.0, 0.042))
+    _MINIMUMS = (100.0, 100.0, 50.0)
+
+    def objective(self, x: Mapping[str, float]) -> float:
+        total = 0.0
+        for i, ((a, b, c), (amplitude, frequency), minimum) in enumerate(
+            zip(self._COSTS, self._VALVE, self._MINIMUMS), start=1
+        ):
+            power = x[f"P{i}"]
+            total += (
+                a + b * power + c * power**2
+                + abs(amplitude * math.sin(frequency * (minimum - power)))
+            )
+        return total
+
+
+
 BUILTIN_ENGINEERING_PROBLEMS = (
     PressureVessel, TensionCompressionSpring, WeldedBeam,
     ThreeBarTruss, CantileverBeam, SpeedReducer, GearTrainDesign, TubularColumn,
+    IBeamDesign, MultiDiscClutchBrake, PistonLeverDesign,
+    EconomicLoadDispatch3Unit, ValvePointEconomicLoadDispatch3Unit,
 )

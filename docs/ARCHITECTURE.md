@@ -7,7 +7,7 @@ MORP-File-ID: MORP-FILE-92CB0847671B4167
 # Architecture
 The scientific core is independent of the GUI. Algorithms implement a common interface. Benchmark problems expose objective, bounds, dimension, and reference metadata. Engineering problems return objective and explicit constraint diagnostics. Experiments preserve raw runs and provenance. The API and GUI are clients of the core.
 
-Current implementation (v0.13.0): eight built-in optimizers, 17 built-in classical functions, optional OPFUNU-core integration for 11 documented CEC competition years, a seeded CEC provider integration audit, entry-point discovery for algorithms/benchmarks/engineering models, background experiment jobs, bounded threaded batch execution, a checkpointed Research Lab, bootstrap confidence intervals and paired effect sizes, a release audit covering the 8 × 17 optimizer/benchmark contract matrix, deterministic ZIP packaging, provenance manifests, ProofMark reports and eight executable engineering formulations. CEC provider code/data remain external and are not independently certified by MORP. The engineering catalog is not exhaustive across disciplines.
+Current implementation (v0.14.0): eight built-in optimizers, 17 built-in classical functions, optional OPFUNU-core integration for 11 documented CEC competition years, a seeded CEC provider integration audit, entry-point discovery for algorithms/benchmarks/engineering models, background experiment jobs, bounded threaded batch execution, a checkpointed Research Lab, bootstrap confidence intervals and paired effect sizes, a release audit covering the 8 × 17 optimizer/benchmark contract matrix, deterministic ZIP packaging, provenance manifests, ProofMark reports, thirteen executable engineering formulations and a dedicated engineering-catalog audit. CEC provider code/data remain external and are not independently certified by MORP. The engineering catalog is not exhaustive across disciplines.
 
 
 ## Experiment job lifecycle (v0.3.0)
@@ -96,3 +96,12 @@ The audit excludes third-party plugins and optional CEC providers. Passing it is
 The optional CEC integration uses the public `opfunu` import and provider class-discovery interface from the separately installed `opfunu-core` distribution. The adapter exposes the 11 CEC years documented by that provider, records distribution/version/license metadata and keeps per-function skip diagnostics. `morp-cec-audit` checks provider bounds, finite seeded probes, repeatability and supplied optimum-vector agreement. This is not an independent implementation audit of official CEC data files, transformations or competition tracks.
 
 The built-in engineering catalog now contains eight formulations, adding Gear Train Design and Tubular Column Design to the six models introduced in v0.10. Gear Train uses an exhaustive finite-domain reference; Tubular Column stores a feasible active-constraint candidate for its documented constants. See `CEC_AND_ENGINEERING_V0.13.md` for equations, provider setup and scientific boundaries.
+
+
+## v0.14.0 Advanced Engineering expansion
+
+The engineering registry adds I-Beam Design, Multi-Disc Clutch Brake, Piston Lever Design, smooth three-unit Economic Load Dispatch and its non-convex valve-point variant. I-Beam and Multi-Disc Clutch Brake expose two objectives to the existing NSGA-II runner; the additional objectives are documented MORP extensions of the single-objective benchmark formulations. The ELD smooth reference is a KKT equal-incremental-cost solution for the declared no-loss quadratic model. The valve-point variant deliberately has no declared global optimum.
+
+`engineering.benchmark_audit` checks all built-in models at repaired midpoints, deterministic repeated evaluations and declared reference designs. Its JSON/Markdown reports include a SHA-256/Merkle provenance manifest. Passing the audit establishes implementation-contract and regression consistency for the stated equations; it does not certify engineering codes, every literature variant, or global optimality.
+
+Full AC/DC OPF, complete TEMA heat-exchanger rating, chemical process synthesis and finite-element structural optimization remain outside v0.14.0 because the complete datasets and equation systems are not integrated.
