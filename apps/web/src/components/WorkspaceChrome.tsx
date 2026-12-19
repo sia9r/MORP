@@ -12,7 +12,7 @@ import {
 
 export type WorkspacePage =
   | "Overview" | "Experiments" | "Algorithms" | "Benchmarks" | "Engineering"
-  | "Research Lab" | "Algorithm Studio" | "Statistics" | "Analytics" | "Ablation" | "Reports" | "Provenance" | "Workflows" | "Plugins";
+  | "Research Lab" | "Algorithm Studio" | "Statistics" | "Analytics" | "Ablation" | "Reports" | "Research Operations" | "Provenance" | "Workflows" | "Plugins";
 export type WorkspaceLocale = "en" | "fa";
 export type WorkspaceTheme = "dark" | "light";
 export type WorkspaceNavItem = {

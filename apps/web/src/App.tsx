@@ -6,6 +6,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { localizeNode, tr } from "./i18n";
 import AlgorithmStudio from "./components/AlgorithmStudio";
+import ResearchOperationsCenter from "./components/ResearchOperationsCenter";
 import {
   Activity, Atom, BarChart3, Boxes, BrainCircuit, Check, Database,
   CheckCircle2, ChevronRight, CircleDot, Clock3, Download, FlaskConical,
@@ -67,10 +68,11 @@ type Job = {
 };
 type BenchmarkSuite = {
   id: string; name: string; status: string; is_executable: boolean;
-  function_count: number; dimension: number; provider: string;
+  function_count: number; dimension: number | string; provider: string;
   license_note: string; install_hint?: string; suite_id?: string; family?: string;
   provider_version?: string | null; discovered_count?: number;
   skipped_count?: number; source?: string;
+  dimension_options?: number[]; dimension_note?: string;
 };
 type BenchmarkTagDefinition = {
   id: string; group: string; label: string; value: string; description: string;
@@ -176,8 +178,9 @@ type AnalyticsPayload = {
   overall_ranking: { algorithm_id: string; algorithm: string; average_rank: number;
     benchmarks_ranked: number; rank: number }[];
   friedman: { benchmark: string; algorithms: string[]; n_treatments: number; n_blocks: number;
-    statistic: number | null; p_value: number | null; note: string | null }[];
-  pairwise: { benchmark: string; algorithm_a: string; algorithm_b: string; n: number;
+    degrees_of_freedom: number | null; statistic: number | null; kendall_w: number | null;
+    p_value: number | null; note: string | null }[];
+  pairwise: { benchmark: string; algorithm_a: string; algorithm_b: string; n: number; n_nonzero: number | null;
     mean_difference_a_minus_b: number; median_difference_a_minus_b: number;
     statistic: number | null; p_value: number | null; p_value_holm: number | null;
     rank_biserial: number | null; cohen_dz: number | null; hedges_gz: number | null;
@@ -271,7 +274,7 @@ const viewLabelsFa: Record<View, string> = {
   Overview: "نمای کلی", Experiments: "آزمایش‌ها", Algorithms: "الگوریتم‌ها",
   Benchmarks: "بنچمارک‌ها", Engineering: "بهینه‌سازی مهندسی", "Research Lab": "آزمایشگاه پژوهش", "Algorithm Studio": "استودیوی الگوریتم",
   Statistics: "تحلیل آماری", Analytics: "تحلیل نتایج", Ablation: "تحلیل مؤلفه‌ها",
-  Reports: "گزارش‌های پژوهشی", Provenance: "منشأ و تمامیت", Workflows: "کتابخانه گردش‌کارها", Plugins: "مدیریت افزونه‌ها",
+  Reports: "گزارش‌های پژوهشی", "Research Operations": "مدیریت عملیات پژوهش", Provenance: "منشأ و تمامیت", Workflows: "کتابخانه گردش‌کارها", Plugins: "مدیریت افزونه‌ها",
 };
 const DEFAULT_CEC_YEARS = [2005, 2008, 2010, 2013, 2014, 2015, 2017, 2019, 2020, 2021, 2022] as const;
 const API = "/api/v1";
@@ -782,7 +785,7 @@ export default function App() {
           const providerErrors = cec.diagnostics.filter(item => ["error", "incompatible"].includes(item.status));
           const coverageNotices = cec.diagnostics.filter(item => ["partial", "no_compatible_functions"].includes(item.status));
           if (!cec.provider.available) {
-            setCatalogError('CEC provider is not installed. Use the MORP launcher and accept the one-time OPFUNU-core installation prompt.');
+            setCatalogError('Bundled CEC provider could not be imported. Verify that the complete MORP archive includes the vendor/opfunu directory.');
           } else if (providerErrors.length) {
             setCatalogError(providerErrors.map(item => `${item.suite}: ${item.status} (${item.message || "provider error"})`).join(" · "));
           }
@@ -996,7 +999,7 @@ export default function App() {
   const nav = [
     ["Overview", LayoutDashboard], ["Experiments", FlaskConical], ["Workflows", Workflow], ["Plugins", Plug],
     ["Algorithms", BrainCircuit], ["Algorithm Studio", Code2], ["Benchmarks", Boxes], ["Engineering", Wrench], ["Research Lab", Microscope], ["Statistics", Sigma],
-    ["Analytics", LineChart], ["Ablation", GitCompare], ["Reports", FileText], ["Provenance", ShieldCheck],
+    ["Analytics", LineChart], ["Ablation", GitCompare], ["Reports", FileText], ["Research Operations", Activity], ["Provenance", ShieldCheck],
   ] as const;
   const navItems: WorkspaceNavItem[] = nav.map(([id, icon]) => ({
     id, icon, label: locale === "fa" ? viewLabelsFa[id] : id,
@@ -1021,8 +1024,9 @@ export default function App() {
       if (!selected?.parameters?.length) return;
       const values: Record<string, number | boolean | string> = {};
       selected.parameters.forEach(parameter => {
-        values[parameter.key] = experimentParameterDraft[id]?.[parameter.key]
-          ?? parameter.value ?? parameter.default;
+        values[parameter.key] = parameter.key === "population_size"
+          ? populationSize
+          : experimentParameterDraft[id]?.[parameter.key] ?? parameter.value ?? parameter.default;
       });
       algorithmParameters[id] = values;
     });
@@ -1593,7 +1597,7 @@ export default function App() {
               </div>
 
               <div className="panel selection-panel">
-                <div className="panel-heading"><div><span className="step">02</span><div><h3>Choose benchmarks</h3><p>All functions are instantiated at the selected dimension.</p></div></div><div className="selection-actions"><button onClick={() => { setExperimentPlan(null); setSelectedBenchmarks(benchmarks.map(x => x.name)); }}>Select all</button><button onClick={() => { setExperimentPlan(null); setSelectedBenchmarks([]); }}>Clear</button></div></div>
+                <div className="panel-heading"><div><span className="step">02</span><div><h3>Choose benchmarks</h3><p>All functions are instantiated at the selected dimension.</p></div></div><div className="selection-actions"><button onClick={() => { setExperimentPlan(null); setSelectedBenchmarks(benchmarks.map(x => x.name)); }}>Select all functions in selected suites</button><button onClick={() => { setExperimentPlan(null); setSelectedBenchmarks([]); }}>Clear</button></div></div>
                 <div className="choice-grid benchmark-grid">{benchmarks.map(b => <label key={b.name} className={`choice-card benchmark-choice ${selectedBenchmarks.includes(b.name) ? "checked" : ""}`}><input type="checkbox" checked={selectedBenchmarks.includes(b.name)} onChange={() => toggle(b.name, selectedBenchmarks, setSelectedBenchmarks)}/><span className="custom-check"><Check size={12}/></span><span className="choice-copy"><b>{b.name}</b><small>{tr(b.family, locale)}</small><em>Bounds: [{String(b.lower_bound)}, {String(b.upper_bound)}] · f*: {fmt(b.optimum, 4)}</em></span><Target size={17} className="choice-symbol"/></label>)}</div>
               </div>
 
@@ -1601,7 +1605,13 @@ export default function App() {
                 <div className="panel-heading"><div><span className="step">03</span><div><h3>Experiment protocol</h3><p>Set the computational budget and reproducibility controls.</p></div></div><SlidersHorizontal size={18} className="muted-icon"/></div>
                 <div className="form-grid">
                   <label>Experiment name<input value={experimentName} onChange={e => setExperimentName(e.target.value)} maxLength={64} placeholder="baseline_comparison"/></label>
-                  <label>Dimensions (comma-separated)<input value={experimentDimensions} onChange={e => { setExperimentDimensions(e.target.value); setExperimentPlan(null); }} placeholder="10, 30, 50"/></label>
+                  <label>Dimensions (comma-separated)<input value={experimentDimensions} onChange={e => {
+                    const next = e.target.value;
+                    setExperimentDimensions(next);
+                    const firstDimension = next.split(",").map(value => Number(value.trim())).find(value => Number.isInteger(value) && value >= 2);
+                    if (firstDimension !== undefined) setDimension(firstDimension);
+                    setExperimentPlan(null);
+                  }} placeholder="10, 30, 50"/><small>The first dimension also controls CEC Explorer availability; CEC 2021/2022 require D=10 or D=20.</small></label>
                   <label>Independent runs<input type="number" min={1} max={1000} value={runs} onChange={e => { setRuns(Math.max(1, Number(e.target.value))); setExperimentPlan(null); }}/></label>
                   <label>Max objective evaluations (NFE)<input type="number" min={1} max={10000000} value={maxEvals} onChange={e => { setMaxEvals(Math.max(1, Number(e.target.value))); setExperimentPlan(null); }}/></label>
                   <label>Population size<input type="number" min={2} max={10000} value={populationSize} onChange={e => { setPopulationSize(Math.max(2, Number(e.target.value))); setExperimentPlan(null); }}/></label>
@@ -1609,17 +1619,29 @@ export default function App() {
                   <label>Absolute success tolerance<input value={successTolerance} onChange={e => { setSuccessTolerance(e.target.value); setExperimentPlan(null); }} placeholder="1e-8"/></label>
                 </div>
                 <div className="protocol-foot"><CircleDot size={14}/> The same seed sequence is reused for every algorithm within each benchmark and dimension, preserving paired comparisons.</div>
+                <div className="protocol-preset-row">
+                  <button type="button" className="ghost-button" onClick={() => {
+                    setRuns(30);
+                    setMaxEvals(15000);
+                    setPopulationSize(30);
+                    setExperimentPlan(null);
+                  }}>Apply PySOA article budget · 30 runs / 15,000 NFE / population 30</button>
+                  <small>Article-reported budget for classical, CEC 2019 and CEC 2017 experiments. Set dimensions separately to match each benchmark section; seed 2026 is MORP's reproducibility seed, not a seed reported by the article.</small>
+                </div>
               </div>
 
               {selectedAlgorithms.some(id => (algorithms.find(item => item.id === id)?.parameters.length || 0) > 0) && <div className="panel builder-parameters">
-                <div className="panel-heading"><div><span className="step">04</span><div><h3>Algorithm-specific parameters</h3><p>Each selected implementation receives its own validated parameter set.</p></div></div><SlidersHorizontal size={18} className="muted-icon"/></div>
+                <div className="panel-heading"><div><span className="step">04</span><div><h3>Algorithm-specific parameters</h3><p>Algorithm hyperparameters are configured per implementation. Population size is synchronized from Experiment protocol; dimension is inherited from each benchmark and applies to every selected algorithm.</p></div></div><SlidersHorizontal size={18} className="muted-icon"/></div>
                 <div className="builder-parameter-list">{selectedAlgorithms.map(id => {
                   const selected = algorithms.find(item => item.id === id);
                   if (!selected?.parameters?.length) return null;
                   return <details className="builder-parameter-item" key={id}>
                     <summary><b>{selected.display_name || selected.name}</b><span>{selected.parameters.length} {locale === "fa" ? "پارامتر" : "parameters"} · {tr(selected.family, locale)}</span></summary>
                     <div className="form-grid">{selected.parameters.map(parameter => {
-                      const value = experimentParameterDraft[id]?.[parameter.key] ?? parameter.value ?? parameter.default;
+                      const protocolSynced = parameter.key === "population_size";
+                      const value = protocolSynced
+                        ? populationSize
+                        : experimentParameterDraft[id]?.[parameter.key] ?? parameter.value ?? parameter.default;
                       const update = (next: number | boolean | string) => {
                         setExperimentPlan(null);
                         setExperimentParameterDraft(current => ({
@@ -1633,8 +1655,9 @@ export default function App() {
                           </select>
                           : parameter.type === "string" ? <input type="text" value={String(value)} onChange={event => update(event.target.value)}/>
                           : <input type="number" min={parameter.min} max={parameter.max} step={parameter.step || (parameter.type === "integer" ? 1 : 0.01)}
-                            value={Number(value)} onChange={event => update(event.target.value === "" ? Number(parameter.default) : Number(event.target.value))}/>}
-                        <small>{tr(parameter.description, locale)}</small>
+                            value={Number(value)} disabled={protocolSynced}
+                            onChange={event => update(event.target.value === "" ? Number(parameter.default) : Number(event.target.value))}/>}
+                        <small>{tr(parameter.description, locale)}{protocolSynced ? " · Synced with Experiment protocol → Population size." : ""}</small>
                       </label>;
                     })}</div>
                   </details>;
@@ -1830,10 +1853,14 @@ export default function App() {
               <h1>Benchmark &amp; CEC <span>Explorer</span></h1>
               <p className="lead">Select multiple benchmark suites, provider-supported CEC years, declared tracks and individual functions. Filter by scientific metadata and send selected functions to Experiment Studio.</p>
             </div>
-            <label className="dimension-control">Experiment dimension (D)
-              <input type="number" min={2} max={10000} value={dimension}
-                onChange={e => setDimension(Math.max(2, Number(e.target.value)))}/>
-            </label>
+            <div className="dimension-control">
+              <label>Experiment dimension (D)
+                <input type="number" min={2} max={10000} value={dimension}
+                  onChange={e => setDimension(Math.max(2, Number(e.target.value)))}/>
+              </label>
+              {selectedSuites.some(id => ["cec-2021", "cec-2022"].includes(id)) && <span className="suite-provider-note">CEC 2021/2022 standard dimensions: D=10 or D=20. <button type="button" className="text-button" onClick={() => { setDimension(10); setExperimentDimensions("10"); setExperimentPlan(null); }}>Use D=10</button> <button type="button" className="text-button" onClick={() => { setDimension(20); setExperimentDimensions("20"); setExperimentPlan(null); }}>Use D=20</button></span>}
+              {selectedSuites.includes("cec-2010") && <span className="suite-provider-note">CEC 2010 full 20-function suite: <button type="button" className="text-button" onClick={() => { setDimension(100); setExperimentDimensions("100"); setExperimentPlan(null); }}>Use D=100</button></span>}
+            </div>
           </div>
 
           <div className="suite-status-panel panel">
@@ -1850,8 +1877,20 @@ export default function App() {
                 <label className={`suite-status-card suite-select-card ${suite.is_executable ? "available" : "optional"} ${selectedSuites.includes(suite.id) ? "selected" : ""}`} key={suite.id}>
                   <div>
                     <input type="checkbox" checked={selectedSuites.includes(suite.id)}
-                      onChange={() => setSelectedSuites(current => current.includes(suite.id)
-                        ? current.filter(id => id !== suite.id) : [...current, suite.id])}/>
+                      onChange={() => {
+                        const addingSuite = !selectedSuites.includes(suite.id);
+                        setSelectedSuites(current => current.includes(suite.id)
+                          ? current.filter(id => id !== suite.id) : [...current, suite.id]);
+                        // CEC 2021/2022 only expose the bundled single-objective
+                        // functions at D=10 or D=20. Do not leave a newly selected
+                        // suite silently empty when the current protocol is D=30.
+                        if (addingSuite && ["cec-2021", "cec-2022"].includes(suite.id)
+                          && ![10, 20].includes(dimension)) {
+                          setDimension(10);
+                          setExperimentDimensions("10");
+                          setExperimentPlan(null);
+                        }
+                      }}/>
                     <b>{suite.name}</b>
                     <span className={`suite-status-pill ${suite.is_executable ? "ready" : ""} ${suite.status === "partial" ? "partial" : ""}`}>
                       {suite.status === "partial" ? (locale === "fa" ? "پوشش ناقص" : "PARTIAL")
@@ -1862,6 +1901,7 @@ export default function App() {
                   </div>
                   <small>{suite.function_count} {locale === "fa" ? "تابع قابل اجرا" : "executable functions"}{suite.discovered_count != null ? ` · ${suite.discovered_count} ${locale === "fa" ? "شناسایی‌شده" : "discovered"}` : ""}{suite.skipped_count ? ` · ${suite.skipped_count} ${locale === "fa" ? "ردشده" : "skipped"}` : ""}</small>
                   <small>{suite.provider} · {suite.license_note}</small>
+                  {suite.dimension_note && <small className="suite-provider-note">{suite.dimension_note}</small>}
                 </label>
               ))}
             </div>
@@ -1869,8 +1909,8 @@ export default function App() {
             {catalogError && <p className="suite-provider-note">{locale === "fa" ? tr(catalogError, locale) : catalogError}</p>}
             {catalogNotice && <p className="suite-provider-note">{locale === "fa" ? tr(catalogNotice, locale) : catalogNotice}</p>}
             <p className="suite-provider-note">{locale === "fa"
-              ? "تمام سال‌های CEC پشتیبانی‌شده توسط OPFUNU به‌صورت پیش‌فرض انتخاب می‌شوند. فقط توابع پیوسته تک‌هدفه‌ای که ارائه‌دهنده برای بُعد انتخاب‌شده پشتیبانی کند قابل اجرا هستند؛ پوشش تمام Trackهای چندهدفه، مقید و گسسته ادعا نمی‌شود."
-              : "All CEC years documented by OPFUNU are selected by default. Only continuous single-objective functions supported by the provider at the selected dimension are executable; this does not claim coverage of every multiobjective, constrained or discrete CEC track."}</p>
+              ? "کد و داده‌های مجموعه‌های CEC پشتیبانی‌شده همراه MORP ارائه شده‌اند و برای دریافت توابع نیازی به دانلود جداگانه نیست. تعداد توابع قابل اجرا به ابعاد رسمی هر مجموعه بستگی دارد؛ این پوشش به معنی پشتیبانی از تمام Trackهای چندهدفه، مقید و گسسته CEC نیست."
+              : "CEC provider source and data ship with MORP; no separate benchmark download is required. Executable function counts depend on each suite's supported dimensions. This does not claim coverage of every multiobjective, constrained or discrete CEC track."}</p>
           </div>
 
           <div className="explorer-toolbar panel benchmark-filter-toolbar">
@@ -2116,23 +2156,23 @@ export default function App() {
               </div>
               <div className="panel analytics-table-panel">
                 <div className="section-heading results-heading"><div><small>OMNIBUS TEST</small><h3>Friedman results</h3></div><Sigma size={18}/></div>
-                <div className="table-wrap"><table><thead><tr><th>BENCHMARK</th><th>BLOCKS</th><th>χ²</th><th>p-VALUE</th></tr></thead>
+                <div className="table-wrap"><table><thead><tr><th>BENCHMARK</th><th>BLOCKS</th><th>χ²</th><th>KENDALL W</th><th>p-VALUE</th></tr></thead>
                   <tbody>{analyticsData.friedman.length > 0
-                    ? analyticsData.friedman.map(row => <tr key={row.benchmark}><td><b>{row.benchmark}</b></td><td>{row.n_blocks}</td><td className="mono">{fmt(row.statistic,4)}</td><td className="mono">{fmt(row.p_value,5)}</td></tr>)
-                    : <tr><td colSpan={4}>No eligible Friedman test (requires 3+ algorithms and at least 2 common seeds).</td></tr>}</tbody></table></div>
-                <p className="table-note">Friedman uses only seeds common to every algorithm in each benchmark.</p>
+                    ? analyticsData.friedman.map(row => <tr key={row.benchmark}><td><b>{row.benchmark}</b></td><td>{row.n_blocks}</td><td className="mono">{fmt(row.statistic,4)}</td><td className="mono">{fmt(row.kendall_w,4)}</td><td className="mono">{fmt(row.p_value,5)}</td></tr>)
+                    : <tr><td colSpan={5}>No eligible Friedman test (requires 3+ algorithms and at least 2 common seeds).</td></tr>}</tbody></table></div>
+                <p className="table-note">Friedman uses only seeds common to every algorithm in each benchmark. Kendall W is the omnibus effect size (0–1).</p>
               </div>
             </div>
             <div className="panel analytics-table-panel">
               <div className="section-heading results-heading"><div><small>PAIRED POST-HOC TESTS</small><h3>Wilcoxon + Holm correction</h3></div><GitCompare size={18}/></div>
-              <div className="table-wrap"><table><thead><tr><th>BENCHMARK</th><th>ALGORITHM A</th><th>ALGORITHM B</th><th>N</th><th>p-VALUE</th><th>HOLM p</th><th>RANK-BISERIAL</th><th>HEDGES gz</th><th>95% CI · A−B</th></tr></thead>
+              <div className="table-wrap"><table><thead><tr><th>BENCHMARK</th><th>ALGORITHM A</th><th>ALGORITHM B</th><th>N</th><th>NONZERO N</th><th>p-VALUE</th><th>HOLM p</th><th>RANK-BISERIAL</th><th>HEDGES gz</th><th>95% CI · A−B</th></tr></thead>
                 <tbody>{analyticsData.pairwise.filter(row => row.benchmark === analyticsBenchmark).length > 0
                   ? analyticsData.pairwise.filter(row => row.benchmark === analyticsBenchmark).map((row,index) =>
                     <tr key={`${row.algorithm_a}-${row.algorithm_b}-${index}`}><td>{row.benchmark}</td><td>{row.algorithm_a}</td><td>{row.algorithm_b}</td>
-                      <td>{row.n}</td><td className="mono">{fmt(row.p_value,5)}</td><td className="mono">{fmt(row.p_value_holm,5)}</td>
+                      <td>{row.n}</td><td>{row.n_nonzero ?? row.n}</td><td className="mono">{fmt(row.p_value,5)}</td><td className="mono">{fmt(row.p_value_holm,5)}</td>
                       <td className="mono">{fmt(row.rank_biserial,4)}</td><td className="mono">{fmt(row.hedges_gz,4)}</td><td className="mono">[{fmt(row.mean_difference_ci.lower,6)}, {fmt(row.mean_difference_ci.upper,6)}]</td></tr>
                   )
-                  : <tr><td colSpan={9}>No eligible paired comparisons (requires at least 2 common seeds per pair).</td></tr>}</tbody></table></div>
+                  : <tr><td colSpan={10}>No eligible paired comparisons (requires at least 2 common seeds per pair).</td></tr>}</tbody></table></div>
               <p className="table-note">Difference = A − B. Positive rank-biserial values indicate A had higher (worse) objective values for minimization. Holm correction is applied within each benchmark.</p>
             </div>
             <div className="analytics-download-row">
@@ -2296,6 +2336,7 @@ export default function App() {
           <div className="honesty-note"><AlertTriangle size={16}/><span>Visible watermarks and embedded metadata are attribution aids, not unremovable anti-copying controls. The report proof and manifest detect changes only when compared with a trusted retained copy; a hash alone does not establish legal ownership. Optional Ed25519 signing is available through the command line.</span></div>
         </section>}
 
+        {view === "Research Operations" && <ResearchOperationsCenter/>}
         {view === "Provenance" && <section className="page-content">
           <div className="eyebrow">OWNERSHIP / INTEGRITY / ARTIFACT LINEAGE</div>
           <div className="page-title-row"><div><h1>Provenance <span>Center</span></h1><p className="lead">Trace experiment artifacts to their recorded inputs and verify whether archived files have changed.</p></div><button className="ghost-button" onClick={() => setProvenanceRefresh(value => value + 1)}><RefreshCw size={15}/> Refresh verification</button></div>
