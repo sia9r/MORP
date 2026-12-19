@@ -1,0 +1,2892 @@
+{
+  "schema_version": "1.0",
+  "audit_type": "morp_release_implementation_contract",
+  "status": "passed",
+  "generated_at": "2026-12-10T20:53:49.117682+00:00",
+  "environment": {
+    "python": "3.13.5",
+    "implementation": "CPython",
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "numpy": "2.3.5"
+  },
+  "protocol": {
+    "dimension": 5,
+    "max_evals_per_optimizer_case": 64,
+    "seed": 2026,
+    "population_size": 8,
+    "tolerance": 1e-09,
+    "plugins_included": false
+  },
+  "summary": {
+    "benchmark_count": 17,
+    "algorithm_count": 16,
+    "optimum_checks": 17,
+    "optimizer_matrix_checks": 272,
+    "determinism_checks": 48,
+    "total_checks": 337,
+    "passed_checks": 337,
+    "failed_checks": 0
+  },
+  "benchmark_optima": [
+    {
+      "benchmark": "Sphere",
+      "status": "passed",
+      "dimension": 5,
+      "declared_optimum": 0.0,
+      "evaluated_optimum": 0.0
+    },
+    {
+      "benchmark": "Rosenbrock",
+      "status": "passed",
+      "dimension": 5,
+      "declared_optimum": 0.0,
+      "evaluated_optimum": 0.0
+    },
+    {
+      "benchmark": "Rastrigin",
+      "status": "passed",
+      "dimension": 5,
+      "declared_optimum": 0.0,
+      "evaluated_optimum": 0.0
+    },
+    {
+      "benchmark": "Ackley",
+      "status": "passed",
+      "dimension": 5,
+      "declared_optimum": 0.0,
+      "evaluated_optimum": 4.440892098500626e-16
+    },
+    {
+      "benchmark": "Griewank",
+      "status": "passed",
+      "dimension": 5,
+      "declared_optimum": 0.0,
+      "evaluated_optimum": 0.0
+    },
+    {
+      "benchmark": "Schwefel",
+      "status": "passed",
+      "dimension": 5,
+      "declared_optimum": 0.0,
+      "evaluated_optimum": 0.0
+    },
+    {
+      "benchmark": "Zakharov",
+      "status": "passed",
+      "dimension": 5,
+      "declared_optimum": 0.0,
+      "evaluated_optimum": 0.0
+    },
+    {
+      "benchmark": "Levy",
+      "status": "passed",
+      "dimension": 5,
+      "declared_optimum": 0.0,
+      "evaluated_optimum": 1.4997597826618576e-32
+    },
+    {
+      "benchmark": "Dixon-Price",
+      "status": "passed",
+      "dimension": 5,
+      "declared_optimum": 0.0,
+      "evaluated_optimum": 1.9721522630525295e-31
+    },
+    {
+      "benchmark": "Styblinski-Tang",
+      "status": "passed",
+      "dimension": 5,
+      "declared_optimum": -195.8308285188571,
+      "evaluated_optimum": -195.8308285188571
+    },
+    {
+      "benchmark": "Sum Squares",
+      "status": "passed",
+      "dimension": 5,
+      "declared_optimum": 0.0,
+      "evaluated_optimum": 0.0
+    },
+    {
+      "benchmark": "Bent Cigar",
+      "status": "passed",
+      "dimension": 5,
+      "declared_optimum": 0.0,
+      "evaluated_optimum": 0.0
+    },
+    {
+      "benchmark": "Discus",
+      "status": "passed",
+      "dimension": 5,
+      "declared_optimum": 0.0,
+      "evaluated_optimum": 0.0
+    },
+    {
+      "benchmark": "Salomon",
+      "status": "passed",
+      "dimension": 5,
+      "declared_optimum": 0.0,
+      "evaluated_optimum": 0.0
+    },
+    {
+      "benchmark": "Alpine 1",
+      "status": "passed",
+      "dimension": 5,
+      "declared_optimum": 0.0,
+      "evaluated_optimum": 0.0
+    },
+    {
+      "benchmark": "HappyCat",
+      "status": "passed",
+      "dimension": 5,
+      "declared_optimum": 0.0,
+      "evaluated_optimum": 0.0
+    },
+    {
+      "benchmark": "Elliptic",
+      "status": "passed",
+      "dimension": 5,
+      "declared_optimum": 0.0,
+      "evaluated_optimum": 0.0
+    }
+  ],
+  "optimizer_matrix": [
+    {
+      "algorithm": "RandomSearch",
+      "benchmark": "Sphere",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 1258.384416548408,
+      "runtime_seconds": 0.0014064839997445233,
+      "trace_points": 64
+    },
+    {
+      "algorithm": "RandomSearch",
+      "benchmark": "Rosenbrock",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 278427.1019212063,
+      "runtime_seconds": 0.001444460999664443,
+      "trace_points": 64
+    },
+    {
+      "algorithm": "RandomSearch",
+      "benchmark": "Rastrigin",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 36.88664198195356,
+      "runtime_seconds": 0.0013382679999267566,
+      "trace_points": 64
+    },
+    {
+      "algorithm": "RandomSearch",
+      "benchmark": "Ackley",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 14.38901101300013,
+      "runtime_seconds": 0.0015998819999367697,
+      "trace_points": 64
+    },
+    {
+      "algorithm": "RandomSearch",
+      "benchmark": "Griewank",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 12.328266661065577,
+      "runtime_seconds": 0.0018194579997725668,
+      "trace_points": 64
+    },
+    {
+      "algorithm": "RandomSearch",
+      "benchmark": "Schwefel",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 1070.7158094900467,
+      "runtime_seconds": 0.0013009419999434613,
+      "trace_points": 64
+    },
+    {
+      "algorithm": "RandomSearch",
+      "benchmark": "Zakharov",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 59.451798500305856,
+      "runtime_seconds": 0.0013752849999946193,
+      "trace_points": 64
+    },
+    {
+      "algorithm": "RandomSearch",
+      "benchmark": "Levy",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 5.56109945403292,
+      "runtime_seconds": 0.00215469800059509,
+      "trace_points": 64
+    },
+    {
+      "algorithm": "RandomSearch",
+      "benchmark": "Dixon-Price",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 418.33262093324134,
+      "runtime_seconds": 0.0015618260003975593,
+      "trace_points": 64
+    },
+    {
+      "algorithm": "RandomSearch",
+      "benchmark": "Styblinski-Tang",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": -137.8520247346283,
+      "runtime_seconds": 0.001508037999883527,
+      "trace_points": 64
+    },
+    {
+      "algorithm": "RandomSearch",
+      "benchmark": "Sum Squares",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 28.47208010842739,
+      "runtime_seconds": 0.0014272170001277118,
+      "trace_points": 64
+    },
+    {
+      "algorithm": "RandomSearch",
+      "benchmark": "Bent Cigar",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 945787383.385852,
+      "runtime_seconds": 0.001471418000619451,
+      "trace_points": 64
+    },
+    {
+      "algorithm": "RandomSearch",
+      "benchmark": "Discus",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 84203.9061136876,
+      "runtime_seconds": 0.0013787839998258278,
+      "trace_points": 64
+    },
+    {
+      "algorithm": "RandomSearch",
+      "benchmark": "Salomon",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 4.585402044589104,
+      "runtime_seconds": 0.0013038519991823705,
+      "trace_points": 64
+    },
+    {
+      "algorithm": "RandomSearch",
+      "benchmark": "Alpine 1",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 3.294550444553918,
+      "runtime_seconds": 0.0016658329996062093,
+      "trace_points": 64
+    },
+    {
+      "algorithm": "RandomSearch",
+      "benchmark": "HappyCat",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 1.304368628236678,
+      "runtime_seconds": 0.0013192540000090958,
+      "trace_points": 64
+    },
+    {
+      "algorithm": "RandomSearch",
+      "benchmark": "Elliptic",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 17740257.51239229,
+      "runtime_seconds": 0.0021102329992572777,
+      "trace_points": 64
+    },
+    {
+      "algorithm": "PSO",
+      "benchmark": "Sphere",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 1452.3351036181825,
+      "runtime_seconds": 0.0036760279999725753,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "PSO",
+      "benchmark": "Rosenbrock",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 1281783.5080433963,
+      "runtime_seconds": 0.003937311999834492,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "PSO",
+      "benchmark": "Rastrigin",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 46.13964352701487,
+      "runtime_seconds": 0.003632965000178956,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "PSO",
+      "benchmark": "Ackley",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 11.575848798870753,
+      "runtime_seconds": 0.0037529359997279244,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "PSO",
+      "benchmark": "Griewank",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 14.03426004605903,
+      "runtime_seconds": 0.0051236199997219956,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "PSO",
+      "benchmark": "Schwefel",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 1063.1676188504,
+      "runtime_seconds": 0.003302578999864636,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "PSO",
+      "benchmark": "Zakharov",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 58.850284198374005,
+      "runtime_seconds": 0.003571147999537061,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "PSO",
+      "benchmark": "Levy",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 8.673212094383645,
+      "runtime_seconds": 0.0047585599995727534,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "PSO",
+      "benchmark": "Dixon-Price",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 130.0461826866872,
+      "runtime_seconds": 0.0037422380000862177,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "PSO",
+      "benchmark": "Styblinski-Tang",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": -143.20573068286419,
+      "runtime_seconds": 0.004040406000058283,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "PSO",
+      "benchmark": "Sum Squares",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 11.634158019528353,
+      "runtime_seconds": 0.003397858000425913,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "PSO",
+      "benchmark": "Bent Cigar",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 566841592.2893682,
+      "runtime_seconds": 0.003416327999730129,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "PSO",
+      "benchmark": "Discus",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 56270.178311657975,
+      "runtime_seconds": 0.0034265589993083267,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "PSO",
+      "benchmark": "Salomon",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 4.388384547267713,
+      "runtime_seconds": 0.003377081000508042,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "PSO",
+      "benchmark": "Alpine 1",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 3.294550444553918,
+      "runtime_seconds": 0.0031694750005044625,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "PSO",
+      "benchmark": "HappyCat",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 1.0559604714063644,
+      "runtime_seconds": 0.0032914260000325157,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "PSO",
+      "benchmark": "Elliptic",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 1987089.961590918,
+      "runtime_seconds": 0.004024448000564007,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "DE",
+      "benchmark": "Sphere",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 1448.434312179647,
+      "runtime_seconds": 0.0058059530001628445,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "DE",
+      "benchmark": "Rosenbrock",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 306125.21942885057,
+      "runtime_seconds": 0.0052076319998377585,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "DE",
+      "benchmark": "Rastrigin",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 40.69871977504563,
+      "runtime_seconds": 0.005550234999645909,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "DE",
+      "benchmark": "Ackley",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 16.930127625706245,
+      "runtime_seconds": 0.006135853000159841,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "DE",
+      "benchmark": "Griewank",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 13.281419223578279,
+      "runtime_seconds": 0.006284896000579465,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "DE",
+      "benchmark": "Schwefel",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 1120.783216756801,
+      "runtime_seconds": 0.006736577000083344,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "DE",
+      "benchmark": "Zakharov",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 15.191182769995704,
+      "runtime_seconds": 0.005851830999745289,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "DE",
+      "benchmark": "Levy",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 2.372655058804603,
+      "runtime_seconds": 0.007332488000429294,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "DE",
+      "benchmark": "Dixon-Price",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 987.5718606132561,
+      "runtime_seconds": 0.006127141999968444,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "DE",
+      "benchmark": "Styblinski-Tang",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": -123.4928865254522,
+      "runtime_seconds": 0.006077459999687562,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "DE",
+      "benchmark": "Sum Squares",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 77.25610971120358,
+      "runtime_seconds": 0.005373931999201886,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "DE",
+      "benchmark": "Bent Cigar",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 868676532.0823263,
+      "runtime_seconds": 0.005667541000548226,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "DE",
+      "benchmark": "Discus",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 91483.00482749345,
+      "runtime_seconds": 0.006098396999732358,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "DE",
+      "benchmark": "Salomon",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 5.411332853451529,
+      "runtime_seconds": 0.005726429999413085,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "DE",
+      "benchmark": "Alpine 1",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 3.294550444553918,
+      "runtime_seconds": 0.0054000239997549215,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "DE",
+      "benchmark": "HappyCat",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 1.0591425933810874,
+      "runtime_seconds": 0.005179072999453638,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "DE",
+      "benchmark": "Elliptic",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 3648284.8690487007,
+      "runtime_seconds": 0.006158590999802982,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "GWO",
+      "benchmark": "Sphere",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 332.89525539220574,
+      "runtime_seconds": 0.004938052999932552,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "GWO",
+      "benchmark": "Rosenbrock",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 19273.100804690202,
+      "runtime_seconds": 0.0047823129998505465,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "GWO",
+      "benchmark": "Rastrigin",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 27.68293515928284,
+      "runtime_seconds": 0.004771289000018442,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "GWO",
+      "benchmark": "Ackley",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 8.964443631422665,
+      "runtime_seconds": 0.005109511999762617,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "GWO",
+      "benchmark": "Griewank",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 3.9594676858163353,
+      "runtime_seconds": 0.005107742000291182,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "GWO",
+      "benchmark": "Schwefel",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 1495.377892126674,
+      "runtime_seconds": 0.0055761639996489976,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "GWO",
+      "benchmark": "Zakharov",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 14.553036190693742,
+      "runtime_seconds": 0.005053455999586731,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "GWO",
+      "benchmark": "Levy",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 1.4915557694391879,
+      "runtime_seconds": 0.005842384000061429,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "GWO",
+      "benchmark": "Dixon-Price",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 31.111672173816242,
+      "runtime_seconds": 0.004899859000033757,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "GWO",
+      "benchmark": "Styblinski-Tang",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": -163.69446097002847,
+      "runtime_seconds": 0.004982033000487718,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "GWO",
+      "benchmark": "Sum Squares",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 15.865460205507356,
+      "runtime_seconds": 0.005136467999363958,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "GWO",
+      "benchmark": "Bent Cigar",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 222481555.30047596,
+      "runtime_seconds": 0.005075281000245013,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "GWO",
+      "benchmark": "Discus",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 647487.43428049,
+      "runtime_seconds": 0.0051889389997086255,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "GWO",
+      "benchmark": "Salomon",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 2.6030513458006173,
+      "runtime_seconds": 0.0048786460001792875,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "GWO",
+      "benchmark": "Alpine 1",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 2.7246500547287438,
+      "runtime_seconds": 0.004809619000297971,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "GWO",
+      "benchmark": "HappyCat",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 0.33704759191552924,
+      "runtime_seconds": 0.004589587999362266,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "GWO",
+      "benchmark": "Elliptic",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 261849.96830370725,
+      "runtime_seconds": 0.0055551460000060615,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "WOA",
+      "benchmark": "Sphere",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 886.5054098931784,
+      "runtime_seconds": 0.0032708839999031625,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "WOA",
+      "benchmark": "Rosenbrock",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 778.4823515053979,
+      "runtime_seconds": 0.0036211159995218622,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "WOA",
+      "benchmark": "Rastrigin",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 41.638346307859834,
+      "runtime_seconds": 0.003937891000532545,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "WOA",
+      "benchmark": "Ackley",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 4.935339125313707,
+      "runtime_seconds": 0.0038020490001144935,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "WOA",
+      "benchmark": "Griewank",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 8.856229905769702,
+      "runtime_seconds": 0.0038510760005010525,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "WOA",
+      "benchmark": "Schwefel",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 1016.7235521689595,
+      "runtime_seconds": 0.004499306000070646,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "WOA",
+      "benchmark": "Zakharov",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 11.938161224106633,
+      "runtime_seconds": 0.0045110740002201055,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "WOA",
+      "benchmark": "Levy",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 8.512539004965191,
+      "runtime_seconds": 0.004684098000325321,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "WOA",
+      "benchmark": "Dixon-Price",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 11.740811831421533,
+      "runtime_seconds": 0.0040014899996094755,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "WOA",
+      "benchmark": "Styblinski-Tang",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": -150.1239849491829,
+      "runtime_seconds": 0.00400352000087878,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "WOA",
+      "benchmark": "Sum Squares",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 11.011840683492082,
+      "runtime_seconds": 0.003608150000218302,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "WOA",
+      "benchmark": "Bent Cigar",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 177222874.72941253,
+      "runtime_seconds": 0.004884124999989581,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "WOA",
+      "benchmark": "Discus",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 10318.930542872924,
+      "runtime_seconds": 0.003765815999940969,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "WOA",
+      "benchmark": "Salomon",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 0.5664334326772182,
+      "runtime_seconds": 0.005389506999563309,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "WOA",
+      "benchmark": "Alpine 1",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 2.291251446433284,
+      "runtime_seconds": 0.0034145760000683367,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "WOA",
+      "benchmark": "HappyCat",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 0.4419372000251107,
+      "runtime_seconds": 0.005555253999773413,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "WOA",
+      "benchmark": "Elliptic",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 216448.0374535536,
+      "runtime_seconds": 0.004827255999771296,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "ABC",
+      "benchmark": "Sphere",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 1716.4701492380095,
+      "runtime_seconds": 0.004280307000044559,
+      "trace_points": 5
+    },
+    {
+      "algorithm": "ABC",
+      "benchmark": "Rosenbrock",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 848524.4092032008,
+      "runtime_seconds": 0.004935595999995712,
+      "trace_points": 5
+    },
+    {
+      "algorithm": "ABC",
+      "benchmark": "Rastrigin",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 13.080976105082492,
+      "runtime_seconds": 0.003773671000089962,
+      "trace_points": 5
+    },
+    {
+      "algorithm": "ABC",
+      "benchmark": "Ackley",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 16.8174463522573,
+      "runtime_seconds": 0.003684063999571663,
+      "trace_points": 5
+    },
+    {
+      "algorithm": "ABC",
+      "benchmark": "Griewank",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 11.652693272529142,
+      "runtime_seconds": 0.003650130999631074,
+      "trace_points": 5
+    },
+    {
+      "algorithm": "ABC",
+      "benchmark": "Schwefel",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 950.9739857992467,
+      "runtime_seconds": 0.0034059259996865876,
+      "trace_points": 5
+    },
+    {
+      "algorithm": "ABC",
+      "benchmark": "Zakharov",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 9.131487084508237,
+      "runtime_seconds": 0.0031460030004382133,
+      "trace_points": 5
+    },
+    {
+      "algorithm": "ABC",
+      "benchmark": "Levy",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 3.3576924194559075,
+      "runtime_seconds": 0.004338607000136108,
+      "trace_points": 5
+    },
+    {
+      "algorithm": "ABC",
+      "benchmark": "Dixon-Price",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 226.4580353632395,
+      "runtime_seconds": 0.004357969000011508,
+      "trace_points": 5
+    },
+    {
+      "algorithm": "ABC",
+      "benchmark": "Styblinski-Tang",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": -153.06293705785103,
+      "runtime_seconds": 0.0036729420007759472,
+      "trace_points": 5
+    },
+    {
+      "algorithm": "ABC",
+      "benchmark": "Sum Squares",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 37.77274431142572,
+      "runtime_seconds": 0.0031152609999480774,
+      "trace_points": 5
+    },
+    {
+      "algorithm": "ABC",
+      "benchmark": "Bent Cigar",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 456596842.27083504,
+      "runtime_seconds": 0.0030185129999154015,
+      "trace_points": 5
+    },
+    {
+      "algorithm": "ABC",
+      "benchmark": "Discus",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 8801690.656650113,
+      "runtime_seconds": 0.003580892000172753,
+      "trace_points": 5
+    },
+    {
+      "algorithm": "ABC",
+      "benchmark": "Salomon",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 6.579334272490049,
+      "runtime_seconds": 0.0034516980003900244,
+      "trace_points": 5
+    },
+    {
+      "algorithm": "ABC",
+      "benchmark": "Alpine 1",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 1.4627985362607328,
+      "runtime_seconds": 0.003308483000182605,
+      "trace_points": 5
+    },
+    {
+      "algorithm": "ABC",
+      "benchmark": "HappyCat",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 1.074375931726581,
+      "runtime_seconds": 0.0034747440004139207,
+      "trace_points": 5
+    },
+    {
+      "algorithm": "ABC",
+      "benchmark": "Elliptic",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 10941170.57309851,
+      "runtime_seconds": 0.0043277969998598564,
+      "trace_points": 5
+    },
+    {
+      "algorithm": "GA",
+      "benchmark": "Sphere",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 1176.0173336665302,
+      "runtime_seconds": 0.007149825999476889,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "GA",
+      "benchmark": "Rosenbrock",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 488954.5550895493,
+      "runtime_seconds": 0.006720616999700724,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "GA",
+      "benchmark": "Rastrigin",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 14.560866790425763,
+      "runtime_seconds": 0.008019236999643908,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "GA",
+      "benchmark": "Ackley",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 11.468193420038306,
+      "runtime_seconds": 0.0076330700003381935,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "GA",
+      "benchmark": "Griewank",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 11.29708192755763,
+      "runtime_seconds": 0.007029487000181689,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "GA",
+      "benchmark": "Schwefel",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 1122.7137687066624,
+      "runtime_seconds": 0.006778276000659389,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "GA",
+      "benchmark": "Zakharov",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 30.324196275949227,
+      "runtime_seconds": 0.007313508000152069,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "GA",
+      "benchmark": "Levy",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 4.633809006452746,
+      "runtime_seconds": 0.007080938000399328,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "GA",
+      "benchmark": "Dixon-Price",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 1911.3643158092493,
+      "runtime_seconds": 0.006518594000226585,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "GA",
+      "benchmark": "Styblinski-Tang",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": -136.3459277882776,
+      "runtime_seconds": 0.00696832199992059,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "GA",
+      "benchmark": "Sum Squares",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 13.53195278134779,
+      "runtime_seconds": 0.019673110999974597,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "GA",
+      "benchmark": "Bent Cigar",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 1444952799.071373,
+      "runtime_seconds": 0.0071264700000028824,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "GA",
+      "benchmark": "Discus",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 488940.08053659275,
+      "runtime_seconds": 0.006683325999802037,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "GA",
+      "benchmark": "Salomon",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 3.4522284116346293,
+      "runtime_seconds": 0.006732494999596383,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "GA",
+      "benchmark": "Alpine 1",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 2.0646428997067336,
+      "runtime_seconds": 0.007448297999872011,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "GA",
+      "benchmark": "HappyCat",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 0.7592513096264093,
+      "runtime_seconds": 0.006413048000467825,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "GA",
+      "benchmark": "Elliptic",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 27781115.3307223,
+      "runtime_seconds": 0.008888710999599425,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "SA",
+      "benchmark": "Sphere",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 413.842311767884,
+      "runtime_seconds": 0.001492809999945166,
+      "trace_points": 64
+    },
+    {
+      "algorithm": "SA",
+      "benchmark": "Rosenbrock",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 27998.576517875485,
+      "runtime_seconds": 0.002125761000570492,
+      "trace_points": 64
+    },
+    {
+      "algorithm": "SA",
+      "benchmark": "Rastrigin",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 37.020700867006326,
+      "runtime_seconds": 0.002337133999390062,
+      "trace_points": 64
+    },
+    {
+      "algorithm": "SA",
+      "benchmark": "Ackley",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 10.098056360505016,
+      "runtime_seconds": 0.002307585999915318,
+      "trace_points": 64
+    },
+    {
+      "algorithm": "SA",
+      "benchmark": "Griewank",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 4.72494422777287,
+      "runtime_seconds": 0.002261562000057893,
+      "trace_points": 64
+    },
+    {
+      "algorithm": "SA",
+      "benchmark": "Schwefel",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 1221.6525024391294,
+      "runtime_seconds": 0.0017621019997022813,
+      "trace_points": 64
+    },
+    {
+      "algorithm": "SA",
+      "benchmark": "Zakharov",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 33.53761449665058,
+      "runtime_seconds": 0.0017380489998686244,
+      "trace_points": 64
+    },
+    {
+      "algorithm": "SA",
+      "benchmark": "Levy",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 5.575049933399385,
+      "runtime_seconds": 0.0031025710004541907,
+      "trace_points": 64
+    },
+    {
+      "algorithm": "SA",
+      "benchmark": "Dixon-Price",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 144.0577362196804,
+      "runtime_seconds": 0.001811388000533043,
+      "trace_points": 64
+    },
+    {
+      "algorithm": "SA",
+      "benchmark": "Styblinski-Tang",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": -176.96411271746987,
+      "runtime_seconds": 0.0016915559999688412,
+      "trace_points": 64
+    },
+    {
+      "algorithm": "SA",
+      "benchmark": "Sum Squares",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 13.742443491852367,
+      "runtime_seconds": 0.0015343409995693946,
+      "trace_points": 64
+    },
+    {
+      "algorithm": "SA",
+      "benchmark": "Bent Cigar",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 139774148.26988742,
+      "runtime_seconds": 0.0015075010005602962,
+      "trace_points": 64
+    },
+    {
+      "algorithm": "SA",
+      "benchmark": "Discus",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 1518255.1629393871,
+      "runtime_seconds": 0.0014248799998313189,
+      "trace_points": 64
+    },
+    {
+      "algorithm": "SA",
+      "benchmark": "Salomon",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 3.31386855360343,
+      "runtime_seconds": 0.0013718569998673047,
+      "trace_points": 64
+    },
+    {
+      "algorithm": "SA",
+      "benchmark": "Alpine 1",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 3.294550444553918,
+      "runtime_seconds": 0.0015725840003142366,
+      "trace_points": 64
+    },
+    {
+      "algorithm": "SA",
+      "benchmark": "HappyCat",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 0.6927229824702696,
+      "runtime_seconds": 0.001518512000075134,
+      "trace_points": 64
+    },
+    {
+      "algorithm": "SA",
+      "benchmark": "Elliptic",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 6201082.207306253,
+      "runtime_seconds": 0.0027450300003692973,
+      "trace_points": 64
+    },
+    {
+      "algorithm": "FA",
+      "benchmark": "Sphere",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 197.51108589818335,
+      "runtime_seconds": 0.0022761719992558938,
+      "trace_points": 19
+    },
+    {
+      "algorithm": "FA",
+      "benchmark": "Rosenbrock",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 25567.55240347448,
+      "runtime_seconds": 0.002323973000784463,
+      "trace_points": 20
+    },
+    {
+      "algorithm": "FA",
+      "benchmark": "Rastrigin",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 16.85409896082131,
+      "runtime_seconds": 0.002869511999961105,
+      "trace_points": 18
+    },
+    {
+      "algorithm": "FA",
+      "benchmark": "Ackley",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 10.993437987425574,
+      "runtime_seconds": 0.002713128000323195,
+      "trace_points": 17
+    },
+    {
+      "algorithm": "FA",
+      "benchmark": "Griewank",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 2.421284184044933,
+      "runtime_seconds": 0.0028795300004276214,
+      "trace_points": 20
+    },
+    {
+      "algorithm": "FA",
+      "benchmark": "Schwefel",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 1391.4959771810293,
+      "runtime_seconds": 0.0023056170002746512,
+      "trace_points": 13
+    },
+    {
+      "algorithm": "FA",
+      "benchmark": "Zakharov",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 15.134084671045098,
+      "runtime_seconds": 0.00266668899985234,
+      "trace_points": 16
+    },
+    {
+      "algorithm": "FA",
+      "benchmark": "Levy",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 3.1271517115135756,
+      "runtime_seconds": 0.0031575000002703746,
+      "trace_points": 20
+    },
+    {
+      "algorithm": "FA",
+      "benchmark": "Dixon-Price",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 9.510365218082505,
+      "runtime_seconds": 0.002701236000575591,
+      "trace_points": 24
+    },
+    {
+      "algorithm": "FA",
+      "benchmark": "Styblinski-Tang",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": -174.1157257663586,
+      "runtime_seconds": 0.002683542999875499,
+      "trace_points": 16
+    },
+    {
+      "algorithm": "FA",
+      "benchmark": "Sum Squares",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 1.9251239615842846,
+      "runtime_seconds": 0.0026435790005052695,
+      "trace_points": 19
+    },
+    {
+      "algorithm": "FA",
+      "benchmark": "Bent Cigar",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 163888118.81813306,
+      "runtime_seconds": 0.0024033250001593842,
+      "trace_points": 19
+    },
+    {
+      "algorithm": "FA",
+      "benchmark": "Discus",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 53060.894111077905,
+      "runtime_seconds": 0.002515402999961225,
+      "trace_points": 18
+    },
+    {
+      "algorithm": "FA",
+      "benchmark": "Salomon",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 2.9325968997778378,
+      "runtime_seconds": 0.0026500330004637362,
+      "trace_points": 20
+    },
+    {
+      "algorithm": "FA",
+      "benchmark": "Alpine 1",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 1.7183421608821812,
+      "runtime_seconds": 0.0024426740001217695,
+      "trace_points": 15
+    },
+    {
+      "algorithm": "FA",
+      "benchmark": "HappyCat",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 0.686259325113332,
+      "runtime_seconds": 0.0038996819994281395,
+      "trace_points": 17
+    },
+    {
+      "algorithm": "FA",
+      "benchmark": "Elliptic",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 5050504.417235744,
+      "runtime_seconds": 0.0028066780005246983,
+      "trace_points": 19
+    },
+    {
+      "algorithm": "BA",
+      "benchmark": "Sphere",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 2632.276169954362,
+      "runtime_seconds": 0.001502279999840539,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "BA",
+      "benchmark": "Rosenbrock",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 359240.8287013505,
+      "runtime_seconds": 0.0018494659998395946,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "BA",
+      "benchmark": "Rastrigin",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 17.288393400829634,
+      "runtime_seconds": 0.001749839999320102,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "BA",
+      "benchmark": "Ackley",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 18.765852926641536,
+      "runtime_seconds": 0.0019283810006527347,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "BA",
+      "benchmark": "Griewank",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 24.91327428586519,
+      "runtime_seconds": 0.001852587999565003,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "BA",
+      "benchmark": "Schwefel",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 975.1977238101624,
+      "runtime_seconds": 0.002018717000282777,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "BA",
+      "benchmark": "Zakharov",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 28.393016022251064,
+      "runtime_seconds": 0.0017231550000360585,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "BA",
+      "benchmark": "Levy",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 5.8609622642637,
+      "runtime_seconds": 0.0025071999998544925,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "BA",
+      "benchmark": "Dixon-Price",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 342.8848450398185,
+      "runtime_seconds": 0.0019176109999534674,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "BA",
+      "benchmark": "Styblinski-Tang",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": -166.95556745724815,
+      "runtime_seconds": 0.0017713329998514382,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "BA",
+      "benchmark": "Sum Squares",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 47.6497765472166,
+      "runtime_seconds": 0.002667076000761881,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "BA",
+      "benchmark": "Bent Cigar",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 429802878.77718014,
+      "runtime_seconds": 0.0017146870004580705,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "BA",
+      "benchmark": "Discus",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 19502.528275567107,
+      "runtime_seconds": 0.0016773520001152065,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "BA",
+      "benchmark": "Salomon",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 7.400455761342369,
+      "runtime_seconds": 0.0014819139996689046,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "BA",
+      "benchmark": "Alpine 1",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 1.0332885546390433,
+      "runtime_seconds": 0.0017398669997419347,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "BA",
+      "benchmark": "HappyCat",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 0.6650839064554241,
+      "runtime_seconds": 0.002354704000026686,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "BA",
+      "benchmark": "Elliptic",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 40499322.52861372,
+      "runtime_seconds": 0.002179961999900115,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "SCA",
+      "benchmark": "Sphere",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 308.59247015058753,
+      "runtime_seconds": 0.0016411870001320494,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "SCA",
+      "benchmark": "Rosenbrock",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 30539.18885614685,
+      "runtime_seconds": 0.0025422689996048575,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "SCA",
+      "benchmark": "Rastrigin",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 36.767415296774075,
+      "runtime_seconds": 0.0021773449998363503,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "SCA",
+      "benchmark": "Ackley",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 9.886629973407823,
+      "runtime_seconds": 0.0023897849996501463,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "SCA",
+      "benchmark": "Griewank",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 3.608142967955835,
+      "runtime_seconds": 0.0021688039996661246,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "SCA",
+      "benchmark": "Schwefel",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 1255.2644976522279,
+      "runtime_seconds": 0.0020223419996909797,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "SCA",
+      "benchmark": "Zakharov",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 19.398983171376518,
+      "runtime_seconds": 0.0018944170005852357,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "SCA",
+      "benchmark": "Levy",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 5.296834551632221,
+      "runtime_seconds": 0.0024329540001417627,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "SCA",
+      "benchmark": "Dixon-Price",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 164.7739227368022,
+      "runtime_seconds": 0.0022868109999762964,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "SCA",
+      "benchmark": "Styblinski-Tang",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": -138.42913994187697,
+      "runtime_seconds": 0.0021709550001105526,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "SCA",
+      "benchmark": "Sum Squares",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 15.454632494935797,
+      "runtime_seconds": 0.002315947999704804,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "SCA",
+      "benchmark": "Bent Cigar",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 525258440.7958529,
+      "runtime_seconds": 0.002224949999799719,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "SCA",
+      "benchmark": "Discus",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 3112579.0771518485,
+      "runtime_seconds": 0.0018014400002357434,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "SCA",
+      "benchmark": "Salomon",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 4.072638289320689,
+      "runtime_seconds": 0.0019253689997640322,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "SCA",
+      "benchmark": "Alpine 1",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 2.898807289374348,
+      "runtime_seconds": 0.00183676500000729,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "SCA",
+      "benchmark": "HappyCat",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 0.8606731539964525,
+      "runtime_seconds": 0.0018694390000746353,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "SCA",
+      "benchmark": "Elliptic",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 1963220.4689019292,
+      "runtime_seconds": 0.002399816999968607,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "HS",
+      "benchmark": "Sphere",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 2529.7351524358364,
+      "runtime_seconds": 0.004318952000176068,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "HS",
+      "benchmark": "Rosenbrock",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 897488.5662502942,
+      "runtime_seconds": 0.004285193000214349,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "HS",
+      "benchmark": "Rastrigin",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 19.66450409270901,
+      "runtime_seconds": 0.004602122000505915,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "HS",
+      "benchmark": "Ackley",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 15.723805634869057,
+      "runtime_seconds": 0.004860535000261734,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "HS",
+      "benchmark": "Griewank",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 17.753155341585153,
+      "runtime_seconds": 0.004285038000489294,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "HS",
+      "benchmark": "Schwefel",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 815.1675612815388,
+      "runtime_seconds": 0.0045713219997196575,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "HS",
+      "benchmark": "Zakharov",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 14.603569213744342,
+      "runtime_seconds": 0.004381198000373843,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "HS",
+      "benchmark": "Levy",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 2.086467286019247,
+      "runtime_seconds": 0.004975031999492785,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "HS",
+      "benchmark": "Dixon-Price",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 656.5099179161114,
+      "runtime_seconds": 0.004777484999976878,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "HS",
+      "benchmark": "Styblinski-Tang",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": -179.0978362593341,
+      "runtime_seconds": 0.004821348999939801,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "HS",
+      "benchmark": "Sum Squares",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 40.766383808716796,
+      "runtime_seconds": 0.004611510999893653,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "HS",
+      "benchmark": "Bent Cigar",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 1544790598.2556515,
+      "runtime_seconds": 0.0039739069998177,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "HS",
+      "benchmark": "Discus",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 49463.47487432355,
+      "runtime_seconds": 0.003798998000092979,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "HS",
+      "benchmark": "Salomon",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 4.675471012016265,
+      "runtime_seconds": 0.004430987999512581,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "HS",
+      "benchmark": "Alpine 1",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 1.4197486333897187,
+      "runtime_seconds": 0.004643473000214726,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "HS",
+      "benchmark": "HappyCat",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 0.45928000535840197,
+      "runtime_seconds": 0.0038333230004354846,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "HS",
+      "benchmark": "Elliptic",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 31659015.130876645,
+      "runtime_seconds": 0.005820782999762741,
+      "trace_points": 57
+    },
+    {
+      "algorithm": "CS",
+      "benchmark": "Sphere",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 6461.959949475117,
+      "runtime_seconds": 0.0024117039993143408,
+      "trace_points": 19
+    },
+    {
+      "algorithm": "CS",
+      "benchmark": "Rosenbrock",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 6074488.016488522,
+      "runtime_seconds": 0.0025913179997587577,
+      "trace_points": 19
+    },
+    {
+      "algorithm": "CS",
+      "benchmark": "Rastrigin",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 45.29818761680077,
+      "runtime_seconds": 0.002863587000319967,
+      "trace_points": 19
+    },
+    {
+      "algorithm": "CS",
+      "benchmark": "Ackley",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 19.197246869983065,
+      "runtime_seconds": 0.0030830799996692804,
+      "trace_points": 19
+    },
+    {
+      "algorithm": "CS",
+      "benchmark": "Griewank",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 59.02455847952742,
+      "runtime_seconds": 0.002894825999646855,
+      "trace_points": 19
+    },
+    {
+      "algorithm": "CS",
+      "benchmark": "Schwefel",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 651.9436298543337,
+      "runtime_seconds": 0.0032568619999437942,
+      "trace_points": 19
+    },
+    {
+      "algorithm": "CS",
+      "benchmark": "Zakharov",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 60.85897294806068,
+      "runtime_seconds": 0.002942809000160196,
+      "trace_points": 19
+    },
+    {
+      "algorithm": "CS",
+      "benchmark": "Levy",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 17.8336915026143,
+      "runtime_seconds": 0.0029513680001400644,
+      "trace_points": 19
+    },
+    {
+      "algorithm": "CS",
+      "benchmark": "Dixon-Price",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 3721.002083828071,
+      "runtime_seconds": 0.002491675000783289,
+      "trace_points": 19
+    },
+    {
+      "algorithm": "CS",
+      "benchmark": "Styblinski-Tang",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": -123.93547210877878,
+      "runtime_seconds": 0.002625893000185897,
+      "trace_points": 19
+    },
+    {
+      "algorithm": "CS",
+      "benchmark": "Sum Squares",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 127.1094671111488,
+      "runtime_seconds": 0.003009934000147041,
+      "trace_points": 19
+    },
+    {
+      "algorithm": "CS",
+      "benchmark": "Bent Cigar",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 2338649918.004195,
+      "runtime_seconds": 0.0024841700005708844,
+      "trace_points": 19
+    },
+    {
+      "algorithm": "CS",
+      "benchmark": "Discus",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 259538.43445962222,
+      "runtime_seconds": 0.0023199739998744917,
+      "trace_points": 19
+    },
+    {
+      "algorithm": "CS",
+      "benchmark": "Salomon",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 8.12059811166418,
+      "runtime_seconds": 0.002370860999690194,
+      "trace_points": 19
+    },
+    {
+      "algorithm": "CS",
+      "benchmark": "Alpine 1",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 3.294550444553918,
+      "runtime_seconds": 0.0022073459995226585,
+      "trace_points": 19
+    },
+    {
+      "algorithm": "CS",
+      "benchmark": "HappyCat",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 0.6462510771265246,
+      "runtime_seconds": 0.0025353529999847524,
+      "trace_points": 19
+    },
+    {
+      "algorithm": "CS",
+      "benchmark": "Elliptic",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 12282436.621625183,
+      "runtime_seconds": 0.002801376000206801,
+      "trace_points": 19
+    },
+    {
+      "algorithm": "MFO",
+      "benchmark": "Sphere",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 1357.033463470469,
+      "runtime_seconds": 0.0025161690000459203,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "MFO",
+      "benchmark": "Rosenbrock",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 260999.05720397836,
+      "runtime_seconds": 0.0019055140001000836,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "MFO",
+      "benchmark": "Rastrigin",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 37.15547161739093,
+      "runtime_seconds": 0.002402707000328519,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "MFO",
+      "benchmark": "Ackley",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 16.17194392249391,
+      "runtime_seconds": 0.002074314000310551,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "MFO",
+      "benchmark": "Griewank",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 13.214895869909187,
+      "runtime_seconds": 0.00222321599994757,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "MFO",
+      "benchmark": "Schwefel",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 1191.9686437052103,
+      "runtime_seconds": 0.0027590070003498113,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "MFO",
+      "benchmark": "Zakharov",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 49.91054966115894,
+      "runtime_seconds": 0.0016566479998800787,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "MFO",
+      "benchmark": "Levy",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 7.6221066510997755,
+      "runtime_seconds": 0.0021739250005339272,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "MFO",
+      "benchmark": "Dixon-Price",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 403.10765546011794,
+      "runtime_seconds": 0.0018688200007090927,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "MFO",
+      "benchmark": "Styblinski-Tang",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": -165.58821516107864,
+      "runtime_seconds": 0.0017802630000005593,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "MFO",
+      "benchmark": "Sum Squares",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 44.86771066856094,
+      "runtime_seconds": 0.0017087100004573585,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "MFO",
+      "benchmark": "Bent Cigar",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 859183879.4970909,
+      "runtime_seconds": 0.001535504999992554,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "MFO",
+      "benchmark": "Discus",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 12470.201542865121,
+      "runtime_seconds": 0.0018165550000048825,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "MFO",
+      "benchmark": "Salomon",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 4.9278044530647085,
+      "runtime_seconds": 0.0018510110003262525,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "MFO",
+      "benchmark": "Alpine 1",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 3.237982111164791,
+      "runtime_seconds": 0.0019958960001531523,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "MFO",
+      "benchmark": "HappyCat",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 0.8757011136175187,
+      "runtime_seconds": 0.0016823959995235782,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "MFO",
+      "benchmark": "Elliptic",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 21028096.818562448,
+      "runtime_seconds": 0.002393653000581253,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "SSA",
+      "benchmark": "Sphere",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 872.6722502966057,
+      "runtime_seconds": 0.0009922899998855428,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "SSA",
+      "benchmark": "Rosenbrock",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 49967.0704502473,
+      "runtime_seconds": 0.0012212049996378482,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "SSA",
+      "benchmark": "Rastrigin",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 23.50645119805223,
+      "runtime_seconds": 0.0011702280007739319,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "SSA",
+      "benchmark": "Ackley",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 8.50924587790772,
+      "runtime_seconds": 0.001374998999381205,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "SSA",
+      "benchmark": "Griewank",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 8.854890738734507,
+      "runtime_seconds": 0.0017101029998229933,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "SSA",
+      "benchmark": "Schwefel",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 1032.094057635719,
+      "runtime_seconds": 0.0011255649997110595,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "SSA",
+      "benchmark": "Zakharov",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 28.658006417452743,
+      "runtime_seconds": 0.001130125999225129,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "SSA",
+      "benchmark": "Levy",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 1.7834135520005094,
+      "runtime_seconds": 0.001959547999831557,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "SSA",
+      "benchmark": "Dixon-Price",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 297.880088390819,
+      "runtime_seconds": 0.0012083409992555971,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "SSA",
+      "benchmark": "Styblinski-Tang",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": -126.39696946155057,
+      "runtime_seconds": 0.0014631060003011953,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "SSA",
+      "benchmark": "Sum Squares",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 32.40580898719508,
+      "runtime_seconds": 0.0011662890001389314,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "SSA",
+      "benchmark": "Bent Cigar",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 819922201.9095565,
+      "runtime_seconds": 0.0010115959994436707,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "SSA",
+      "benchmark": "Discus",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 2597.8962704087426,
+      "runtime_seconds": 0.001065052000740252,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "SSA",
+      "benchmark": "Salomon",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 2.8895520673919446,
+      "runtime_seconds": 0.0010074510000777082,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "SSA",
+      "benchmark": "Alpine 1",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 3.2942043221051525,
+      "runtime_seconds": 0.0012208569996801089,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "SSA",
+      "benchmark": "HappyCat",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 1.4962695841964666,
+      "runtime_seconds": 0.001203711000016483,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "SSA",
+      "benchmark": "Elliptic",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 1203937.1681693427,
+      "runtime_seconds": 0.0015517460005867179,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "ALO",
+      "benchmark": "Sphere",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 367.58301895457015,
+      "runtime_seconds": 0.007140144999539189,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "ALO",
+      "benchmark": "Rosenbrock",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 8395.715381101181,
+      "runtime_seconds": 0.007498629999645345,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "ALO",
+      "benchmark": "Rastrigin",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 26.187724666418877,
+      "runtime_seconds": 0.007975593000082881,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "ALO",
+      "benchmark": "Ackley",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 6.35815344560822,
+      "runtime_seconds": 0.007422926999424817,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "ALO",
+      "benchmark": "Griewank",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 4.194926818947382,
+      "runtime_seconds": 0.008289428999887605,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "ALO",
+      "benchmark": "Schwefel",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 1241.8658952604644,
+      "runtime_seconds": 0.007102718999703939,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "ALO",
+      "benchmark": "Zakharov",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 10.365792398625203,
+      "runtime_seconds": 0.007593277000523813,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "ALO",
+      "benchmark": "Levy",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 0.3061659239724822,
+      "runtime_seconds": 0.00777063899931818,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "ALO",
+      "benchmark": "Dixon-Price",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 84.43487935375992,
+      "runtime_seconds": 0.00666813799944066,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "ALO",
+      "benchmark": "Styblinski-Tang",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": -164.20433482046582,
+      "runtime_seconds": 0.006632454999817128,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "ALO",
+      "benchmark": "Sum Squares",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 9.142029928011105,
+      "runtime_seconds": 0.006638399000621575,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "ALO",
+      "benchmark": "Bent Cigar",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 15397002.171609156,
+      "runtime_seconds": 0.00671846600016579,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "ALO",
+      "benchmark": "Discus",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 106769.90654171768,
+      "runtime_seconds": 0.006259842999497778,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "ALO",
+      "benchmark": "Salomon",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 3.4124144738376394,
+      "runtime_seconds": 0.007629300000189687,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "ALO",
+      "benchmark": "Alpine 1",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 2.1985741262392184,
+      "runtime_seconds": 0.006521130999317393,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "ALO",
+      "benchmark": "HappyCat",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 0.641868797482507,
+      "runtime_seconds": 0.007019628999842098,
+      "trace_points": 8
+    },
+    {
+      "algorithm": "ALO",
+      "benchmark": "Elliptic",
+      "status": "passed",
+      "nfe": 64,
+      "best_fitness": 1620825.0491287198,
+      "runtime_seconds": 0.007188434999989113,
+      "trace_points": 8
+    }
+  ],
+  "determinism": [
+    {
+      "algorithm": "RandomSearch",
+      "benchmark": "Sphere",
+      "status": "passed",
+      "seed": 2026
+    },
+    {
+      "algorithm": "RandomSearch",
+      "benchmark": "Rastrigin",
+      "status": "passed",
+      "seed": 2026
+    },
+    {
+      "algorithm": "RandomSearch",
+      "benchmark": "Rosenbrock",
+      "status": "passed",
+      "seed": 2026
+    },
+    {
+      "algorithm": "PSO",
+      "benchmark": "Sphere",
+      "status": "passed",
+      "seed": 2026
+    },
+    {
+      "algorithm": "PSO",
+      "benchmark": "Rastrigin",
+      "status": "passed",
+      "seed": 2026
+    },
+    {
+      "algorithm": "PSO",
+      "benchmark": "Rosenbrock",
+      "status": "passed",
+      "seed": 2026
+    },
+    {
+      "algorithm": "DE",
+      "benchmark": "Sphere",
+      "status": "passed",
+      "seed": 2026
+    },
+    {
+      "algorithm": "DE",
+      "benchmark": "Rastrigin",
+      "status": "passed",
+      "seed": 2026
+    },
+    {
+      "algorithm": "DE",
+      "benchmark": "Rosenbrock",
+      "status": "passed",
+      "seed": 2026
+    },
+    {
+      "algorithm": "GWO",
+      "benchmark": "Sphere",
+      "status": "passed",
+      "seed": 2026
+    },
+    {
+      "algorithm": "GWO",
+      "benchmark": "Rastrigin",
+      "status": "passed",
+      "seed": 2026
+    },
+    {
+      "algorithm": "GWO",
+      "benchmark": "Rosenbrock",
+      "status": "passed",
+      "seed": 2026
+    },
+    {
+      "algorithm": "WOA",
+      "benchmark": "Sphere",
+      "status": "passed",
+      "seed": 2026
+    },
+    {
+      "algorithm": "WOA",
+      "benchmark": "Rastrigin",
+      "status": "passed",
+      "seed": 2026
+    },
+    {
+      "algorithm": "WOA",
+      "benchmark": "Rosenbrock",
+      "status": "passed",
+      "seed": 2026
+    },
+    {
+      "algorithm": "ABC",
+      "benchmark": "Sphere",
+      "status": "passed",
+      "seed": 2026
+    },
+    {
+      "algorithm": "ABC",
+      "benchmark": "Rastrigin",
+      "status": "passed",
+      "seed": 2026
+    },
+    {
+      "algorithm": "ABC",
+      "benchmark": "Rosenbrock",
+      "status": "passed",
+      "seed": 2026
+    },
+    {
+      "algorithm": "GA",
+      "benchmark": "Sphere",
+      "status": "passed",
+      "seed": 2026
+    },
+    {
+      "algorithm": "GA",
+      "benchmark": "Rastrigin",
+      "status": "passed",
+      "seed": 2026
+    },
+    {
+      "algorithm": "GA",
+      "benchmark": "Rosenbrock",
+      "status": "passed",
+      "seed": 2026
+    },
+    {
+      "algorithm": "SA",
+      "benchmark": "Sphere",
+      "status": "passed",
+      "seed": 2026
+    },
+    {
+      "algorithm": "SA",
+      "benchmark": "Rastrigin",
+      "status": "passed",
+      "seed": 2026
+    },
+    {
+      "algorithm": "SA",
+      "benchmark": "Rosenbrock",
+      "status": "passed",
+      "seed": 2026
+    },
+    {
+      "algorithm": "FA",
+      "benchmark": "Sphere",
+      "status": "passed",
+      "seed": 2026
+    },
+    {
+      "algorithm": "FA",
+      "benchmark": "Rastrigin",
+      "status": "passed",
+      "seed": 2026
+    },
+    {
+      "algorithm": "FA",
+      "benchmark": "Rosenbrock",
+      "status": "passed",
+      "seed": 2026
+    },
+    {
+      "algorithm": "BA",
+      "benchmark": "Sphere",
+      "status": "passed",
+      "seed": 2026
+    },
+    {
+      "algorithm": "BA",
+      "benchmark": "Rastrigin",
+      "status": "passed",
+      "seed": 2026
+    },
+    {
+      "algorithm": "BA",
+      "benchmark": "Rosenbrock",
+      "status": "passed",
+      "seed": 2026
+    },
+    {
+      "algorithm": "SCA",
+      "benchmark": "Sphere",
+      "status": "passed",
+      "seed": 2026
+    },
+    {
+      "algorithm": "SCA",
+      "benchmark": "Rastrigin",
+      "status": "passed",
+      "seed": 2026
+    },
+    {
+      "algorithm": "SCA",
+      "benchmark": "Rosenbrock",
+      "status": "passed",
+      "seed": 2026
+    },
+    {
+      "algorithm": "HS",
+      "benchmark": "Sphere",
+      "status": "passed",
+      "seed": 2026
+    },
+    {
+      "algorithm": "HS",
+      "benchmark": "Rastrigin",
+      "status": "passed",
+      "seed": 2026
+    },
+    {
+      "algorithm": "HS",
+      "benchmark": "Rosenbrock",
+      "status": "passed",
+      "seed": 2026
+    },
+    {
+      "algorithm": "CS",
+      "benchmark": "Sphere",
+      "status": "passed",
+      "seed": 2026
+    },
+    {
+      "algorithm": "CS",
+      "benchmark": "Rastrigin",
+      "status": "passed",
+      "seed": 2026
+    },
+    {
+      "algorithm": "CS",
+      "benchmark": "Rosenbrock",
+      "status": "passed",
+      "seed": 2026
+    },
+    {
+      "algorithm": "MFO",
+      "benchmark": "Sphere",
+      "status": "passed",
+      "seed": 2026
+    },
+    {
+      "algorithm": "MFO",
+      "benchmark": "Rastrigin",
+      "status": "passed",
+      "seed": 2026
+    },
+    {
+      "algorithm": "MFO",
+      "benchmark": "Rosenbrock",
+      "status": "passed",
+      "seed": 2026
+    },
+    {
+      "algorithm": "SSA",
+      "benchmark": "Sphere",
+      "status": "passed",
+      "seed": 2026
+    },
+    {
+      "algorithm": "SSA",
+      "benchmark": "Rastrigin",
+      "status": "passed",
+      "seed": 2026
+    },
+    {
+      "algorithm": "SSA",
+      "benchmark": "Rosenbrock",
+      "status": "passed",
+      "seed": 2026
+    },
+    {
+      "algorithm": "ALO",
+      "benchmark": "Sphere",
+      "status": "passed",
+      "seed": 2026
+    },
+    {
+      "algorithm": "ALO",
+      "benchmark": "Rastrigin",
+      "status": "passed",
+      "seed": 2026
+    },
+    {
+      "algorithm": "ALO",
+      "benchmark": "Rosenbrock",
+      "status": "passed",
+      "seed": 2026
+    }
+  ],
+  "scientific_scope_note": "Passing verifies declared optimum metadata and implementation contracts under this finite smoke protocol. It does not establish convergence quality, statistical superiority, external benchmark certification or scientific validity."
+}

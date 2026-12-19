@@ -1,0 +1,103 @@
+{
+  "schema": "morp.provenance",
+  "schema_version": "1.0",
+  "created_at_utc": "2026-12-10T16:06:09Z",
+  "project": {
+    "name": "MORP",
+    "author": "sia9r",
+    "version": "1.0.0",
+    "license": "Apache-2.0",
+    "repository_url": "https://github.com/sia9r/MORP"
+  },
+  "artifact": {
+    "type": "engineering_catalog_audit",
+    "file_count": 2,
+    "total_size_bytes": 15847,
+    "hash_algorithm": "SHA-256",
+    "merkle_algorithm": "MORP-MERKLE-SHA256-V1",
+    "merkle_root": "7ded0b642d0dd457ad63d561c5604975b501439486ef6e93e47a621eb4bfa66e",
+    "content_id": "sha256-merkle:7ded0b642d0dd457ad63d561c5604975b501439486ef6e93e47a621eb4bfa66e"
+  },
+  "context": {
+    "status": "passed",
+    "summary": {
+      "problem_count": 13,
+      "passed_problem_count": 13,
+      "failed_problem_count": 0,
+      "check_count": 40,
+      "passed_checks": 40,
+      "failed_checks": 0,
+      "reference_design_count": 9
+    },
+    "protocol": {
+      "builtin_only": true,
+      "tolerance": 1e-07,
+      "checks": [
+        "finite objective and constraint evaluation at repaired midpoint",
+        "deterministic repeated midpoint evaluation",
+        "feasibility of declared reference designs",
+        "objective agreement for declared best-known reference designs"
+      ],
+      "limitations": [
+        "does not prove global optimality for heuristic or literature reference points",
+        "does not certify every published variant, code standard or real-world operating condition",
+        "does not audit third-party engineering plugins",
+        "does not replace structural, electrical, thermal or process safety review"
+      ]
+    }
+  },
+  "source": {
+    "git_commit": null,
+    "python_version": "3.13.5",
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41"
+  },
+  "policy": {
+    "excluded_directories": [
+      ".git",
+      ".morp",
+      ".mypy_cache",
+      ".nox",
+      ".pytest_cache",
+      ".ruff_cache",
+      ".tox",
+      ".venv",
+      "__pycache__",
+      "build",
+      "dist",
+      "node_modules",
+      "results",
+      "results_reports",
+      "venv"
+    ],
+    "excluded_files": [
+      "job_status.json",
+      "provenance.json",
+      "provenance.sig.json"
+    ],
+    "excluded_patterns": [
+      "*private*.pem",
+      "*.key",
+      "*.p12",
+      ".env"
+    ],
+    "symlinks": "recorded-without-following-target"
+  },
+  "files": [
+    {
+      "path": "engineering_audit.json",
+      "file_id": "MORP-FILE-CE1B38A9C9800300",
+      "kind": "file",
+      "size_bytes": 11979,
+      "sha256": "fa82863d21547d9848e8c54ea9fe2156ca98a01c724a4ed5648f5073553c7b84",
+      "media_type": "application/json"
+    },
+    {
+      "path": "engineering_audit.md",
+      "file_id": "MORP-FILE-E",
+      "kind": "file",
+      "size_bytes": 3868,
+      "sha256": "7d31e2952d8f2305af1d5cc2e9b92deefb480c0a1f1e5bc0fe661134b9589ef0",
+      "media_type": "text/markdown"
+    }
+  ]
+}
