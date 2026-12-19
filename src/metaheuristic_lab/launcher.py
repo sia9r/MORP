@@ -202,65 +202,26 @@ def _ensure_frontend_dependencies(web_dir: Path) -> int:
 
 
 def _cec_provider_ready() -> bool:
-    """Return true only when the pinned OPFUNU-core provider is importable."""
-    try:
-        installed_version = importlib.metadata.version(CEC_PROVIDER_DISTRIBUTION)
-        importlib.import_module("opfunu")
-        return installed_version == CEC_PROVIDER_VERSION
-    except (ImportError, importlib.metadata.PackageNotFoundError):
-        return False
+    """Return whether the bundled OPFUNU-core source tree is present."""
+    vendor_root = PROJECT_ROOT / "vendor"
+    return (
+        (vendor_root / "opfunu" / "__init__.py").is_file()
+        and (vendor_root / "opfunu_core-2026.0.dist-info" / "METADATA").is_file()
+    )
 
 
 def _ensure_cec_provider(*, skip_install: bool = False) -> int:
-    """Offer the third-party GPL provider on first run; keep the MORP core independent."""
+    """Verify the bundled CEC provider; never download or prompt for it."""
     if _cec_provider_ready():
-        print(f"CEC provider ready: {CEC_PROVIDER_DISTRIBUTION} {CEC_PROVIDER_VERSION}.")
+        print("CEC suites ready: bundled OPFUNU-core 2026.0 (offline; no provider download required).")
         return 0
+    print(
+        "Bundled CEC provider files are missing. Restore the complete MORP archive; "
+        "MORP will not download benchmark packages during startup.",
+        file=sys.stderr,
+    )
+    return 2
 
-    if skip_install:
-        print("CEC provider installation skipped by command-line option.")
-        return 0
-
-    print("\nMORP can enable its CEC benchmark catalog by installing OPFUNU-core.")
-    print(f"  Package: {CEC_PROVIDER_DISTRIBUTION}=={CEC_PROVIDER_VERSION}")
-    print("  Source:  https://pypi.org/project/opfunu-core/")
-    print("  License: GPL-3.0-only (third-party; not bundled in the MORP source archive)")
-    print("  Coverage: provider-documented CEC years 2005, 2008, 2010, 2013, 2014, 2015, 2017, 2019, 2020, 2021 and 2022.")
-    print("  MORP currently adapts compatible continuous, single-objective functions; this is not every CEC track.")
-
-    if not sys.stdin.isatty():
-        print("CEC provider not installed because this launch has no interactive terminal.")
-        print("Run MORP again from its launcher to approve the one-time provider installation.")
-        return 0
-
-    try:
-        answer = input("Install the CEC provider now? [Y/n]: ").strip().casefold()
-    except EOFError:
-        answer = "n"
-    if answer in {"n", "no"}:
-        print("CEC provider installation declined. MORP will start without provider-backed CEC functions.")
-        return 0
-
-    print("Installing the CEC provider into MORP's isolated Python environment...")
-    try:
-        completed = subprocess.run(
-            [sys.executable, "-m", "pip", "install", "-e", ".[cec]"],
-            cwd=PROJECT_ROOT,
-            check=False,
-        )
-    except OSError as exc:
-        print(f"Could not run the CEC provider installation: {exc}", file=sys.stderr)
-        print("MORP will continue without provider-backed CEC functions.", file=sys.stderr)
-        return 0
-
-    if completed.returncode != 0:
-        print("CEC provider installation failed. MORP will continue; provider-backed CEC functions remain unavailable.", file=sys.stderr)
-        return 0
-    if not _cec_provider_ready():
-        print("The CEC provider package was installed but could not be imported or its version did not match. MORP will continue without it.", file=sys.stderr)
-        return 0
-    print("CEC provider installed and verified.")
-    return 0
 
 def _wait_for_url(url: str, process: subprocess.Popen, timeout: float = 45.0) -> bool:
     deadline = time.monotonic() + timeout

@@ -27,6 +27,7 @@ from metaheuristic_lab.metadata import (
     filter_records,
     tag_catalog,
 )
+from metaheuristic_lab.benchmarks.pysoa_cec import load_pysoa_cec2019_official
 from metaheuristic_lab.benchmarks.registry import (
     get_benchmark_registry,
     get_benchmark_suite_status,
@@ -39,6 +40,7 @@ from metaheuristic_lab.benchmarks.opfunu_provider import (
 )
 from metaheuristic_lab.experiments.batch import run_experiment_suite
 from metaheuristic_lab.experiments.jobs import ExperimentJobManager
+from metaheuristic_lab.experiments.operations import ResearchOperations
 from metaheuristic_lab.experiments.planner import build_experiment_plan, normalize_dimensions
 from metaheuristic_lab.experiments.presets import ExperimentPresetStore
 from metaheuristic_lab.statistics.nonparametric import wilcoxon_paired, friedman_test, holm_adjust
@@ -56,8 +58,9 @@ from metaheuristic_lab.algorithm_studio import (AlgorithmProjectStore, OPERATORS
     validate_algorithm_source, generate_composed_algorithm)
 
 ROOT = Path(__file__).resolve().parents[2]
-app = FastAPI(title="MORP API", version="1.1.0")
+app = FastAPI(title="MORP API", version="1.7.0")
 job_manager = ExperimentJobManager(ROOT)
+research_ops = ResearchOperations(ROOT, job_manager)
 profile_store = AlgorithmProfileStore(ROOT)
 preset_store = ExperimentPresetStore(ROOT)
 plugin_manager = PluginManager(ROOT)
@@ -299,13 +302,15 @@ def _benchmark_api_records(
     dimension: int,
     cec_years: list[int] | None = None,
     *,
-    include_cec: bool = True,
+    include_cec: bool = False,
+    include_pysoa_classical: bool = False,
 ) -> list[dict[str, Any]]:
     selected_years = tuple(cec_years) if cec_years else None
     registry = get_benchmark_registry(
         dimension,
         cec_years=selected_years,
-        include_opfunu=include_cec,
+        include_opfunu=(include_cec or bool(selected_years)),
+        include_pysoa_classical=include_pysoa_classical,
     )
     return [benchmark_record(problem) for problem in registry.values()]
 
@@ -499,7 +504,8 @@ def convert_matlab_to_python(req: MatlabConvertRequest):
 def benchmarks(
     dimension: int = Query(default=30, ge=2, le=10000),
     cec_year: list[int] | None = Query(default=None),
-    include_cec: bool = True,
+    include_cec: bool = False,
+    include_pysoa_classical: bool = False,
     q: str | None = None,
     tag: list[str] = Query(default=[]),
     tag_match: Literal["any", "all"] = "any",
@@ -519,7 +525,8 @@ def benchmarks(
                 f"unsupported CEC years: {unsupported}; supported years are {list(SUPPORTED_CEC_YEARS)}",
             )
     records = _benchmark_api_records(
-        dimension, selected_years, include_cec=include_cec
+        dimension, selected_years, include_cec=include_cec,
+        include_pysoa_classical=include_pysoa_classical,
     )
     try:
         records = filter_records(
@@ -630,13 +637,32 @@ def cec_catalog(
     functions: list[dict[str, Any]] = []
     diagnostics: list[dict[str, Any]] = []
     if selected_years:
-        loaded, diagnostics = load_opfunu_cec_benchmarks(
-            dimension, years=selected_years
-        )
-        functions = [
-            benchmark_record(problem)
-            for problem in loaded.values()
-        ]
+        # CEC-2019 100-Digit Challenge is not a same-dimension suite:
+        # F1/F2/F3 use D=9/16/18 and F4-F10 use D=10. Load it through
+        # MORP's official per-function adapter; all other years use OPFUNU's
+        # requested-dimension discovery.
+        generic_years = tuple(value for value in selected_years if value != 2019)
+        if generic_years:
+            loaded, generic_diagnostics = load_opfunu_cec_benchmarks(
+                dimension, years=generic_years
+            )
+            functions.extend(benchmark_record(problem) for problem in loaded.values())
+            diagnostics.extend(generic_diagnostics)
+        if 2019 in selected_years:
+            cec2019, cec2019_diagnostic = load_pysoa_cec2019_official()
+            functions.extend(benchmark_record(problem) for problem in cec2019.values())
+            cec2019_diagnostic = dict(cec2019_diagnostic)
+            cec2019_diagnostic.setdefault("function_count", int(cec2019_diagnostic.get("loaded_count", len(cec2019))))
+            cec2019_diagnostic.setdefault("discovered_count", int(cec2019_diagnostic.get("expected_count", 10)))
+            cec2019_diagnostic.setdefault(
+                "skipped_count",
+                max(0, int(cec2019_diagnostic.get("expected_count", 10)) - len(cec2019)),
+            )
+            cec2019_diagnostic.setdefault(
+                "message",
+                f"{len(cec2019)} of {int(cec2019_diagnostic.get('expected_count', 10))} official CEC 2019 functions loaded at their prescribed dimensions.",
+            )
+            diagnostics.append(cec2019_diagnostic)
     tracks = sorted({
         str(item["track"])
         for item in functions
@@ -690,7 +716,7 @@ def cec_catalog(
 def plugins():
     """List installed MORP entry-point plugins and their local activation state."""
     algorithm_registry = get_algorithm_registry()
-    get_benchmark_registry(30)
+    get_benchmark_registry(30, include_opfunu=False)
     engineering_registry = get_engineering_registry()
     return {
         "plugins": plugin_manager.list_plugins(),
@@ -732,6 +758,7 @@ def benchmark_surface(
     name: str,
     dimension: int = Query(default=30, ge=2, le=10000),
     resolution: int = Query(default=31, ge=11, le=61),
+    include_pysoa_classical: bool = False,
 ):
     """Return a 2D slice of an executable D-dimensional benchmark.
 
@@ -739,7 +766,7 @@ def benchmark_surface(
     fixed at the declared reference vector when available, otherwise at the
     bounds midpoint. The fallback is not represented as a global optimum.
     """
-    registry = get_benchmark_registry(dimension)
+    registry = get_benchmark_registry(dimension, include_opfunu=True, include_pysoa_classical=include_pysoa_classical)
     if name not in registry:
         raise HTTPException(404, f"Unknown benchmark: {name}")
 
@@ -801,8 +828,8 @@ def benchmark_surface(
 
 
 @app.post("/api/v1/benchmarks/{name}/evaluate")
-def evaluate(name: str, req: EvalRequest):
-    registry = get_benchmark_registry(req.dimension)
+def evaluate(name: str, req: EvalRequest, include_pysoa_classical: bool = False):
+    registry = get_benchmark_registry(req.dimension, include_opfunu=True, include_pysoa_classical=include_pysoa_classical)
     if name not in registry:
         raise HTTPException(404, "Unknown benchmark")
     try:
@@ -1321,7 +1348,7 @@ def create_pso_ablation_job(req: AblationRequest):
     if req.inertia_end > req.inertia_start:
         raise HTTPException(422, "inertia_end must be <= inertia_start")
 
-    known_benchmarks = set(get_benchmark_registry(req.dimension))
+    known_benchmarks = set(get_benchmark_registry(req.dimension, include_opfunu=True, include_pysoa_classical=True))
     unknown = sorted(set(req.benchmarks) - known_benchmarks)
     if unknown:
         raise HTTPException(422, f"unknown benchmarks: {', '.join(unknown)}")
@@ -1486,6 +1513,96 @@ def download_experiment_file(job_id: str, filename: str):
     if path is None:
         raise HTTPException(404, "Experiment output file not found or job is not complete")
     return FileResponse(path, filename=filename)
+
+
+
+@app.post("/api/v1/operations/preflight")
+def research_preflight(req: ExperimentRequest):
+    configurations = _validate_experiment_request(req)
+    plan = _experiment_plan_for_request(req, configurations)
+    return research_ops.preflight(req.model_dump(), plan)
+
+
+@app.post("/api/v1/operations/queue")
+def enqueue_experiment(req: ExperimentRequest):
+    configurations = _validate_experiment_request(req)
+    plan = _experiment_plan_for_request(req, configurations)
+    result = research_ops.preflight(req.model_dump(), plan)
+    if not result["can_launch"]:
+        raise HTTPException(422, {"message": "Scientific preflight blocked this experiment", "preflight": result})
+    config = req.model_dump()
+    config["algorithm_configurations"] = configurations
+    return research_ops.enqueue(config)
+
+
+@app.get("/api/v1/operations/queue")
+def get_experiment_queue():
+    return research_ops.queue_status()
+
+
+@app.post("/api/v1/operations/queue/{queue_id}/cancel")
+def cancel_queued_experiment(queue_id: str):
+    try:
+        return research_ops.cancel_queue_item(queue_id)
+    except KeyError as exc:
+        raise HTTPException(404, "Queue item not found") from exc
+    except ValueError as exc:
+        raise HTTPException(409, str(exc)) from exc
+
+
+@app.post("/api/v1/operations/queue/{queue_id}/restart")
+def restart_interrupted_experiment(queue_id: str):
+    try:
+        return research_ops.restart_interrupted(queue_id)
+    except KeyError as exc:
+        raise HTTPException(404, "Queue item not found") from exc
+    except ValueError as exc:
+        raise HTTPException(409, str(exc)) from exc
+
+
+@app.get("/api/v1/operations/notifications")
+def get_operation_notifications(limit: int = Query(default=100, ge=1, le=500)):
+    return research_ops.notifications(limit)
+
+
+@app.get("/api/v1/operations/resources")
+def get_resource_telemetry():
+    return research_ops.resource_monitor()
+
+
+@app.get("/api/v1/operations/algorithm-validation")
+def get_algorithm_validation_inventory():
+    return research_ops.validation_inventory()
+
+
+@app.get("/api/v1/operations/jobs/{job_id}/reproducibility")
+def download_reproducibility_package(job_id: str):
+    try:
+        package = research_ops.reproducibility_zip(job_id)
+    except ValueError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    return FileResponse(package, filename=package.name, media_type="application/zip")
+
+
+@app.get("/api/v1/operations/jobs/{job_id}/convergence")
+def get_advanced_convergence(job_id: str):
+    state = job_manager.get(job_id)
+    if state is None:
+        raise HTTPException(404, "Experiment job not found")
+    if state.get("status") != "completed":
+        raise HTTPException(409, "Convergence analysis is available after completion")
+    output_dir = Path(state["output_dir"]).resolve()
+    if not output_dir.is_relative_to(job_manager.results_root.resolve()):
+        raise HTTPException(400, "Experiment output path is outside results")
+    try:
+        result = analyze_experiment_directory(output_dir)
+        result["analysis_contract"] = {
+            "available": ["best", "mean", "median", "quartiles", "diversity_when_recorded"],
+            "note": "Diversity is only reported when the run output records it; it is not reconstructed from fitness values."
+        }
+        return result
+    except (ValueError, OSError, json.JSONDecodeError) as exc:
+        raise HTTPException(422, str(exc)) from exc
 
 
 @app.get("/api/v1/reports/jobs")

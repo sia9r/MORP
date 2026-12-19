@@ -78,15 +78,26 @@ def build_experiment_plan(
     configurations = algorithm_configurations or {}
     algorithms = get_algorithm_registry()
     benchmark_registries = {
-        value: get_benchmark_registry(value) for value in selected_dimensions
+        value: get_benchmark_registry(value, include_opfunu=True) for value in selected_dimensions
     }
 
     cells: list[dict[str, Any]] = []
     issues: list[dict[str, Any]] = []
+    fixed_problem_cells_seen: set[tuple[str, int]] = set()
     for selected_dimension in selected_dimensions:
         registry = benchmark_registries[selected_dimension]
         for benchmark_name in benchmark_names:
             problem = registry.get(benchmark_name)
+            effective_dimension = (
+                int(problem.dimension)
+                if problem is not None and problem.metadata.get("dimension_fixed")
+                else selected_dimension
+            )
+            if problem is not None and problem.metadata.get("dimension_fixed"):
+                fixed_key = (benchmark_name, effective_dimension)
+                if fixed_key in fixed_problem_cells_seen:
+                    continue
+                fixed_problem_cells_seen.add(fixed_key)
             for algorithm_name in algorithm_names:
                 configuration = configurations.get(algorithm_name) or {}
                 base_algorithm = str(configuration.get("base_algorithm", algorithm_name))
@@ -154,7 +165,7 @@ def build_experiment_plan(
                     "suite": (
                         str(problem.metadata.get("suite", problem.family)) if problem is not None else None
                     ),
-                    "dimension": selected_dimension,
+                    "dimension": effective_dimension,
                     "runs": int(runs),
                     "status": "incompatible" if reasons else "ready",
                     "reasons": reasons,

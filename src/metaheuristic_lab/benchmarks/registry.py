@@ -9,6 +9,8 @@ from importlib.metadata import entry_points
 from typing import Any
 
 from metaheuristic_lab.benchmarks.classical import classical_benchmarks
+from metaheuristic_lab.benchmarks.pysoa_classical import pysoa_classical_benchmarks
+from metaheuristic_lab.benchmarks.pysoa_cec import load_pysoa_cec2019_official
 from metaheuristic_lab.benchmarks.opfunu_provider import (
     SUPPORTED_CEC_YEARS,
     cec_provider_info,
@@ -30,8 +32,9 @@ def get_benchmark_registry(
     dimension: int = 30,
     *,
     discover_plugins: bool = True,
-    include_opfunu: bool = True,
+    include_opfunu: bool = False,
     cec_years: tuple[int, ...] | None = None,
+    include_pysoa_classical: bool = False,
 ) -> dict[str, ContinuousProblem]:
     """Return built-in, selected optional-provider and third-party plugin benchmarks.
 
@@ -41,6 +44,8 @@ def get_benchmark_registry(
     global _LAST_BENCHMARK_PLUGIN_DIAGNOSTICS
     _LAST_BENCHMARK_PLUGIN_DIAGNOSTICS = []
     registry = classical_benchmarks(dimension)
+    if include_pysoa_classical:
+        registry.update(pysoa_classical_benchmarks())
 
     if cec_years is not None:
         requested_years = tuple(dict.fromkeys(int(year) for year in cec_years))
@@ -111,10 +116,19 @@ def get_benchmark_registry(
                 continue
 
     if include_opfunu and opfunu_available() and requested_years:
-        external, _ = load_opfunu_cec_benchmarks(dimension, years=requested_years)
-        for name, problem in external.items():
-            if name not in registry:
-                registry[name] = problem
+        # CEC-2019 100-Digit Challenge has per-function dimensions (9, 16, 18, 10...),
+        # so it must not be forced through the single-dimension generic adapter.
+        generic_years = tuple(year for year in requested_years if year != 2019)
+        if generic_years:
+            external, _ = load_opfunu_cec_benchmarks(dimension, years=generic_years)
+            for name, problem in external.items():
+                if name not in registry:
+                    registry[name] = problem
+        if 2019 in requested_years:
+            cec2019, _ = load_pysoa_cec2019_official()
+            for name, problem in cec2019.items():
+                if name not in registry:
+                    registry[name] = problem
 
     return registry
 
@@ -140,7 +154,7 @@ def get_benchmark_suite_status(
         raise ValueError(f"unsupported CEC provider years: {unsupported}")
 
     base_registry = get_benchmark_registry(
-        dimension, include_opfunu=False, cec_years=(), discover_plugins=True
+        dimension, include_opfunu=False, cec_years=(), discover_plugins=True, include_pysoa_classical=True
     )
     classical_count = sum(
         1 for problem in base_registry.values()
@@ -183,7 +197,7 @@ def get_benchmark_suite_status(
             "license_note": str(details.get(
                 "provider_license", "Declared by the plugin package; verify before redistribution"
             )),
-            "source": "plugin",
+            "source": "builtin" if suite_id == "pysoa-classical-23" else "plugin",
         })
         group["function_count"] += 1
 
@@ -193,7 +207,13 @@ def get_benchmark_suite_status(
     diagnostic_by_name: dict[str, dict[str, Any]] = {}
     provider_incompatible = False
     if provider_info["available"] and requested_years:
-        _, diagnostics = load_opfunu_cec_benchmarks(dimension, years=requested_years)
+        generic_years = tuple(year for year in requested_years if year != 2019)
+        diagnostics = []
+        if generic_years:
+            _, diagnostics = load_opfunu_cec_benchmarks(dimension, years=generic_years)
+        if 2019 in requested_years:
+            _, cec2019_diagnostic = load_pysoa_cec2019_official()
+            diagnostics.append(cec2019_diagnostic)
         diagnostic_by_name = {item["suite"]: item for item in diagnostics}
         provider_incompatible = any(item.get("status") == "incompatible" for item in diagnostics)
 
@@ -216,11 +236,30 @@ def get_benchmark_suite_status(
             "function_count": int(diagnostic.get("function_count", 0)),
             "discovered_count": int(diagnostic.get("discovered_count", 0)),
             "skipped_count": int(diagnostic.get("skipped_count", 0)),
-            "dimension": dimension,
-            "provider": str(provider_info["distribution"]),
+            "dimension": (
+                "per-function (9, 16, 18, 10×7)" if year == 2019
+                else "official dimensions: 10, 20" if year == 2022
+                else dimension
+            ),
+            "dimension_options": (
+                [9, 16, 18, 10] if year == 2019 else
+                [100] if year == 2010 else
+                [10, 20] if year in {2021, 2022} else
+                None
+            ),
+            "dimension_note": (
+                "CEC 2019 100-Digit Challenge uses fixed per-function dimensions: F1=9, F2=16, F3=18, F4-F10=10."
+                if year == 2019 else
+                "CEC 2010 full 20-function set requires D=100 in the bundled provider; smaller dimensions load only a subset."
+                if year == 2010 else
+                "Bundled OPFUNU-core exposes F1-F29; the final official suite excludes F2 and includes F30. F30 is absent, so coverage is partial."
+                if year == 2017 else
+                "CEC 2021 and CEC 2022 standard supported dimensions are D=10 and D=20."
+                if year in {2021, 2022} else None
+            ),
+            "provider": "Bundled OPFUNU-core",
             "provider_version": str(provider_info["version"]),
-            "license_note": "The optional OPFUNU-compatible provider is GPL-3.0 and is not bundled with MORP.",
-            "install_hint": 'Install the optional provider with `pip install "morp[cec]"`; review GPL-3.0 obligations before redistributing an integrated environment.',
+            "license_note": "Bundled OPFUNU-core 2026.0 component · GPL-3.0-only; see vendor license.",
             "validation_level": "provider metadata check; not independent CEC technical-report certification",
             "source": "third-party",
         })

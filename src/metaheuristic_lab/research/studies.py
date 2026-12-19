@@ -402,7 +402,7 @@ def run_research_study(
     if algorithm_name not in algorithm_registry.names():
         raise ValueError(f"unknown algorithm: {algorithm_name}")
     factory = algorithm_registry.factory(algorithm_name)
-    benchmark_registry = get_benchmark_registry(int(normalized["dimension"]))
+    benchmark_registry = get_benchmark_registry(int(normalized["dimension"]), include_opfunu=True)
     benchmark_name = str(normalized["benchmark"])
     if benchmark_name not in benchmark_registry:
         raise ValueError(f"unknown benchmark: {benchmark_name}")

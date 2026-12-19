@@ -32,8 +32,16 @@ def wilcoxon_paired(
     a: list[float] | np.ndarray,
     b: list[float] | np.ndarray,
     alternative: str = "two-sided",
-) -> dict[str, float | int]:
-    """Paired Wilcoxon signed-rank test with signed rank-biserial effect size."""
+) -> dict[str, float | int | str]:
+    """Paired Wilcoxon signed-rank test with transparent zero handling and effect size.
+
+    Differences are defined as A - B. Positive rank-biserial values therefore
+    indicate that A tends to have larger (worse for minimization) objective values.
+    Exact zero differences are excluded from signed ranks, matching SciPy's
+    default ``zero_method='wilcox'`` behaviour, but remain part of the paired n.
+    """
+    if alternative not in {"two-sided", "greater", "less"}:
+        raise ValueError("alternative must be 'two-sided', 'greater' or 'less'")
     x = np.asarray(a, dtype=float)
     y = np.asarray(b, dtype=float)
     if x.ndim != 1 or x.shape != y.shape or x.size < 2:
@@ -43,28 +51,49 @@ def wilcoxon_paired(
 
     differences = x - y
     nonzero = differences != 0
-    if not np.any(nonzero):
+    nonzero_differences = differences[nonzero]
+    n_nonzero = int(nonzero_differences.size)
+    n_zero = int(x.size - n_nonzero)
+    if n_nonzero == 0:
         return {
             "n": int(x.size),
+            "n_nonzero": 0,
+            "n_zero": n_zero,
             "statistic": 0.0,
             "p_value": 1.0,
             "rank_biserial": 0.0,
+            "rank_sum_positive": 0.0,
+            "rank_sum_negative": 0.0,
+            "alternative": alternative,
+            "zero_method": "wilcox",
         }
 
-    ranks = rankdata(np.abs(differences[nonzero]))
-    positive = float(ranks[differences[nonzero] > 0].sum())
-    negative = float(ranks[differences[nonzero] < 0].sum())
-    result = wilcoxon(x, y, alternative=alternative, method="auto")
+    ranks = rankdata(np.abs(nonzero_differences), method="average")
+    positive = float(ranks[nonzero_differences > 0].sum())
+    negative = float(ranks[nonzero_differences < 0].sum())
+    result = wilcoxon(
+        x, y, alternative=alternative, method="auto", zero_method="wilcox"
+    )
     return {
         "n": int(x.size),
+        "n_nonzero": n_nonzero,
+        "n_zero": n_zero,
         "statistic": float(result.statistic),
         "p_value": float(result.pvalue),
         "rank_biserial": (positive - negative) / (positive + negative),
+        "rank_sum_positive": positive,
+        "rank_sum_negative": negative,
+        "alternative": alternative,
+        "zero_method": "wilcox",
     }
 
 
 def friedman_test(*samples: list[float] | np.ndarray) -> dict[str, float | int]:
-    """Friedman test for three or more related treatments across common blocks."""
+    """Friedman test for three or more related treatments across common blocks.
+
+    Kendall's W is reported as the omnibus effect size: chi-square divided by
+    n_blocks * (n_treatments - 1). The statistic uses SciPy's tie correction.
+    """
     arrays = [np.asarray(sample, dtype=float) for sample in samples]
     if len(arrays) < 3 or any(array.ndim != 1 for array in arrays):
         raise ValueError("Friedman requires 3+ 1-D related samples")
@@ -74,9 +103,15 @@ def friedman_test(*samples: list[float] | np.ndarray) -> dict[str, float | int]:
         raise ValueError("finite data required")
 
     result = friedmanchisquare(*arrays)
+    statistic = float(result.statistic)
+    n_blocks = int(arrays[0].size)
+    n_treatments = len(arrays)
+    kendall_w = statistic / (n_blocks * (n_treatments - 1))
     return {
-        "n_blocks": int(arrays[0].size),
-        "n_treatments": len(arrays),
-        "statistic": float(result.statistic),
+        "n_blocks": n_blocks,
+        "n_treatments": n_treatments,
+        "degrees_of_freedom": n_treatments - 1,
+        "statistic": statistic,
         "p_value": float(result.pvalue),
+        "kendall_w": float(np.clip(kendall_w, 0.0, 1.0)),
     }

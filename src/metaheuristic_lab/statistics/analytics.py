@@ -103,18 +103,20 @@ def _build_report(payload: dict[str, Any]) -> str:
         "",
         "## Friedman tests",
         "",
-        "| Benchmark | Treatments | Blocks | Statistic | p-value |",
-        "|---|---:|---:|---:|---:|",
+        "| Benchmark | Treatments | Blocks | Statistic | Kendall W | p-value |",
+        "|---|---:|---:|---:|---:|---:|",
     ])
     if payload["friedman"]:
         for item in payload["friedman"]:
             statistic = "—" if item["statistic"] is None else f"{item['statistic']:.5g}"
             p_value = "—" if item["p_value"] is None else f"{item['p_value']:.5g}"
+            kendall_w = "—" if item.get("kendall_w") is None else f"{item['kendall_w']:.4f}"
             lines.append(
-                f"| {item['benchmark']} | {item['n_treatments']} | {item['n_blocks']} | {statistic} | {p_value} |"
+                f"| {item['benchmark']} | {item['n_treatments']} | {item['n_blocks']} | "
+                f"{statistic} | {kendall_w} | {p_value} |"
             )
     else:
-        lines.append("| No eligible benchmark | — | — | — | — |")
+        lines.append("| No eligible benchmark | — | — | — | — | — |")
 
     lines.extend([
         "",
@@ -122,8 +124,8 @@ def _build_report(payload: dict[str, Any]) -> str:
         "",
         "Difference is first algorithm minus second algorithm. Since this is minimization, a positive difference favours the second algorithm. Positive rank-biserial effect size has the same direction.",
         "",
-        "| Benchmark | First | Second | Paired n | p-value | Holm p | Rank-biserial | Hedges gz | 95% CI (A−B) |",
-        "|---|---|---|---:|---:|---:|---:|---:|---:|",
+        "| Benchmark | First | Second | Paired n | Nonzero n | p-value | Holm p | Rank-biserial | Hedges gz | 95% CI (A−B) |",
+        "|---|---|---|---:|---:|---:|---:|---:|---:|---:|",
     ])
     if payload["pairwise"]:
         for item in payload["pairwise"]:
@@ -133,11 +135,12 @@ def _build_report(payload: dict[str, Any]) -> str:
             ci_text = f"[{fmt(ci.get('lower'))}, {fmt(ci.get('upper'))}]"
             lines.append(
                 f"| {item['benchmark']} | {item['algorithm_a']} | {item['algorithm_b']} | "
-                f"{item['n']} | {fmt(item['p_value'])} | {fmt(item['p_value_holm'])} | "
-                f"{fmt(item['rank_biserial'])} | {fmt(item.get('hedges_gz'))} | {ci_text} |"
+                f"{item['n']} | {item.get('n_nonzero', item['n'])} | {fmt(item['p_value'])} | "
+                f"{fmt(item['p_value_holm'])} | {fmt(item['rank_biserial'])} | "
+                f"{fmt(item.get('hedges_gz'))} | {ci_text} |"
             )
     else:
-        lines.append("| No eligible paired comparisons | — | — | — | — | — | — | — | — |")
+        lines.append("| No eligible paired comparisons | — | — | — | — | — | — | — | — | — |")
 
     if payload.get("study_type") == "pso_component_ablation":
         design = payload.get("experiment_metadata", {})
@@ -168,6 +171,7 @@ def _build_report(payload: dict[str, Any]) -> str:
         "- These tests are run separately within each benchmark; they do not justify pooling heterogeneous objective scales.",
         "- Paired tests use only seeds present for both algorithms. Friedman uses seeds common to every algorithm in that benchmark.",
         "- Holm adjustment is applied to the pairwise Wilcoxon comparisons within each benchmark.",
+        "- Friedman Kendall's W is reported as an omnibus effect size; Wilcoxon nonzero n excludes exact paired ties.",
         "- Statistical significance does not establish practical importance or algorithmic superiority beyond this protocol.",
         "- Population diversity measures spread in normalized decision space; it is not a measure of solution quality.",
         "- Inspect raw per-run data and the archived experiment configuration before making research claims.",
@@ -305,6 +309,8 @@ def analyze_experiment_directory(directory: str | Path) -> dict[str, Any]:
                     "n_treatments": len(algorithms),
                     "n_blocks": len(common_seeds),
                     "statistic": test.get("statistic") if test else None,
+                    "degrees_of_freedom": test.get("degrees_of_freedom") if test else None,
+                    "kendall_w": test.get("kendall_w") if test else None,
                     "p_value": test.get("p_value") if test else None,
                     "note": None if test else "Friedman statistic was undefined for these data.",
                 })
@@ -315,6 +321,8 @@ def analyze_experiment_directory(directory: str | Path) -> dict[str, Any]:
                     "n_treatments": len(algorithms),
                     "n_blocks": len(common_seeds),
                     "statistic": None,
+                    "degrees_of_freedom": len(algorithms) - 1,
+                    "kendall_w": None,
                     "p_value": None,
                     "note": "At least two common paired seeds are required.",
                 })
@@ -340,6 +348,8 @@ def analyze_experiment_directory(directory: str | Path) -> dict[str, Any]:
                 "algorithm_b_id": algorithm_b,
                 "algorithm_b": algorithm_names[algorithm_b],
                 "n": len(common_seeds),
+                "n_nonzero": test.get("n_nonzero") if test else None,
+                "n_zero": test.get("n_zero") if test else None,
                 "mean_difference_a_minus_b": mean(a - b for a, b in zip(sample_a, sample_b, strict=True)),
                 "median_difference_a_minus_b": median(a - b for a, b in zip(sample_a, sample_b, strict=True)),
                 "statistic": test.get("statistic") if test else None,

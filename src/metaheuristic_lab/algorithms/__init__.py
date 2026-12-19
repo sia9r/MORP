@@ -11,6 +11,16 @@ from metaheuristic_lab.algorithms.particle_swarm import ParticleSwarmOptimizatio
 from metaheuristic_lab.algorithms.random_search import RandomSearch
 from metaheuristic_lab.algorithms.simulated_annealing import SimulatedAnnealing
 from metaheuristic_lab.algorithms.whale_optimization import WhaleOptimizationAlgorithm
+from metaheuristic_lab.algorithms.reference_baselines import (
+    HolisticSwarmOptimization,
+    BirdsOfPreyBasedOptimization,
+    DwarfMongooseOptimizationAlgorithm,
+    SnakeOptimizer,
+)
+from metaheuristic_lab.algorithms.reference_baselines_batch02 import (
+    HippopotamusOptimization, MantisSearchAlgorithm, PelicanOptimizationAlgorithm,
+    GyroFireworksAlgorithm, KirchhoffsLawAlgorithm,
+)
 from metaheuristic_lab.algorithms.registry import AlgorithmRegistry, get_algorithm_registry
 
 __all__ = [
@@ -23,5 +33,21 @@ __all__ = [
     "RandomSearch",
     "SimulatedAnnealing",
     "WhaleOptimizationAlgorithm",
+    "HolisticSwarmOptimization",
+    "BirdsOfPreyBasedOptimization",
+    "DwarfMongooseOptimizationAlgorithm",
+    "SnakeOptimizer",
+    "HippopotamusOptimization",
+    "MantisSearchAlgorithm",
+    "PelicanOptimizationAlgorithm",
+    "GyroFireworksAlgorithm",
+    "KirchhoffsLawAlgorithm",
     "get_algorithm_registry",
+    "TransitSearch", "CoronavirusDiseaseOptimizationAlgorithm", "ExponentialSimplifiedCMAES", "PySOA",
 ]
+
+from metaheuristic_lab.algorithms.reference_baselines_batch03 import (
+    TransitSearch, CoronavirusDiseaseOptimizationAlgorithm, ExponentialSimplifiedCMAES,
+)
+
+from metaheuristic_lab.algorithms.pysoa import PySOA

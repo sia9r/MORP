@@ -17,6 +17,7 @@ from threading import Lock
 
 from metaheuristic_lab.algorithms.registry import get_algorithm_registry
 from metaheuristic_lab.benchmarks.registry import get_benchmark_registry
+from metaheuristic_lab.benchmarks.pysoa_classical import pysoa_classical_benchmarks
 from metaheuristic_lab.provenance import read_project_metadata, write_manifest
 from metaheuristic_lab.experiments.planner import normalize_dimensions
 
@@ -96,7 +97,7 @@ def run_experiment_suite(
 
     algorithm_registry = get_algorithm_registry()
     benchmark_registries = {
-        value: get_benchmark_registry(value) for value in selected_dimensions
+        value: get_benchmark_registry(value, include_opfunu=True, include_pysoa_classical=True) for value in selected_dimensions
     }
     algorithm_configurations = algorithm_configurations or {}
     available_algorithms = set(algorithm_registry.names()) | set(algorithm_configurations)
@@ -110,22 +111,43 @@ def run_experiment_suite(
                 f"unknown benchmarks at D={selected_dimension}: {', '.join(unknown_benchmarks)}"
             )
 
+    # Fixed-dimensional paper functions (e.g. PySOA F14-F23) are executed
+    # once at their declared dimension, not duplicated for each selected CEC D.
+    benchmark_cells: list[tuple[int, str, Any, int]] = []
+    fixed_seen: set[str] = set()
+    for selected_dimension in selected_dimensions:
+        benchmark_registry = benchmark_registries[selected_dimension]
+        for benchmark_name in benchmark_names:
+            problem = benchmark_registry[benchmark_name]
+            is_fixed = bool(problem.metadata.get("dimension_fixed", False))
+            if is_fixed and benchmark_name in fixed_seen:
+                continue
+            if is_fixed:
+                fixed_seen.add(benchmark_name)
+            benchmark_cells.append((
+                selected_dimension, benchmark_name, problem,
+                int(problem.dimension if is_fixed else selected_dimension),
+            ))
+
+    effective_runs = len(algorithm_names) * len(benchmark_cells) * runs
+    if effective_runs > 10000:
+        raise ValueError("experiment exceeds the 10,000-run safety limit")
+    if effective_runs * int(max_evals) > 100_000_000:
+        raise ValueError("experiment exceeds the 100,000,000 aggregate-NFE safety limit")
+
     destination = Path(output_dir)
     destination.mkdir(parents=True, exist_ok=True)
 
     run_rows: list[dict[str, Any]] = []
     convergence_rows: list[dict[str, Any]] = []
-    total = len(algorithm_names) * len(benchmark_names) * len(selected_dimensions) * runs
+    total = effective_runs
     completed_state = {"count": 0}
     progress_lock = Lock()
     tasks: list[dict[str, Any]] = []
     task_index = 0
 
-    for selected_dimension in selected_dimensions:
-        benchmark_registry = benchmark_registries[selected_dimension]
-        for benchmark_name in benchmark_names:
-            problem = benchmark_registry[benchmark_name]
-            for algorithm_name in algorithm_names:
+    for selected_dimension, benchmark_name, problem, actual_dimension in benchmark_cells:
+        for algorithm_name in algorithm_names:
                 profile = algorithm_configurations.get(algorithm_name)
                 if profile:
                     base_algorithm = str(profile["base_algorithm"])
@@ -147,11 +169,19 @@ def run_experiment_suite(
                     raise ValueError(f"unknown base algorithm for {algorithm_name}: {base_algorithm}")
 
                 for run_index in range(runs):
+                    run_problem = problem
+                    if problem.metadata.get("noise_model") == "stochastic":
+                        # Reinitialize the noisy objective per run and reuse the same
+                        # noise stream for each algorithm at the same run index (CRN).
+                        run_problem = pysoa_classical_benchmarks(
+                            noise_seed=int(base_seed + run_index)
+                        )[benchmark_name]
                     tasks.append({
                         "task_index": task_index,
-                        "problem": problem,
+                        "problem": run_problem,
                         "benchmark_name": benchmark_name,
-                        "dimension": selected_dimension,
+                        "dimension": actual_dimension,
+                        "selected_dimension": selected_dimension,
                         "algorithm_name": algorithm_name,
                         "algorithm_label": algorithm_label,
                         "base_algorithm": base_algorithm,

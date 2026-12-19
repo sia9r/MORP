@@ -25,13 +25,18 @@ class WhaleOptimizationAlgorithm(OptimizationAlgorithm):
     family = "swarm"
     description = "Whale Optimization Algorithm with encircling, search and spiral bubble-net phases."
 
-    def __init__(self, population_size: int = 30, spiral_constant: float = 1.0) -> None:
+    def __init__(self, population_size: int = 30, spiral_constant: float = 1.0,
+                 a2_start: float = -1.0, a2_end: float = -2.0) -> None:
         if population_size < 2:
             raise ValueError("population_size must be >= 2 for WOA")
         if not np.isfinite(spiral_constant) or spiral_constant <= 0:
             raise ValueError("spiral_constant must be finite and > 0")
+        if not np.isfinite(a2_start) or not np.isfinite(a2_end) or a2_end > a2_start:
+            raise ValueError("WOA a2 schedule must be finite and non-increasing")
         self.population_size = int(population_size)
         self.spiral_constant = float(spiral_constant)
+        self.a2_start = float(a2_start)
+        self.a2_end = float(a2_end)
 
     def optimize(
         self,
@@ -66,7 +71,9 @@ class WhaleOptimizationAlgorithm(OptimizationAlgorithm):
         })
 
         while evaluator.remaining:
-            a = 2.0 - 2.0 * evaluator.nfe / max_evals
+            progress = evaluator.nfe / max_evals
+            a = 2.0 - 2.0 * progress
+            a2 = self.a2_start + (self.a2_end - self.a2_start) * progress
             for i in range(count):
                 if not evaluator.remaining:
                     break
@@ -86,7 +93,7 @@ class WhaleOptimizationAlgorithm(OptimizationAlgorithm):
                         candidate = peer - A * distance
                 else:
                     assert best_x is not None
-                    l = rng.uniform(-1.0, 1.0)
+                    l = (a2 - 1.0) * float(rng.random()) + 1.0
                     distance = np.abs(best_x - current)
                     candidate = (
                         distance * np.exp(self.spiral_constant * l)
@@ -115,6 +122,8 @@ class WhaleOptimizationAlgorithm(OptimizationAlgorithm):
             metadata={
                 "population_size": count,
                 "spiral_constant": self.spiral_constant,
-                "variant": "canonical WOA",
+                "a2_start": self.a2_start,
+                "a2_end": self.a2_end,
+                "variant": "canonical WOA with explicit Table-4 a2 schedule",
             },
         )

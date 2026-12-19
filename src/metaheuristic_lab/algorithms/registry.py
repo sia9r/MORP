@@ -18,6 +18,18 @@ from metaheuristic_lab.metadata import (
 )
 
 from metaheuristic_lab.algorithms.base import OptimizationAlgorithm
+from metaheuristic_lab.algorithms.reference_baselines import (
+    HolisticSwarmOptimization, BirdsOfPreyBasedOptimization,
+    DwarfMongooseOptimizationAlgorithm, SnakeOptimizer,
+)
+from metaheuristic_lab.algorithms.reference_baselines_batch02 import (
+    HippopotamusOptimization, MantisSearchAlgorithm, PelicanOptimizationAlgorithm,
+    GyroFireworksAlgorithm, KirchhoffsLawAlgorithm,
+)
+from metaheuristic_lab.algorithms.reference_baselines_batch03 import (
+    TransitSearch, CoronavirusDiseaseOptimizationAlgorithm, ExponentialSimplifiedCMAES,
+)
+from metaheuristic_lab.algorithms.pysoa import PySOA
 from metaheuristic_lab.algorithms.artificial_bee_colony import ArtificialBeeColony
 from metaheuristic_lab.algorithms.differential_evolution import DifferentialEvolution
 from metaheuristic_lab.algorithms.genetic_algorithm import RealCodedGeneticAlgorithm
@@ -275,6 +287,67 @@ def get_algorithm_registry(*, discover_plugins: bool = True) -> AlgorithmRegistr
         description=SimulatedAnnealing.description,
         parameters=ALGORITHM_CATALOG["SA"]["parameters"],
     )
+    # Research comparison candidates. Scientific notes deliberately retain
+    # source/parity caveats until author MATLAB parity tests are completed.
+    for name, factory, family in (
+        ("HSO", HolisticSwarmOptimization, "swarm"),
+        ("BPBO", BirdsOfPreyBasedOptimization, "swarm"),
+        ("DMOA", DwarfMongooseOptimizationAlgorithm, "swarm"),
+        ("SO", SnakeOptimizer, "swarm"),
+    ):
+        record = ALGORITHM_CATALOG[name]
+        registry.register(
+            name, factory, family=family,
+            description=record["description"],
+            equation=record["equation"],
+            update_rule=record["update_rule"],
+            pseudocode=record["pseudocode"],
+            complexity=record["complexity"],
+            scientific_note=record["scientific_note"],
+            parameters=record["parameters"],
+            source="builtin",
+            tags=["research:pysoa-comparator", "validation:parity-pending"],
+        )
+    # Batch 02 research comparators; parity status is explicit in the catalog.
+    for name, factory, family in (
+        ("HO", HippopotamusOptimization, "swarm"),
+        ("MSA", MantisSearchAlgorithm, "swarm"),
+        ("POA", PelicanOptimizationAlgorithm, "swarm"),
+        ("GFA", GyroFireworksAlgorithm, "physics"),
+        ("KLA", KirchhoffsLawAlgorithm, "physics"),
+    ):
+        record = ALGORITHM_CATALOG[name]
+        registry.register(
+            name, factory, family=family,
+            description=record["description"], equation=record["equation"],
+            update_rule=record["update_rule"], pseudocode=record["pseudocode"],
+            complexity=record["complexity"], scientific_note=record["scientific_note"],
+            parameters=record["parameters"], source="builtin",
+            tags=["research:pysoa-comparator", "validation:parity-pending"],
+        )
+    # PySOA itself is the focal algorithm in the user's reproduction study.
+    record = ALGORITHM_CATALOG["PySOA"]
+    registry.register(
+        "PySOA", PySOA, family="bio-inspired", description=record["description"],
+        equation=record["equation"], update_rule=record["update_rule"],
+        pseudocode=record["pseudocode"], complexity=record["complexity"],
+        scientific_note=record["scientific_note"], parameters=record["parameters"],
+        source="builtin", tags=["research:pysoa-focal", "validation:source-port-rng-differs"],
+    )
+    # Final three PySOA paper comparator candidates; source/parity caveats remain explicit.
+    for name, factory, family in (
+        ("TS", TransitSearch, "physics"),
+        ("COVIDOA", CoronavirusDiseaseOptimizationAlgorithm, "evolutionary"),
+        ("xSCMA-ES", ExponentialSimplifiedCMAES, "evolutionary"),
+    ):
+        record = ALGORITHM_CATALOG[name]
+        registry.register(
+            name, factory, family=family, description=record["description"],
+            equation=record["equation"], update_rule=record["update_rule"],
+            pseudocode=record["pseudocode"], complexity=record["complexity"],
+            scientific_note=record["scientific_note"], parameters=record["parameters"],
+            source="builtin", tags=["research:pysoa-comparator", "validation:parity-pending"],
+        )
     # Additional first-party implementations. Equations and bibliographic sources
     # are recorded in the catalog; implementations are original MORP code.
     expanded = [
