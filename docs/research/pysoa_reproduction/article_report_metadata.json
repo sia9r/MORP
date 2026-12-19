@@ -1,0 +1,31 @@
+{
+  "source_pdf": "/mnt/data/PySOA.pdf",
+  "workbook": "/mnt/data/PySOA_Article_Reported_Results.xlsx",
+  "word_report": "/mnt/data/PySOA_Article_Results_and_Reproduction_Notes.docx",
+  "tables_archived": [
+    "Table5_Raw",
+    "Table6_Raw",
+    "Table7_Raw",
+    "Table8_Raw",
+    "Table9_Raw",
+    "Table10_11_Raw",
+    "Table12_13_Raw"
+  ],
+  "status": "article results archived; independent full rerun not yet executed",
+  "important_caveats": [
+    "Table 4 CMA-SE vs Tables 5/6 CMS-ES/CMS-CS vs Tables 8/9 CMA-ES label inconsistency",
+    "Reference [9] is xSCMA-ES paper",
+    "CEC2017 D=30/50/100 Supplementary materials not supplied",
+    "MORP classical registry 17 vs article 23",
+    "new TS/COVIDOA/xSCMA-ES implementations are not parity-certified"
+  ],
+  "rerun_status": "partial reproduction: PySOA F1 completed with 30 runs; full article not yet rerun",
+  "f1_30run": {
+    "best": 2.9374942366587376e-156,
+    "worst": 2.2546590009676166e-148,
+    "mean": 2.0304368101793315e-149,
+    "std_sample": 5.3474836738401315e-149,
+    "runs": 30,
+    "nfe_per_run": 15000
+  }
+}

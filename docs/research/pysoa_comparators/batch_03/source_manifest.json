@@ -1,0 +1,49 @@
+{
+  "release": "1.4.0",
+  "batch": "03",
+  "comparators": [
+    "TS",
+    "COVIDOA",
+    "xSCMA-ES"
+  ],
+  "status": {
+    "TS": "paper-derived; parity pending",
+    "COVIDOA": "paper-derived; crossover interpretation pending author MATLAB comparison",
+    "xSCMA-ES": "provisional; full equations and author implementation not verified"
+  },
+  "sources": {
+    "TS": {
+      "paper": "https://doi.org/10.1016/j.rico.2022.100127",
+      "python": "https://github.com/M-Mirrashid/Transit-Search-Optimization-Algorithm",
+      "matlab": "https://www.mathworks.com/matlabcentral/fileexchange/112600-transit-search-optimization-algorithm-2022-matlab-codes",
+      "table4": {
+        "ns": 3,
+        "SN": 10,
+        "G": 0.1
+      }
+    },
+    "COVIDOA": {
+      "paper": "https://doi.org/10.1007/s00521-022-07639-x",
+      "matlab": "https://www.mathworks.com/matlabcentral/fileexchange/118775-coronavirus-disease-optimization-algorithm-covidoa",
+      "table4": {
+        "MR": 0.1,
+        "Np": 2,
+        "Shn": 1
+      }
+    },
+    "xSCMA-ES": {
+      "paper": "https://doi.org/10.1016/j.swevo.2023.101296",
+      "publisher": "https://www.sciencedirect.com/science/article/pii/S221065022300069X",
+      "table4_label": "CMA-SE",
+      "status": "provisional"
+    }
+  },
+  "test_summary": {
+    "pytest_total": 465,
+    "pytest_passed": 465,
+    "release_audit_total": 597,
+    "release_audit_passed": 597,
+    "release_audit_algorithms": 29,
+    "release_audit_benchmarks": 17
+  }
+}

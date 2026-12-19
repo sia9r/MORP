@@ -1,0 +1,32 @@
+{
+  "base_version": "MORP 1.6.6",
+  "audit": "PySOA validation audit 3",
+  "targeted_tests": {
+    "files": [
+      "test_pysoa_reference.py",
+      "test_pysoa_reproduction.py",
+      "test_pysoa_benchmark_suites.py"
+    ],
+    "passed": 20,
+    "failed": 0,
+    "duration_seconds": 42.86
+  },
+  "cec_provider_audit": {
+    "status": "partial",
+    "expected_instances": 126,
+    "loaded": 122,
+    "passed": 122,
+    "partial": 0,
+    "failed": 0,
+    "missing": 4,
+    "cec2019_functions_loaded": 10,
+    "cec2019_passed": 10,
+    "cec2017_missing_per_dimension": [
+      "CEC2017-F30"
+    ]
+  },
+  "matlab_parity": "not_run_binary_source_not_retrieved",
+  "full_test_suite": "attempted_but_not_completed_within_execution_window",
+  "executable_code_changed": false,
+  "release_status": "audit-only; not MORP 1.6.7"
+}

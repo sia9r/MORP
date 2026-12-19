@@ -1,0 +1,34 @@
+{
+  "suite": "PySOA article Table 5 F1 / Table 19 F1",
+  "algorithm": "PySOA original source-port",
+  "dimension": 30,
+  "bounds": [
+    -100,
+    100
+  ],
+  "population_size": 30,
+  "runs": 5,
+  "max_iterations": 500,
+  "nfe_per_run": 15000,
+  "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "best": 2.3640438372273622e-153,
+  "worst": 2.111963675296232e-149,
+  "mean": 5.97241809694168e-150,
+  "std_sample": 9.257593093861515e-150,
+  "runtime_seconds": 8.523845195770264,
+  "all_runs": [
+    4.907311827949337e-152,
+    2.111963675296232e-149,
+    2.3896644122732003e-152,
+    8.66711992550663e-150,
+    2.3640438372273622e-153
+  ],
+  "status": "pilot only: 5 independent runs of PySOA on F1; not comparable statistically to the paper 30-run protocol",
+  "rng_note": "NumPy RNG differs from MATLAB RNG; source port and uniform-random initialization are retained."
+}

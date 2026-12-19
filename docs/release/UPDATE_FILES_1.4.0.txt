@@ -1,0 +1,62 @@
+MORP 1.4.0 cumulative Update — files new or changed relative to MORP 1.1.0
+
+New/changed files: 56
+Removed files: 0
+
+NEW / CHANGED
+001. CHANGELOG.md
+002. CITATION.cff
+003. README.fa.md
+004. README.md
+005. THIRD_PARTY_NOTICES.md
+006. UPDATE_FILE_LIST.txt
+007. apps/web/package.json
+008. configs/project.json
+009. docs/ALGORITHM_CATALOG_V1.2.md
+010. docs/ALGORITHM_CATALOG_V1.3.md
+011. docs/ALGORITHM_CATALOG_V1.4.md
+012. docs/audits/v1.3/provenance.json
+013. docs/audits/v1.3/release_audit.json
+014. docs/audits/v1.3/release_audit.md
+015. docs/audits/v1.4/provenance.json
+016. docs/audits/v1.4/release_audit.json
+017. docs/audits/v1.4/release_audit.md
+018. docs/release/UPDATE_1.3.0.fa.md
+019. docs/release/UPDATE_1.4.0.fa.md
+020. docs/release/UPDATE_FILES_1.3.0.txt
+021. docs/release/UPDATE_FILES_1.4.0.txt
+022. docs/research/pysoa_comparators/README.md
+023. docs/research/pysoa_comparators/batch_01/README.fa.md
+024. docs/research/pysoa_comparators/batch_01/source_manifest.json
+025. docs/research/pysoa_comparators/batch_02/README.fa.md
+026. docs/research/pysoa_comparators/batch_02/source_manifest.json
+027. docs/research/pysoa_comparators/batch_03/README.fa.md
+028. docs/research/pysoa_comparators/batch_03/source_manifest.json
+029. docs/research/pysoa_reproduction/PySOA_Article_Reported_Results.xlsx
+030. docs/research/pysoa_reproduction/PySOA_Article_Results_and_Reproduction_Notes.docx
+031. docs/research/pysoa_reproduction/PySOA_F1_30run_rerun.json
+032. docs/research/pysoa_reproduction/PySOA_F1_5run_pilot.json
+033. docs/research/pysoa_reproduction/README.fa.md
+034. docs/research/pysoa_reproduction/article_report_metadata.json
+035. docs/research/pysoa_reproduction/paper_reproduction_manifest.json
+036. pyproject.toml
+037. src/metaheuristic_lab/__init__.py
+038. src/metaheuristic_lab/algorithms/__init__.py
+039. src/metaheuristic_lab/algorithms/catalog.py
+040. src/metaheuristic_lab/algorithms/pysoa.py
+041. src/metaheuristic_lab/algorithms/reference_baselines.py
+042. src/metaheuristic_lab/algorithms/reference_baselines_batch02.py
+043. src/metaheuristic_lab/algorithms/reference_baselines_batch03.py
+044. src/metaheuristic_lab/algorithms/registry.py
+045. src/metaheuristic_lab/api.py
+046. tests/test_algorithm_designer.py
+047. tests/test_api.py
+048. tests/test_core_engine.py
+049. tests/test_engineering_v014.py
+050. tests/test_metadata_registry.py
+051. tests/test_pysoa_reference.py
+052. tests/test_reference_baselines.py
+053. tests/test_reference_baselines_batch02.py
+054. tests/test_reference_baselines_batch03.py
+055. tests/test_release_validation.py
+056. third_party/licenses/HSO-MIT-LICENSE.txt

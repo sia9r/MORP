@@ -1,0 +1,69 @@
+{
+  "release": "1.3.0",
+  "batch": "02",
+  "project": "MORP",
+  "purpose": "Add five paper-based PySOA comparator candidates to the general MORP benchmark platform.",
+  "algorithms": [
+    {
+      "id": "HO",
+      "name": "Hippopotamus Optimization",
+      "implementation": "author_matlab_equation_port",
+      "source": "https://github.com/inimakhan/HO",
+      "paper_doi": "10.1038/s41598-024-54910-3",
+      "matlab_parity": "pending",
+      "notices": ["PySOA Table 4 describes linear Tp decay; author MATLAB and original paper use exp(-t/MaxIter)."]
+    },
+    {
+      "id": "MSA",
+      "name": "Mantis Search Algorithm",
+      "implementation": "independent_paper_derived_python",
+      "source": "https://github.com/redamohamed8/Mantis-Search-Algorithm-MSA-",
+      "paper_doi": "10.1016/j.cma.2023.116200",
+      "matlab_parity": "pending",
+      "notices": ["Author MATLAB archive not ported or redistributed.", "Original paper's cyclic F schedule differs from PySOA Table 4's linear description.", "Do not confuse with Moth Search Algorithm or Mantis Shrimp Optimization."]
+    },
+    {
+      "id": "POA",
+      "name": "Pelican Optimization Algorithm",
+      "implementation": "independent_paper_derived_python",
+      "source": "https://www.mdpi.com/1424-8220/22/3/855",
+      "paper_doi": "10.3390/s22030855",
+      "matlab_parity": "pending",
+      "notices": ["Original POA paper uses constant R=0.2; implementation follows PySOA Table 4's 0.2-to-0 schedule."]
+    },
+    {
+      "id": "GFA",
+      "name": "Gyro Fireworks Algorithm",
+      "implementation": "independent_paper_derived_python",
+      "source": "https://doi.org/10.1063/5.0213886",
+      "paper_doi": "10.1063/5.0213886",
+      "matlab_parity": "pending",
+      "notices": ["PySOA Table 4 spark/amplitude parameters do not match the cited 2024 GFA paper's parameterization; the implementation follows the GFA paper."]
+    },
+    {
+      "id": "KLA",
+      "name": "Kirchhoff's Law Algorithm",
+      "implementation": "independent_paper_derived_python_interpretation",
+      "source": "https://nimakhodadadi.com/algorithms-%2B-codes",
+      "paper_doi": "10.1007/s10462-025-11289-5",
+      "matlab_parity": "pending",
+      "notices": ["OCR-extracted resistance/current equations are ambiguous; verify against author KLA.m before scientific certification."]
+    }
+  ],
+  "validation": {
+    "algorithm_smoke_tests": 5,
+    "batch_specific_pytest_cases": 6,
+    "full_pytest_passed": 459,
+    "release_audit": {
+      "status": "passed",
+      "benchmark_count": 17,
+      "algorithm_count": 25,
+      "optimizer_matrix_checks": 425,
+      "determinism_checks": 75,
+      "total_checks": 517,
+      "passed_checks": 517,
+      "failed_checks": 0
+    },
+    "scope": "Runtime contract, exact NFE, bounds, finite output, registry and deterministic release audit. Not MATLAB parity or reproduction of paper performance tables."
+  }
+}

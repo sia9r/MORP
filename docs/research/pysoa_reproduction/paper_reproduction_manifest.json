@@ -1,0 +1,96 @@
+{
+  "project": "MORP",
+  "version": "1.4.0",
+  "paper_doi": "10.1007/s10586-026-05958-5",
+  "paper_protocol": {
+    "population_size": 30,
+    "independent_runs": 30,
+    "max_iterations": 500,
+    "nfe_per_run": 15000,
+    "classical_functions": 23,
+    "cec2019_functions": 10,
+    "cec2019_dimension_as_reported": 10,
+    "cec2017_functions": 29,
+    "cec2017_dimensions": [
+      10,
+      30,
+      50,
+      100
+    ]
+  },
+  "algorithms": [
+    "PySOA",
+    "GWO",
+    "WOA",
+    "HSO",
+    "BPBO",
+    "GFA",
+    "KLA",
+    "xSCMA-ES",
+    "COVIDOA",
+    "DMOA",
+    "TS",
+    "SO",
+    "HO",
+    "MSA",
+    "POA"
+  ],
+  "paper_comparator_name_discrepancy": {
+    "table4": "CMA-SE",
+    "table5": "CMS-ES",
+    "table6": "CMS-CS",
+    "table8_table9_and_narrative": "CMA-ES",
+    "reference_9": "Karmakar et al. 2023 xSCMA-ES"
+  },
+  "morp_current_state": {
+    "classical_specs": 17,
+    "cec_provider_years": [
+      2005,
+      2008,
+      2010,
+      2013,
+      2014,
+      2015,
+      2017,
+      2019,
+      2020,
+      2021,
+      2022
+    ],
+    "cec_certification": "not certified; see docs/benchmarks/cec/README.md",
+    "cec2017_supplementary_available": false
+  },
+  "rerun_status": "PARTIAL_REPRODUCTION: PySOA F1 completed with 30 runs; remaining functions and comparator matrix blocked pending benchmark mapping and reference parity",
+  "completed_pilot": {
+    "algorithm": "PySOA",
+    "function": "F1 Sphere",
+    "dimension": 30,
+    "bounds": [
+      -100,
+      100
+    ],
+    "population_size": 30,
+    "runs": 30,
+    "nfe_per_run": 15000,
+    "best": 2.9374942366587376e-156,
+    "worst": 2.2546590009676166e-148,
+    "mean": 2.0304368101793315e-149,
+    "std_sample": 5.3474836738401315e-149,
+    "article_values": {
+      "best": 1.11e-155,
+      "worst": 7.23e-148,
+      "mean": 3.98e-149,
+      "std": 1.39e-148,
+      "runs": 30
+    },
+    "comparability": "same protocol and run count for F1; NumPy RNG differs from MATLAB; not a full article reproduction"
+  },
+  "next_blockers": [
+    "Map all 23 classical functions from appendix Tables 19-20 to exact formulas, bounds, dimensions and optima.",
+    "Certify official CEC 2019 and CEC 2017 functions, IDs, shifts, rotations, biases, data files, bounds and checksums.",
+    "Obtain CEC 2017 supplementary results for D=30,50,100.",
+    "Validate all 14 comparators against the exact author variants and Table 4 settings.",
+    "Resolve whether PySOA used xSCMA-ES or another CMA-ES variant despite inconsistent table labels."
+  ],
+  "note": "Do not claim full article reproduction until all blockers are closed."
+}

@@ -1,0 +1,59 @@
+{
+  "pysoa_article": {
+    "title": "PySOA: a novel bio-inspired python snake optimization algorithm",
+    "doi": "10.1007/s10586-026-05958-5",
+    "basis": "User-provided PySOA.pdf, experiment section and Appendix A Tables 19-21"
+  },
+  "cec2017": {
+    "technical_report": "N. H. Awad et al., Problem Definitions and Evaluation Criteria for the CEC 2017 Special Session and Competition on Single Objective Bound Constrained Real-Parameter Numerical Optimization",
+    "official_organizer_page": "https://sites.google.com/view/suganthan-p-n/cec-benchmark/cec17-special-session",
+    "official_repository": "https://github.com/P-N-Suganthan/CEC2017-BoundContrained",
+    "function_ids": "F1,F3-F30; F2 withdrawn from the final bound-constrained reference code",
+    "dimensions": [
+      10,
+      30,
+      50,
+      100
+    ],
+    "bounds": [
+      -100,
+      100
+    ]
+  },
+  "cec2019": {
+    "technical_report": "K. V. Price, N. H. Awad, M. Z. Ali, P. N. Suganthan, Problem Definitions and Evaluation Criteria for the 100-Digit Challenge Special Session and Competition on Single Objective Numerical Optimization (Nov 2018)",
+    "official_pdf": "https://dfzljdn9uc3pi.cloudfront.net/2025/cs-2671/1/CEC2019.pdf",
+    "dimensions": {
+      "F1": 9,
+      "F2": 16,
+      "F3": 18,
+      "F4-F10": 10
+    },
+    "bounds": {
+      "F1": [
+        -8192,
+        8192
+      ],
+      "F2": [
+        -16384,
+        16384
+      ],
+      "F3": [
+        -4,
+        4
+      ],
+      "F4-F10": [
+        -100,
+        100
+      ]
+    },
+    "optimum": 1.0,
+    "matlab_candidate": "https://www.mathworks.com/matlabcentral/fileexchange/72123-cec-06-2019-matlab-implementation"
+  },
+  "provider": {
+    "name": "OPFUNU-compatible optional provider",
+    "license": "GPL-3.0-only",
+    "bundled": false,
+    "note": "Must be installed by user; no provider code or data copied into MORP."
+  }
+}

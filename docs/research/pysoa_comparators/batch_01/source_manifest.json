@@ -1,0 +1,62 @@
+{
+  "project": "MORP",
+  "release": "1.2.0",
+  "batch": "01",
+  "scope": ["HSO", "BPBO", "DMOA", "SO"],
+  "pysoa_paper": {
+    "title": "PySOA: a novel bio-inspired python snake optimization algorithm",
+    "doi": "10.1007/s10586-026-05958-5",
+    "journal": "Cluster Computing",
+    "year": 2026,
+    "table": "Table 4",
+    "protocol": {"population_size": 30, "max_iterations": 500, "nfe": 15000, "independent_runs": 30}
+  },
+  "algorithms": [
+    {
+      "id": "HSO",
+      "paper_settings": {"alpha": 3, "initial_temperature": 10000, "cooling_rate": 0.995, "initial_mutation_rate": 0.5, "final_mutation_rate": 0.1, "initial_mutation_step": 0.3, "final_mutation_step": 0.1},
+      "author_source": "https://github.com/ebrahimakbary/HSO",
+      "source_file": "HSO.m",
+      "license": "MIT",
+      "implementation": "Author MATLAB algorithm ported to MORP contract",
+      "validation_status": "source-reviewed; MATLAB parity pending",
+      "notes": "RMS displacement, simulated-annealing acceptance and adaptive mutation follow the author HSO.m. MORP uses NumPy RNG and exact NFE termination."
+    },
+    {
+      "id": "BPBO",
+      "paper_settings": {"Pi": 0.7},
+      "paper_doi": "10.1007/s12065-025-01052-8",
+      "author_source": "https://www.mathworks.com/matlabcentral/fileexchange/181639-birds-of-prey-based-optimization-bpbo/files/BPBO.m",
+      "license": "Not verified from viewer; source code not redistributed",
+      "implementation": "Independent paper-derived Python implementation",
+      "validation_status": "paper-derived; author MATLAB parity pending",
+      "notes": "Pi is described by the paper as prey-finding probability; the three hunting phases are randomly selected when prey is found, otherwise relocation is used."
+    },
+    {
+      "id": "DMOA",
+      "paper_settings": {"babysitters": 3, "alpha_group_size": "population_size - babysitters"},
+      "paper_doi": "10.1016/j.cma.2022.114570",
+      "author_source": "https://www.mathworks.com/matlabcentral/fileexchange/105125-dwarf-mongoose-optimization-algorithm/files/DMOA.m",
+      "license": "Not verified from viewer; source code not redistributed",
+      "implementation": "Independent paper-derived Python candidate",
+      "validation_status": "provisional; movement-vector equation ambiguity and MATLAB parity unresolved",
+      "notes": "peep=2 is a provisional source default, not a Table 4 value. Current M implementation uses weighted centroid and is explicitly not claimed as canonical until verified."
+    },
+    {
+      "id": "SO",
+      "paper_settings": {"Q_range": [0, 1], "temperature_range": [0, 1], "male_female_ratio": [0.3, 0.7], "energy_range": [-1, 1]},
+      "paper_doi": "10.1016/j.knosys.2022.108320",
+      "author_source": "https://www.mathworks.com/matlabcentral/fileexchange/106465-snake-optimizer/files/SO.m",
+      "license": "Not verified from viewer; source code not redistributed",
+      "implementation": "Independent paper-derived Python candidate",
+      "validation_status": "paper-derived; author MATLAB parity pending",
+      "notes": "Q and Temp are dynamic iteration variables. E is sampled from [-1,1]; fight/mating selection and egg replacement need final MATLAB parity confirmation."
+    }
+  ],
+  "tests": {
+    "targeted_pytest": "5 passed",
+    "full_pytest": "453 passed",
+    "release_audit": {"algorithm_count": 20, "benchmark_count": 17, "total_checks": 417, "failed_checks": 0},
+    "smoke_protocol": {"population_size": 30, "nfe": 15000, "functions": ["Sphere", "Rastrigin", "Ackley"], "seeds": [2026]}
+  }
+}

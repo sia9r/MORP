@@ -1,0 +1,41 @@
+MORP 1.3.0 cumulative Update — files new or changed relative to MORP 1.1.0
+
+Extract this ZIP into the MORP repository root. All paths below are relative to that root.
+
+001. CHANGELOG.md
+002. CITATION.cff
+003. README.fa.md
+004. README.md
+005. THIRD_PARTY_NOTICES.md
+006. apps/web/package.json
+007. configs/project.json
+008. docs/ALGORITHM_CATALOG_V1.2.md
+009. docs/ALGORITHM_CATALOG_V1.3.md
+010. docs/audits/v1.3/provenance.json
+011. docs/audits/v1.3/release_audit.json
+012. docs/audits/v1.3/release_audit.md
+013. docs/release/UPDATE_1.3.0.fa.md
+014. docs/release/UPDATE_FILES_1.3.0.txt
+015. docs/research/pysoa_comparators/README.md
+016. docs/research/pysoa_comparators/batch_01/README.fa.md
+017. docs/research/pysoa_comparators/batch_01/source_manifest.json
+018. docs/research/pysoa_comparators/batch_02/README.fa.md
+019. docs/research/pysoa_comparators/batch_02/source_manifest.json
+020. pyproject.toml
+021. src/metaheuristic_lab/__init__.py
+022. src/metaheuristic_lab/algorithms/__init__.py
+023. src/metaheuristic_lab/algorithms/catalog.py
+024. src/metaheuristic_lab/algorithms/reference_baselines.py
+025. src/metaheuristic_lab/algorithms/reference_baselines_batch02.py
+026. src/metaheuristic_lab/algorithms/registry.py
+027. src/metaheuristic_lab/api.py
+028. tests/test_algorithm_designer.py
+029. tests/test_api.py
+030. tests/test_core_engine.py
+031. tests/test_engineering_v014.py
+032. tests/test_metadata_registry.py
+033. tests/test_reference_baselines.py
+034. tests/test_reference_baselines_batch02.py
+035. tests/test_release_validation.py
+036. third_party/licenses/HSO-MIT-LICENSE.txt
+037. docs/release/UPDATE_FILES_1.3.0.txt
