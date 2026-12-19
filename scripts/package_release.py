@@ -58,6 +58,8 @@ REQUIRED_FILES = (
     "docs/UNIFIED_OPTIMIZATION_V1.0.md",
     "docs/RELEASE_VALIDATION_V1.0.md",
     "docs/RELEASE_VALIDATION_V1.1.md",
+    "docs/RELEASE_VALIDATION_V1.6.md",
+    "docs/research/pysoa_reproduction/README.fa.md",
     "docs/ALGORITHM_STUDIO_V1.1.md",
     "docs/ALGORITHM_CATALOG_V1.1.md",
     "docs/MATLAB_CONVERTER_SCOPE_V1.1.md",
@@ -118,6 +120,9 @@ REQUIRED_FILES = (
     "morp-stop-windows.bat",
     "morp-stop-macos.command",
     "morp-stop-linux.sh",
+    "Run PySOA Reproduction.bat",
+    "Run PySOA Reproduction.command",
+    "run_pysoa_reproduction.sh",
 )
 
 
