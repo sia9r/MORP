@@ -14,6 +14,8 @@ MORP includes one-click entry points for Windows, macOS and Linux. Each entry po
 | macOS | `Start MORP.command` |
 | Linux | `start_morp.sh` |
 
+The full research run also has a separate cross-platform menu launcher: `Run PySOA Reproduction.bat`, `Run PySOA Reproduction.command`, or `run_pysoa_reproduction.sh`. It is deliberately separate from starting the MORP web application because the full article matrix is a long-running compute job.
+
 ## System requirements
 
 - Python 3.10 or newer
@@ -35,12 +37,13 @@ The launcher then:
 1. Creates the project-local `.venv` if it does not exist.
 2. Re-enters itself using that isolated Python interpreter.
 3. Installs the MORP project and runtime dependencies with `pip install -e .` when the Python project manifest changes.
-4. Installs frontend dependencies with `npm install` when the frontend manifest changes or required packages are missing.
-5. Starts FastAPI and Vite in separate process groups.
-6. Waits for the API health endpoint and frontend URL before opening the browser.
-7. Stops both process trees when the launcher is interrupted or a service exits.
+4. Checks for the separate OPFUNU-core CEC provider. On first launch, the launcher explains its source and GPL-3.0-only license and offers to install it into MORP's private `.venv`; press Enter to accept or type `n` to start without provider-backed CEC functions.
+5. Installs frontend dependencies with `npm install` when the frontend manifest changes or required packages are missing.
+6. Starts FastAPI and Vite in separate process groups.
+7. Waits for the API health endpoint and frontend URL before opening the browser.
+8. Stops both process trees when the launcher is interrupted or a service exits.
 
-The install fingerprints are stored inside `.venv` and `apps/web/node_modules`; neither is included in release ZIPs. Optional extras such as `.[cec]`, `.[signing]` and `.[dev]` are not installed by the launcher.
+The install fingerprints are stored inside `.venv` and `apps/web/node_modules`; neither is included in release ZIPs. The launcher offers the CEC extra separately because OPFUNU-core is a GPL-3.0-only third-party package and is not bundled with MORP. The signing and development extras remain manual opt-ins.
 
 ## Subsequent launches
 
