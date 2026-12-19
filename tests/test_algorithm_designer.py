@@ -20,7 +20,7 @@ from metaheuristic_lab.experiments.batch import run_experiment_suite
 
 
 def test_builtin_algorithm_catalog_contains_formulations_and_pseudocode():
-    assert set(ALGORITHM_CATALOG) == {"RandomSearch", "PSO", "DE", "GWO", "WOA", "ABC", "GA", "SA"}
+    assert set(ALGORITHM_CATALOG) == {"RandomSearch", "PSO", "DE", "GWO", "WOA", "ABC", "GA", "SA", "HSO", "BPBO", "DMOA", "SO", "HO", "MSA", "POA", "GFA", "KLA", "TS", "COVIDOA", "xSCMA-ES", "PySOA"}
     for name in ALGORITHM_CATALOG:
         record = algorithm_record(name)
         assert record["equation"]
@@ -173,6 +173,21 @@ def test_cross_platform_launcher_has_one_click_entry_points():
     assert (launcher.PROJECT_ROOT / "Start MORP.command").is_file()
     assert (launcher.PROJECT_ROOT / "start_morp.sh").is_file()
 
+
+
+def test_pysoa_reproduction_has_python_only_cross_platform_entrypoints():
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]
+    bootstrap = root / "scripts" / "run_pysoa_reproduction.py"
+    assert bootstrap.is_file()
+    windows = (root / "Run PySOA Reproduction.bat").read_text(encoding="utf-8")
+    macos = (root / "Run PySOA Reproduction.command").read_text(encoding="utf-8")
+    assert "scripts\\run_pysoa_reproduction.py" in windows
+    assert "scripts/run_pysoa_reproduction.py" in macos
+    assert "Start MORP" not in windows
+    assert "Start MORP" not in macos
+    assert "pysoa_reproduction_full" in (root / "scripts" / "run_pysoa_reproduction.py").read_text(encoding="utf-8")
+    assert "pysoa_reproduction_smoke" in (root / "scripts" / "run_pysoa_reproduction.py").read_text(encoding="utf-8")
 
 
 def test_api_can_run_a_saved_profile_and_snapshot_its_parameters(tmp_path, monkeypatch):

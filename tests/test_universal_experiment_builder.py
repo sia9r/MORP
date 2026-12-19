@@ -237,7 +237,7 @@ def test_planner_rejects_plugin_declared_multiobjective_algorithm(monkeypatch):
 
     monkeypatch.setattr(planner_module, "get_algorithm_registry", lambda: PluginRegistry())
     monkeypatch.setattr(
-        planner_module, "get_benchmark_registry", lambda dimension: get_benchmark_registry(dimension)
+        planner_module, "get_benchmark_registry", lambda dimension, **kwargs: get_benchmark_registry(dimension, **kwargs)
     )
     plan = planner_module.build_experiment_plan(
         algorithm_names=["MOPlugin"], benchmark_names=["Sphere"], dimension=3,
@@ -245,3 +245,27 @@ def test_planner_rejects_plugin_declared_multiobjective_algorithm(monkeypatch):
     )
     assert plan["is_valid"] is False
     assert any("single-objective" in reason for reason in plan["matrix"][0]["reasons"])
+
+
+
+def test_planner_keeps_official_fixed_dimension_cec_functions_once(monkeypatch):
+    import metaheuristic_lab.experiments.planner as planner_module
+    from metaheuristic_lab.core.problem import ContinuousProblem
+
+    problem = ContinuousProblem(
+        name="CEC2019-F01", dimension=9, lower_bound=-8192, upper_bound=8192,
+        objective=lambda x: float((x ** 2).sum() + 1), optimum=1,
+        family="CEC 2019",
+        metadata={"suite": "CEC 2019", "dimension_fixed": True},
+    )
+    monkeypatch.setattr(
+        planner_module, "get_benchmark_registry",
+        lambda dimension, **kwargs: {"CEC2019-F01": problem},
+    )
+    plan = planner_module.build_experiment_plan(
+        algorithm_names=["RandomSearch"], benchmark_names=["CEC2019-F01"],
+        dimensions=[10, 30], runs=2, max_evals=12, population_size=5,
+    )
+    assert plan["counts"]["matrix_cells"] == 1
+    assert plan["counts"]["total_runs"] == 2
+    assert plan["matrix"][0]["dimension"] == 9

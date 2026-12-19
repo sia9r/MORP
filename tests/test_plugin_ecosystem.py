@@ -131,7 +131,7 @@ def test_cec_adapter_selects_matching_vector_from_multiple_global_optima(monkeyp
     fake = types.ModuleType("opfunu")
     fake.__version__ = "test-version"
 
-    class F22017:
+    class F32017:
         name = "F2: Multiple global optima test"
         lb = -5.0
         ub = 5.0
@@ -143,10 +143,10 @@ def test_cec_adapter_selects_matching_vector_from_multiple_global_optima(monkeyp
         def evaluate(self, x):
             return float(np.dot(x, x) + 3.0)
 
-    fake.get_functions_based_classname = lambda year: [F22017] if year == "2017" else []
+    fake.get_functions_based_classname = lambda year: [F32017] if year == "2017" else []
     monkeypatch.setitem(sys.modules, "opfunu", fake)
     problems, diagnostics = load_opfunu_cec_benchmarks(4, years=(2017,))
-    problem = problems["CEC2017-F02"]
+    problem = problems["CEC2017-F03"]
     assert problem.metadata["optimum_vector"] == [0.0, 0.0, 0.0, 0.0]
     assert diagnostics[0]["function_count"] == 1
     assert diagnostics[0]["skipped_count"] == 0
@@ -192,11 +192,11 @@ def test_cec_adapter_reports_partial_coverage_when_some_functions_are_skipped(mo
         def evaluate(self, x):
             return float(np.dot(x, x))
 
-    class F22017:
+    class F32017:
         def __init__(self, ndim):
             raise ValueError("unsupported dimension for this function")
 
-    fake.get_functions_based_classname = lambda year: [F12017, F22017] if year == "2017" else []
+    fake.get_functions_based_classname = lambda year: [F12017, F32017] if year == "2017" else []
     monkeypatch.setitem(sys.modules, "opfunu", fake)
 
     problems, diagnostics = load_opfunu_cec_benchmarks(5, years=(2017,))

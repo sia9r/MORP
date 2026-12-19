@@ -37,6 +37,8 @@ def _minimal_project(root):
         "docs/UNIFIED_OPTIMIZATION_V1.0.md": "Unified optimization\n",
         "docs/RELEASE_VALIDATION_V1.0.md": "Validation 1.0\n",
         "docs/RELEASE_VALIDATION_V1.1.md": "Validation 1.1\n",
+        "docs/RELEASE_VALIDATION_V1.6.md": "Validation 1.6\n",
+        "docs/research/pysoa_reproduction/README.fa.md": "PySOA reproduction\n",
         "docs/ALGORITHM_STUDIO_V1.1.md": "Algorithm Studio\n",
         "docs/ALGORITHM_CATALOG_V1.1.md": "Algorithm Catalog\n",
         "docs/MATLAB_CONVERTER_SCOPE_V1.1.md": "Converter scope\n",
@@ -96,6 +98,9 @@ def _minimal_project(root):
         "morp-stop-windows.bat": "@echo off\n",
         "morp-stop-macos.command": "#!/bin/sh\n",
         "morp-stop-linux.sh": "#!/bin/sh\n",
+        "Run PySOA Reproduction.bat": "@echo off\n",
+        "Run PySOA Reproduction.command": "#!/bin/sh\n",
+        "run_pysoa_reproduction.sh": "#!/bin/sh\n",
         "src/metaheuristic_lab/secret.py": "SAFE = True\n",
     }
     for relative, content in files.items():
@@ -226,3 +231,19 @@ def test_release_package_preserves_executable_launcher_permissions(tmp_path):
             info = archive.getinfo(f"MORP/{name}")
             mode = (info.external_attr >> 16) & 0o777
             assert mode == 0o755
+
+
+def test_release_packager_excludes_pytest_and_bytecode_caches(tmp_path):
+    project = _minimal_project(tmp_path / "MORP")
+    pytest_cache = project / ".pytest_cache" / "v" / "cache" / "nodeids"
+    bytecode_cache = project / "src/metaheuristic_lab/__pycache__/module.cpython-310.pyc"
+    pytest_cache.parent.mkdir(parents=True, exist_ok=True)
+    bytecode_cache.parent.mkdir(parents=True, exist_ok=True)
+    pytest_cache.write_text("temporary test cache", encoding="utf-8")
+    bytecode_cache.write_bytes(b"bytecode")
+    archive_path = tmp_path / "release.zip"
+    package_project(project, archive_path)
+    with zipfile.ZipFile(archive_path) as archive:
+        names = archive.namelist()
+        assert not any(".pytest_cache" in name for name in names)
+        assert not any("__pycache__" in name for name in names)

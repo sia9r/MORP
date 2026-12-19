@@ -17,7 +17,7 @@ def test_health():
     response = client.get("/api/v1/health")
     assert response.status_code == 200
     assert response.json()["status"] == "ok"
-    assert response.json()["version"] == "1.1.0"
+    assert response.json()["version"] == "1.7.0"
 
 
 def test_benchmarks():
@@ -116,7 +116,7 @@ def test_plugin_status_endpoint_and_algorithm_catalog():
         "benchmarks": "morp.benchmarks",
         "engineering": "morp.engineering",
     }
-    assert len(payload["benchmark_suites"]) == 12
+    assert len(payload["benchmark_suites"]) == 13
     assert sum(item["id"].startswith("cec-") for item in payload["benchmark_suites"]) == 11
 
 

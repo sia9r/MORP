@@ -113,7 +113,7 @@ def test_parameter_schema_rejects_non_json_and_unsupported_fields():
 
 
 def test_builtin_only_benchmark_registry_keeps_optional_provider_excluded():
-    registry = get_benchmark_registry(5, discover_plugins=False)
+    registry = get_benchmark_registry(5, discover_plugins=False, include_pysoa_classical=False)
     assert len(registry) == 17
     assert all(item.family == "classical" for item in registry.values())
 
@@ -154,7 +154,7 @@ def test_api_exposes_shared_tag_catalog_and_registry_overview():
     overview = client.get("/api/v1/registry/overview?dimension=5")
     assert overview.status_code == 200
     payload = overview.json()
-    assert payload["project_version"] == "1.1.0"
+    assert payload["project_version"] == "1.7.0"
     assert payload["counts"]["algorithms"] >= 8
     assert payload["counts"]["benchmarks"] >= 17
     assert payload["counts"]["engineering_problems"] == 13
@@ -187,7 +187,7 @@ def test_cec_catalog_only_loads_selected_year_and_exposes_declared_track_metadat
         separable = True
         track = "single-objective"
 
-        def __init__(self, ndim):
+        def __init__(self, ndim, precompile=None):
             self.x_global = np.zeros(ndim)
 
         def evaluate(self, x):
@@ -200,12 +200,14 @@ def test_cec_catalog_only_loads_selected_year_and_exposes_declared_track_metadat
         f_global = 0.0
         modality = True
 
-        def __init__(self, ndim):
+        def __init__(self, ndim, precompile=None):
             self.x_global = np.zeros(ndim)
 
         def evaluate(self, x):
             return float(np.dot(x, x))
 
+    F12017.__module__ = "opfunu.cec_based.cec2017"
+    F12022.__module__ = "opfunu.cec_based.cec2022"
     fake.get_functions_based_classname = lambda year: (
         [F12017] if year == "2017" else [F12022] if year == "2022" else []
     )
@@ -283,14 +285,14 @@ def test_cec_catalog_filters_by_function_track_and_scientific_tags(monkeypatch):
         separable = True
         track = "single-objective"
 
-        def __init__(self, ndim):
+        def __init__(self, ndim, precompile=None):
             self.x_global = np.zeros(ndim)
 
         def evaluate(self, x):
             return float(np.dot(x, x) + 2.0)
 
-    class F22017:
-        name = "F2: Declared multimodal track test"
+    class F32017:
+        name = "F3: Declared multimodal track test"
         lb = -10.0
         ub = 10.0
         f_global = 0.0
@@ -298,13 +300,15 @@ def test_cec_catalog_filters_by_function_track_and_scientific_tags(monkeypatch):
         separable = False
         track = "single-objective"
 
-        def __init__(self, ndim):
+        def __init__(self, ndim, precompile=None):
             self.x_global = np.zeros(ndim)
 
         def evaluate(self, x):
             return float(np.dot(x, x))
 
-    fake.get_functions_based_classname = lambda year: [F12017, F22017] if year == "2017" else []
+    F12017.__module__ = "opfunu.cec_based.cec2017"
+    F32017.__module__ = "opfunu.cec_based.cec2017"
+    fake.get_functions_based_classname = lambda year: [F12017, F32017] if year == "2017" else []
     monkeypatch.setitem(sys.modules, "opfunu", fake)
     response = client.get(
         "/api/v1/cec/catalog",
@@ -317,7 +321,7 @@ def test_cec_catalog_filters_by_function_track_and_scientific_tags(monkeypatch):
     payload = response.json()
     assert [item["function_id"] for item in payload["functions"]] == [1]
     assert payload["function_counts_by_year"] == {"2017": 1}
-    assert payload["function_ids_by_year"] == {"2017": [1, 2]}
+    assert payload["function_ids_by_year"] == {"2017": [1, 3]}
     assert payload["tracks"] == ["single-objective"]
 
 
