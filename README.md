@@ -8,7 +8,7 @@
 
 <p align="center"><strong>English · <a href="README.fa.md">فارسی</a></strong></p>
 
-<h1 align="center">MORP 1.1.0</h1>
+<h1 align="center">MORP 1.7.0</h1>
 <h3 align="center">Metaheuristic Optimization & Research Platform</h3>
 
 <p align="center"><strong>Explore algorithms · Compose operators · Build research projects · Run reproducible experiments · Inspect evidence</strong></p>
@@ -27,11 +27,11 @@
 
 MORP is a local research environment for continuous optimization and metaheuristic algorithm development. It combines an executable optimizer registry, classical benchmark functions, engineering-design formulations, experiment orchestration, statistical analysis, provenance records, and a web workspace.
 
-**MORP 1.1.0 expands the platform in three directions:**
+**MORP 1.7.0 retains the PySOA research workflow and the comparison-algorithm registry, with source and validation status reported explicitly:**
 
-1. **A larger first-party optimizer library:** 16 registered built-in algorithms, including eight new implementations in this release.
+1. **A larger optimizer registry:** 29 registered methods, including PySOA itself and all 14 comparison-algorithm names from its paper (GWO, WOA, HSO, BPBO, DMOA, SO, HO, MSA, POA, GFA, KLA, TS, COVIDOA and xSCMA-ES candidate).
 2. **Algorithm Studio:** create and version algorithm projects, import Python/MATLAB source, compose reusable operators, generate an editable optimizer skeleton, and export a project archive.
-3. **MATLAB-to-Python conversion tools:** convert a documented MATLAB syntax subset, inspect unsupported statements, and compare paired MATLAB/Python reference outputs.
+3. **Research provenance:** each PySOA-related algorithm carries explicit source and parity status. TS and COVIDOA are paper-derived candidates; xSCMA-ES remains provisional pending access to the full equations and author implementation; none are labelled MATLAB-equivalent without parity tests.
 
 The platform also retains the existing experiment planner, benchmark explorer, engineering optimization, Research Lab, ablation studies, statistical analysis, reporting, plugin manager, and one-click launchers.
 
@@ -83,7 +83,7 @@ If `npm install` fails, inspect the npm error and verify the Node version, netwo
 
 ## Built-in algorithms
 
-MORP 1.1.0 registers the following first-party implementations for continuous, bounded, single-objective minimization:
+MORP 1.7.0 includes the following built-in methods for continuous, bounded, single-objective minimization:
 
 | ID | Algorithm | Family / core mechanism |
 |---|---|---|
@@ -103,8 +103,21 @@ MORP 1.1.0 registers the following first-party implementations for continuous, b
 | MFO | Moth-Flame Optimizer | Spiral moth-to-flame movement |
 | SSA | Salp Swarm Algorithm | Leader/follower chain update |
 | ALO | Ant Lion Optimizer | Ant random walks guided by antlions and elite |
+| HSO | Holistic Swarm Optimization | RMS whole-population displacement, annealing acceptance and adaptive mutation |
+| BPBO | Birds of Prey-Based Optimization | Individual/group hunting, competition and relocation |
+| DMOA | Dwarf Mongoose Optimization Algorithm | Alpha foraging, sleeping-mound scouting and babysitters |
+| SO | Snake Optimizer | Food/temperature phases, fight and mating modes |
+| HO | Hippopotamus Optimization | Herd exploration, predator defense and escape |
+| MSA | Mantis Search Algorithm | Pursuer/ambush search, attack and sexual cannibalism |
+| POA | Pelican Optimization Algorithm | Prey approach and water-surface exploitation |
+| GFA | Gyro Fireworks Algorithm | Four-stage spiral and collision search |
+| KLA | Kirchhoff's Law Algorithm | Objective-dependent resistance and KCL-inspired current flow |
+| TS | Transit Search | Galaxy, transit, planet, neighbor and exploitation phases |
+| COVIDOA | Coronavirus Disease Optimization Algorithm | Frameshifting, protein recombination and mutation |
+| xSCMA-ES | Exponential Simplified CMA-ES | Multiplicative mutation-matrix adaptation (provisional) |
+| PySOA | Python Snake Optimization Algorithm | Pheromone, infrared radiation, eyesight and hidden-state updates |
 
-These are concrete implementations, not merely catalog entries. They share the MORP optimizer contract, seeded random-number generators, bounded search handling, and objective-evaluation accounting. Exact implementation choices and limitations are recorded in the algorithm metadata and source. A published method may have multiple variants; MORP's implementation should not be assumed to reproduce every variant described in the literature.
+The PySOA paper comparison set is registered as 14 comparator names plus PySOA. GWO and WOA were already present in MORP; the other 12 are HSO, BPBO, DMOA, SO, HO, MSA, POA, GFA, KLA, TS, COVIDOA and xSCMA-ES. Implementations retain explicit validation labels: author-source ports are not assumed bitwise MATLAB-equivalent; paper-derived candidates are not parity-certified; and xSCMA-ES is provisional because the full publisher equations were not accessible at build time. Exact NFE accounting is tested. The paper itself contains parameter/label inconsistencies (including CMA-SE/CMS-ES/CMS-CS/CMA-ES) which are recorded in the reproduction dossier.
 
 ## Algorithm Studio
 
@@ -181,9 +194,11 @@ For a defensible ablation study:
 
 ## Benchmarks and CEC
 
-The built-in classical benchmark catalog contains 17 executable functions. The optional OPFUNU-core adapter exposes compatible continuous scalar single-objective functions for documented CEC years 2005, 2008, 2010, 2013, 2014, 2015, 2017, 2019, 2020, 2021 and 2022 when the external provider and dimension support them.
+The built-in classical benchmark catalog contains 17 executable functions. MORP 1.6.4 vendors OPFUNU-core 2026.0 source and benchmark data in `vendor/`; CEC functions therefore do not require a separate package download at startup. Supported provider years are 2005, 2008, 2010, 2013, 2014, 2015, 2017, 2019, 2020, 2021 and 2022.
 
-MORP does not claim that this adapter covers every CEC track. Multiobjective, constrained, discrete, and other specialized competition tracks require separate official definitions and adapters. Third-party provider code is not copied into MORP. Review the provider license and citation obligations before installation and publication.
+Function counts depend on the suite's supported dimensions. For example, CEC 2010's complete 20-function set is exposed at D=100, CEC 2021/2022 use D=10 or D=20, and CEC 2019 uses its official fixed per-function dimensions. The bundled OPFUNU-core version does not contain official CEC 2017 F30, so MORP reports that suite as partial rather than claiming 29/29.
+
+The vendored third-party component is licensed under GPL-3.0-only. See `THIRD_PARTY_NOTICES.md` and the full license at `vendor/opfunu_core-2026.0.dist-info/licenses/LICENSE.md`. The upstream citation is also recorded there. MORP does not claim that this adapter covers every CEC track; multiobjective, constrained, discrete, and other specialized competition tracks require separate official definitions and adapters.
 
 ## Existing research capabilities
 
@@ -271,3 +286,25 @@ MORP is distributed under Apache-2.0. See [`LICENSE`](LICENSE), [`NOTICE`](NOTIC
 ## Contributing
 
 See [`CONTRIBUTING.md`](CONTRIBUTING.md). New algorithms should include: original paper citation, precise variant description, parameter schema, deterministic seed handling, exact NFE accounting, bounds behavior, unit tests, and a note describing known limitations. Do not submit a metaphor-only algorithm without a clear search mechanism and meaningful comparison protocol.
+
+## PySOA paper reproduction
+
+MORP 1.7.0 includes a resumable research runner and a cross-platform `Run PySOA Reproduction` launcher. It can execute the 23 classical functions, CEC 2017 (29 functions at four dimensions), and the official CEC 2019 100-Digit Challenge, comparing the 14 paper comparator candidates plus PySOA. The full protocol is a substantial workload (67,050 runs at 15,000 NFE each); use the smoke option first. See `docs/research/pysoa_reproduction/README.fa.md` for protocol details and scientific caveats.
+
+
+
+## Bundled CEC benchmark provider (MORP 1.6.4)
+
+MORP includes OPFUNU-core 2026.0 source and benchmark data under `vendor/`. CEC functions do not require a separate package download at launch. The bundled component is GPL-3.0-only; see `THIRD_PARTY_NOTICES.md` and `vendor/opfunu_core-2026.0.dist-info/licenses/LICENSE.md`. Function availability depends on each competition suite's supported dimensions. MORP reports partial coverage where the bundled source does not contain a function (notably CEC 2017 F30).
+
+
+## MORP 1.6.6 — CEC dimension synchronization
+The Experiment Protocol dimension field synchronizes the first valid dimension with the Benchmark & CEC Explorer. CEC 2021 (10 functions) and CEC 2022 (12 functions) are available at D=10 and D=20 through the bundled provider. See `docs/release/archive/RELEASE_NOTES_1.6.6_FA.md` and `docs/research/PYSOA_ARTICLE_PROTOCOL_FA.md` for the PySOA article-matched evaluation budget.
+
+
+## MORP 1.6.6 — CEC 2021/2022 and PySOA article budget
+- Selecting CEC 2021 or CEC 2022 at an unsupported current dimension automatically switches the benchmark explorer and experiment protocol to D=10.
+- The bundled provider has 10 CEC 2021 functions (F1-F10) and 12 CEC 2022 functions (F1-F12) at D=10. Both suites support D=10 and D=20.
+- In Experiment Protocol, use **Apply PySOA article budget** to set 30 independent runs, population 30, and 15,000 NFE per run. Set dimensions separately to match the paper's benchmark section.
+- CEC 2021/2022 are supplementary suites and were not part of the PySOA article's reported benchmark experiments.
+- See `docs/research/pysoa/PYSOA_ARTICLE_REPRODUCTION_PROTOCOL_FA.md` for the article settings and the CEC 2019 article-vs-official protocol discrepancy.
